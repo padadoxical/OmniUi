@@ -1596,8 +1596,8 @@ function H.map(Y, party, ent, zid, me, d3)
             local yaw = 0; pcall(function() yaw = ent:GetLocalPositionYaw(me) or 0; end);
             local ax, ay = math.cos(yaw), math.sin(yaw);
             local head = cg.ow_me ~= 'arrow' and E.tex('omni_mandy.png') or nil;
-            if head then                                             -- (you: Mandy, always upright, and a small pointer the way you face)
-                for q = 1, 2 do
+            if head then                                             -- (you: Mandy, always upright; a small pointer the way you face only with the view's wedge off)
+                for q = 1, cg.ow_cone == false and 2 or 0 do
                     local a, b, w, c_ = (q == 1 and 27 or 25) * k, (q == 1 and 14.5 or 16) * k, (q == 1 and 8.5 or 6) * k, q == 1 and U4(0, 0, 0, 1) or U4(1, 1, 1, 1);
                     DL.TF(dl, cx + ax * a, cy + ay * a, cx + ax * b - ay * w, cy + ay * b + ax * w, cx + ax * b + ay * w, cy + ay * b - ax * w, c_);
                 end
