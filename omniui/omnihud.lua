@@ -1595,7 +1595,16 @@ function H.map(Y, party, ent, zid, me, d3)
             Y.hudbox = nil;
             local yaw = 0; pcall(function() yaw = ent:GetLocalPositionYaw(me) or 0; end);
             local ax, ay = math.cos(yaw), math.sin(yaw);
-            for q = 1, 2 do                                          -- (you: a white arrow, turned the way you face)
+            local head = cg.ow_me ~= 'arrow' and E.tex('omni_mandy.png') or nil;
+            if head then                                             -- (you: Mandy, always upright, and a small pointer the way you face)
+                for q = 1, 2 do
+                    local a, b, w, c_ = (q == 1 and 27 or 25) * k, (q == 1 and 14.5 or 16) * k, (q == 1 and 8.5 or 6) * k, q == 1 and U4(0, 0, 0, 1) or U4(1, 1, 1, 1);
+                    DL.TF(dl, cx + ax * a, cy + ay * a, cx + ax * b - ay * w, cy + ay * b + ax * w, cx + ax * b + ay * w, cy + ay * b - ax * w, c_);
+                end
+                local z = 16 * k;
+                DL.I(dl, head.ptr, floor(cx - z), floor(cy - z), floor(cx + z), floor(cy + z), 0, 0, 1, 1, U4(1, 1, 1, 1));
+            end
+            for q = 1, head and 0 or 2 do                            -- (you: a white arrow, turned the way you face)
                 local a, w, c_ = (q == 1 and 14 or 11) * k, (q == 1 and 10 or 7.2) * k, q == 1 and U4(0, 0, 0, 1) or U4(1, 1, 1, 1);
                 local b = (q == 1 and 10 or 7.6) * k;
                 local tx, ty, lx, ly, rx, ry, nx_, ny_ = cx + ax * a, cy + ay * a, cx - ax * b - ay * w, cy - ay * b + ax * w, cx - ax * b + ay * w, cy - ay * b - ax * w, cx - ax * b * 0.45, cy - ay * b * 0.45;
@@ -1720,7 +1729,7 @@ H.STEPS = {
         { { 'on', 'Show', 'omni_compass' }, { 'num', 'Size', 'oc_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'pick', 'Follows', 'oc_look', { { 'Camera', 'camera' }, { 'Character', 'me' } } }, { 'on', 'Party on the line', 'oc_party' }, { 'on', 'Time and square', 'oc_place' },
           { 'do', 'Left and right', 'Swap', function() local cg = cfg(); cg.oc_auto = false; cg.oc_sign = ({ 2, 1, 4, 3 })[tonumber(cg.oc_sign) or 1] or 1; end } } },
     { 'Minimap', { 'map_x' }, "You are in the middle and the light wedge is where your camera looks. Under it are your jobs and, out of a fight, your sparks, Unity accolades and gil. In Dynamis it shows which time extensions you have. In its corner is how many bag slots are open. Roll the mouse wheel over it to zoom.",
-        { { 'on', 'Show', 'minimap' }, { 'num', 'Size', 'ow_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'pick', 'Picture', 'ow_look', { { 'Painted', 'paint' }, { "Game's", 'game' }, { 'Lines', 'lines' } } }, { 'num', 'Shows this much', 'map_zoom', 16, 256, 4, '%.0f' }, { 'on', 'Camera wedge', 'ow_cone' }, { 'on', 'Sparks, accolades, gil', 'ow_points' }, { 'on', 'Dynamis time extensions', 'ow_dyn' } } },
+        { { 'on', 'Show', 'minimap' }, { 'num', 'Size', 'ow_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'pick', 'Picture', 'ow_look', { { 'Painted', 'paint' }, { "Game's", 'game' }, { 'Lines', 'lines' } } }, { 'num', 'Shows this much', 'map_zoom', 16, 256, 4, '%.0f' }, { 'pick', 'You on the map', 'ow_me', { { 'Mandy', 'mandy' }, { 'Arrow', 'arrow' } } }, { 'on', 'Camera wedge', 'ow_cone' }, { 'on', 'Sparks, accolades, gil', 'ow_points' }, { 'on', 'Dynamis time extensions', 'ow_dyn' } } },
     { 'On the map', { 'map_x' }, "What is marked on the minimap.",
         { { 'on', 'Monsters', 'map_mobs' }, { 'on', 'People to talk to', 'map_npcs', true }, { 'on', 'Gathering points', 'map_gp' }, { 'on', 'Home Points and guides', 'map_hpsg' }, { 'on', 'Zone exits', 'map_exits' } } },
     { 'Treasure', { 'loot_x', 'got_x' }, "When something drops it shows here with the time left, who is winning, and Lot and Pass buttons. The second card pops up when you win something, with your roll. The small - button folds it away until you need it.",

@@ -1509,6 +1509,7 @@ images/modetext_vex_h.png
 images/modetext_vex_q.png
 images/modetext_vex_t.png
 images/omni_bg.png
+images/omni_mandy.png
 images/omni_ruins.png
 images/omni_splash.png
 images/omni_subtarget.png
