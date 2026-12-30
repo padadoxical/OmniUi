@@ -8,6 +8,12 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
+## New in 0.9.13
+
+- **Mandy marks your place** on the minimap. You can switch back to an arrow.
+- **Home points show on the map** while you go down the list.
+- **Up to ten choices at once** for teleports and other questions, up from three.
+
 ## In the game
 
 ![A fight, with OmniUI](docs/img/live-fight.jpg)

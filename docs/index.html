@@ -69,6 +69,8 @@ footer p{max-width:90ch;margin:.5em 0}
 .live figure{margin:0}.live figcaption{margin-top:12px;font-size:16px;color:var(--soft);max-width:70ch}
 .jobs{list-style:none;padding:0;margin:34px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
 .jobs li{display:flex;align-items:center;gap:8px}.jobs span{flex:1;font:22px/36px Bebas;padding-left:12px;background:linear-gradient(var(--b),var(--a));border:1px solid #000;box-shadow:0 0 0 1px #173650;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000,0 2px 3px #000}
+.go{margin-bottom:0}.ver{margin:14px 0 40px;font-size:15px}
+.new ul{margin:22px 0 0;padding:0;list-style:none;max-width:62ch}.new li{padding:14px 0;border-top:1px solid var(--line);color:var(--soft)}.new li strong{display:block;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -77,6 +79,7 @@ footer p{max-width:90ch;margin:.5em 0}
   <h1>One look for <b>all of Vana'diel</b></h1>
   <p>OmniUI is a free interface for Final Fantasy XI on CatsEyeXI. It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.</p>
   <div class="go"><a class="btn main" href="https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip">Download</a><a class="btn" href="#install">How to install</a><a class="btn" href="https://github.com/padadoxical/OmniUi">Source on GitHub</a></div>
+  <p class="ver">Version 0.9.13, December 30, 2026. <a href="#new">See what's new</a></p>
   <a href="img/screen.jpg"><img class="frame" src="img/screen.jpg" width="1920" height="1080" alt="The whole interface: alliance and party on the left, a skillchain card at the top, target and enemies on the right, two action bars below"></a>
 </div></header>
 <main>
@@ -116,13 +119,22 @@ footer p{max-width:90ch;margin:.5em 0}
   <div class="bits">
     <article class="wide"><img class="shot" loading="lazy" src="img/bars.jpg" alt="Ctrl and Alt action bars with icons and recast times"><h3>Action bars</h3><p>Your Ctrl and Alt macros, always in view. Recast times count down on the button, and weapon skills light up when they are ready.</p></article>
     <article><img class="shot" loading="lazy" src="img/skillchain.jpg" alt="Skillchain card reading Fusion, 5.8 seconds"><h3>Skillchains</h3><p>What to chain now, how long you have, and which elements will burst.</p></article>
-    <article><img class="shot" loading="lazy" src="img/map.jpg" alt="Minimap with sparks, accolades and gil under it"><h3>Minimap</h3><p>A painted map with your open bag slots. Out of a fight it shows sparks, Unity accolades and gil.</p></article>
+    <article><img class="shot" loading="lazy" src="img/map.jpg" alt="Minimap with sparks, accolades and gil under it"><h3>Minimap</h3><p>A painted map with Mandy at your place on it and your open bag slots. Out of a fight it shows sparks, Unity accolades and gil.</p></article>
     <article><img class="shot" loading="lazy" src="img/dynamis.jpg" alt="Five hourglasses under the map in Dynamis, three lit"><h3>Dynamis</h3><p>Each time extension lights up once you have it, with the time you have left.</p></article>
     <article><img class="shot" loading="lazy" src="img/monster.jpg" alt="A monster card listing level, health and drops"><h3>Monster card</h3><p>Level, health, how it behaves and what it drops, using data from catseyexi.com.</p></article>
     <article><img class="shot" loading="lazy" src="img/party.jpg" alt="Alliance and party lists in job colors"><h3>Party and alliance</h3><p>Every job has its own color and its own headgear icon.</p></article>
     <article><img class="shot" loading="lazy" src="img/meter.jpg" alt="Damage meter with one player opened"><h3>Damage meter</h3><p>Damage, healing, damage taken and enmity, for this fight or overall.</p></article>
     <article><img class="shot" loading="lazy" src="img/menus.jpg" alt="The game's own menus in OmniUI's look"><h3>The game's menus</h3><p>Weapon skills, magic, items, home points and shops all match the rest.</p></article>
   </div>
+</section>
+<section class="wrap pair new" id="new">
+  <div><h2>New in <b>0.9.13</b></h2>
+    <ul>
+      <li><strong>Mandy marks your place</strong>The pumpkin is your spot on the minimap. You can switch back to an arrow.</li>
+      <li><strong>Home points show on the map</strong>The game's map stays up while you go down the list, so you can see where each one is.</li>
+      <li><strong>Ten choices at once</strong>Teleports and other questions list up to ten choices, up from three. Longer lists have buttons to change page.</li>
+    </ul></div>
+  <img class="frame" loading="lazy" src="img/home-points.jpg" width="500" height="280" style="width:100%" alt="The home point list for Ru'Aun Gardens, with all six choices showing">
 </section>
 <section class="wrap pair flip">
   <div><h2>It walks you <b>through it</b></h2><p>The guided setup lights up one piece at a time. Drag it, size it and choose what it shows, then move on.</p><p>Save the result as a setup to use on another character or another PC.</p></div>
