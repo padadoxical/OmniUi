@@ -1,10 +1,12 @@
 ![OmniUI](docs/img/logo.png)
 
-# OmniUI
+# OmniUI (beta)
+
+> **Beta client.** Still being tested, and not reviewed by CatsEyeXI staff yet. Check the server's [addon policy](https://new.catseyexi.com/addon-policy) before you use it.
 
 A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore client). It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.
 
-**[See the website](https://padadoxical.github.io/OmniUi/)** · **[Download the latest version](https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip)**
+**[See the website](https://padadoxical.github.io/OmniUi/)** · **[Download the beta](https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip)**
 
 ![The whole interface](docs/img/screen.jpg)
 
