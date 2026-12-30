@@ -1,0 +1,10 @@
+-- OmniUI: Fathom Blue and orange, to go with the OmniUI addon.
+return {
+    name = 'OmniUI',
+    art = 'none',
+    focus = 0.5,
+    palette = {
+        bg = '#07111F', glass = '#0B1B2E', card = '#0F2740', card_hi = '#173A5C', line = '#24506F', well = '#050C17',
+        accent = '#FF8A1F', accent2 = '#FFB45A', cyan = '#FFA63C',
+    },
+}

@@ -1,1 +1,52 @@
-# OmniUi
+![OmniUI](docs/img/logo.png)
+
+# OmniUI
+
+A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore client). It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.
+
+**[See the website](https://padadoxical.github.io/OmniUi/)** · **[Download the latest version](https://github.com/padadoxical/OmniUi/releases/latest)**
+
+![The whole interface](docs/img/screen.jpg)
+
+## Install
+
+1. Download `omniui.zip` from the [latest release](https://github.com/padadoxical/OmniUi/releases/latest).
+2. Extract it into `catseyexi-client\Vanacore\addons\ashita`. You should end up with `ashita\omniui\omniui.lua`.
+3. In game, type `/addon load omniui ashita` and press **Install**. The guided setup opens right after.
+
+Load only one full interface add-on at a time.
+
+## Features
+
+| | |
+|---|---|
+| ![Edit buttons](docs/img/edit-buttons.jpg) | **Action bars.** Your Ctrl and Alt macros with recast times. Edit the macro and choose from more than 400 icons on one page. |
+| ![Settings](docs/img/settings.jpg) | **One settings window.** Everything is under `/omni`, and changes show right away. |
+| ![Guided setup](docs/img/setup.jpg) | **Guided setup.** Place, size and choose each piece, with before and after pictures. |
+| ![Loading screen](docs/img/loading.jpg) | **Loading screen and zone names.** |
+| ![Dynamis](docs/img/dynamis.jpg) | **Minimap.** Sparks, accolades and gil out of a fight. In Dynamis, your time extensions and the time left. |
+| ![Monster card](docs/img/monster.jpg) | **Monster card.** Level, health, behavior and drops, using data from catseyexi.com. |
+| ![Damage meter](docs/img/meter.jpg) | **Damage meter.** Damage, healing, damage taken and enmity, for this fight or overall. |
+
+There is also a party and alliance list in job colors, an enemy list, a skillchain helper, a treasure pool, a chat window, timers, a compass, and setups you can export to another character or PC.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/omni` | Open or close the settings |
+| `/omni edit` | Move and resize everything |
+| `/omni icons` | Edit your buttons: macros and pictures |
+| `/omni setup` | Run the guided setup again |
+| `/omni setups` | Save, export or import your setup |
+| `/omni zone` | Preview the loading screen and zone name |
+
+The pictures here are drawn by the add-on's own code with sample characters, over a still background.
+
+## Credits and license
+
+Based on YunaUI by Yunas - https://github.com/YunasXI/yunaui
+
+Free software under the GNU GPL version 3, with an attribution term: see [LICENSE](LICENSE) and [NOTICE](NOTICE). Fonts: Montserrat and Bebas Neue (SIL Open Font License).
+
+Final Fantasy XI is a trademark of Square Enix. This is a fan project, and Square Enix has no part in it.

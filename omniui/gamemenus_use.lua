@@ -1,0 +1,95 @@
+-- OmniUI - based on YunaUI 1.1.87 by Yunas - https://github.com/YunasXI/yunaui - changed 2026-12-30; see NOTICE and README.md
+-- YunaUI - Copyright (C) 2026 Yunas - https://github.com/YunasXI/yunaui
+-- License: GPL-3.0 with the YunaUI attribution term (GPL-3.0 section 7(b)); see LICENSE and NOTICE.
+-- gamemenus_use.lua : can this ability, weapon skill or spell be used now? By its name, for the lists gamemenus_over.lua draws:
+-- its recast, TP, MP, and what stops them all (Amnesia; Silence and Mute).
+local U = {};
+local E = nil;
+local BAGS = { inventor = true, shopbuy = true, shopsell = true, bank = true, trade = true, equip = true, itmstora = true, mnstorag = true, post1 = true,
+    delivery = true, bazaar = true, inspect = true };                -- (lists of items: a scroll has its spell's name)
+local GROUP = { [199] = 195, [233] = 231, [255] = 102 };             -- (Quick Draw, Stratagems, Ready in the list: what's in them shares this recast)
+local PACTS = { [173] = true, [174] = true };                        -- (blood pacts: these cost MP; elsewhere the number means something else)
+local known = {};                                                    -- name -> what it is (false: nothing with that name)
+local now_at, S = -9, nil;                                           -- (how you are, read ten times a second at most)
+
+function U.init(env) E = env; end
+local function what(name)
+    if known[name] ~= nil then return known[name]; end
+    local w = false;
+    local rm = AshitaCore:GetResourceManager();
+    local a = rm:GetAbilityByName(name, 0);
+    if a ~= nil then
+        local id = tonumber(a.Id) or 0;
+        if id < 512 then w = { ws = true };
+        else
+            local t = tonumber(a.RecastTimerId) or 0;
+            w = { ja = GROUP[t] or t, tp = tonumber(a.TPCost) or 0, mp = PACTS[t] and tonumber(a.ManaCost) or 0 };
+        end
+    else
+        local s = rm:GetSpellByName(name, 0);
+        if s ~= nil then w = { ma = tonumber(s.Index) or 0, mp = tonumber(s.ManaCost) or 0 }; end
+    end
+    known[name] = w;
+    return w;
+end
+local function state()
+    if S and os.clock() - now_at < 0.1 then return S; end
+    local mm = AshitaCore:GetMemoryManager();
+    local rc, party, buffs = mm:GetRecast(), mm:GetParty(), mm:GetPlayer():GetBuffs();
+    local s = { rc = rc, ja = {}, on = {}, tp = tonumber(party:GetMemberTP(0)) or 0, mp = tonumber(party:GetMemberMP(0)) or 0 };
+    for i = 0, 31 do
+        local id = tonumber(rc:GetAbilityTimerId(i)) or 0;
+        if id ~= 0 or i == 0 then s.ja[id] = tonumber(rc:GetAbilityTimer(i)) or 0; end
+    end
+    if buffs ~= nil then for i = 0, 32 do local b = tonumber(buffs[i]); if b and b > 0 and b < 1024 then s.on[b] = true; end end end
+    S, now_at = s, os.clock();
+    return s;
+end
+local function price(s, mp)                                          -- (a spell's MP as you are: never more than it costs)
+    if s.on[47] or s.on[229] then return 0; end                      -- (Manafont, Manawell)
+    if s.on[360] or s.on[361] then return mp * 0.5; end              -- (Penury, Parsimony)
+    if s.on[358] or s.on[359] or s.on[401] or s.on[402] then return mp * 0.9; end   -- (Light / Dark Arts, the Addenda)
+    return mp;
+end
+-- -> can't it be used now, and the seconds until its recast is over (nil: that isn't why)
+function U.cant(window, name)
+    if BAGS[window] or window:sub(1, 3) == 'auc' then return false; end
+    local w = what(name);
+    if not w then return false; end
+    local s = state();
+    if w.ws then return s.on[16] == true or s.tp < 1000; end
+    if w.ma then
+        local t = tonumber(s.rc:GetSpellTimer(w.ma)) or 0;
+        if t > 0 then return true, t / 60; end
+        return s.on[6] == true or s.on[29] == true or s.mp < price(s, w.mp);
+    end
+    local t = s.ja[w.ja] or 0;
+    if t > 0 then t = E.recast_left(w.ja, t); end                    -- (charges: only when there's none)
+    if t > 0 then return true, t / 60; end
+    return s.on[16] == true or (w.tp > 0 and s.tp < w.tp and not s.on[376]) or (w.mp > 0 and s.mp < w.mp);   -- (376 Trance: dances are free)
+end
+-- Choosing gear (the Equipment window is up): can your job and level wear this? -> true: no, false: yes, nil: not a piece of gear
+local gear, gear_at, gear_up = {}, -9, false;
+function U.wear(window, name)
+    if window ~= 'inventor' and window ~= 'itmstora' and window ~= 'mnstorag' then return nil; end
+    local now = os.clock();
+    if now - gear_at > 0.1 or now < gear_at then
+        gear_at = now;
+        local ok, w = pcall(vana.gameui.window, 'equip');
+        gear_up = ok and w ~= nil and not w.closing;
+    end
+    if not gear_up then return nil; end
+    if gear[name] == nil then
+        gear[name] = false;
+        local it = AshitaCore:GetResourceManager():GetItemByName(name, 0);
+        if it ~= nil and (tonumber(it.Jobs) or 0) > 0 then gear[name] = { tonumber(it.Jobs), tonumber(it.Level) or 0 }; end
+    end
+    local g = gear[name];
+    if not g then return nil; end
+    local pl = AshitaCore:GetMemoryManager():GetPlayer();
+    local job, lv = tonumber(pl:GetMainJob()) or 0, tonumber(pl:GetMainJobLevel()) or 0;
+    if job < 1 or lv < 1 then return nil; end
+    return lv < g[2] or math.floor(g[1] / 2 ^ job) % 2 == 0;
+end
+function U.clock(n) n = math.ceil(n); return n >= 3600 and ('%d:%02d:%02d'):format(math.floor(n / 3600), math.floor(n / 60) % 60, n % 60) or ('%d:%02d'):format(math.floor(n / 60), n % 60); end
+return U;

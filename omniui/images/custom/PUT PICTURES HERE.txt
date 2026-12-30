@@ -1,0 +1,2 @@
+Put your own .png pictures in this folder. Right-click an action bar button in game to use them.
+Square pictures of 128 x 128 work best.
