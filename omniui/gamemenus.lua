@@ -197,9 +197,9 @@ local function show(name, w, opt)
     end
     blank[name] = nil;
     if Read.empty(info) then return false; end
-    local drawn, what, row = Draw.menu({ name = name, w = w, info = info, group = menu.group, title = menu.title, main = opt.main,
+    local drawn, what, row, times = Draw.menu({ name = name, w = w, info = info, group = menu.group, title = menu.title, main = opt.main,
         live = not opt.sample and not opt.closing and not w.closing and not E.editing(), total = not opt.sample and total_of(name) or nil });
-    if what then ask = { name = name, row = row, what = what, t = os.clock() }; end
+    if what then ask = { name = name, row = row, what = what, t = os.clock(), n = times or 1 }; end
     return drawn;
 end
 -- What the mouse asked, handed to the game: only to the menu the keys go to, tried again while it isn't taking keys
@@ -208,7 +208,8 @@ local function answer()
     local w = os.clock() - ask.t <= 0.4 and api().window(ask.name) or nil;
     if not w or w.closing or not w.focused then ask = nil; return; end
     local ok, done = pcall(api().press, ask.name, ask.row, ask.what);
-    if not ok or done then ask = nil; end
+    if not ok then ask = nil;
+    elseif done then ask.n = ask.n - 1; ask.t = os.clock(); if ask.n < 1 then ask = nil; end end   -- (a page: that many steps, one after the other)
 end
 
 -- Is another window of the game's lying on this one? (YunaUI's would hide it: the game's own list shows meanwhile)

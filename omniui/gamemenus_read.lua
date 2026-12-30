@@ -112,7 +112,7 @@ function R.read(name, w, menu, clean, word)
         if menu.group ~= 'q' and not menu.raw then r.text = word(r.text); end
         words[#words + 1] = r.text;
     end
-    for _, l in ipairs(info.lines) do l.text = clean(l.text); end
+    for _, l in ipairs(info.lines) do l.text = clean(l.text); if info.asks then l.text = l.text:gsub('([%?!:])(%u)', '%1 %2'); end end   -- (the game's line break taken out: "Teleport where?Ru'Aun Gardens")
     if info.asks then for _, l in ipairs(info.lines) do info.said = (info.said or '') .. l.text .. '|'; end info.said = info.said or ''; end
     info.key = table.concat(words, '|') .. (info.said or '');
     return info;

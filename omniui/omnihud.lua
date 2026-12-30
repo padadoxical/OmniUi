@@ -416,6 +416,7 @@ function H.native()
     local on = H.on('omni_compass');
     local want = { ['compass.hide'] = on and '1' or nil, ['clock.hide'] = on and '1' or nil };
     if O.zone and O.zone.name_on() and not H.nozone then want.zonename, want['zonename.region'] = '0', '0'; end   -- (the zone's name: omnizone.lua's)
+    if E.C.GM and E.C.GM.on and E.C.GM.on() then want['menu.rows'] = '10'; end   -- (what an NPC or a home point asks: ten choices seen at once, not three)
     local same = true;
     if cfg().omni_letters ~= false and H.lend() then                 -- (the game's own windows in OmniUI's letters)
         for a, px in pairs({ menu = '12.5', items = '12.5', lists = '12.5', help = '12.5', tips = '12.5', buttons = '10', titles = '10', mainmenu = '10', status = '10', trade = '10', gil = '10', profile = '10', equip = '9', ['equip.stats'] = '10' }) do
@@ -851,6 +852,11 @@ function H.item_rows(w)                                              -- (its lin
     return rows;
 end
 local known = {};
+local function costs(w)                                              -- (the little box of what a skill or spell costs: it always has a number. The map's own window has the place's name and none: never hidden)
+    if tostring(w.name or ''):find('map', 1, true) then return false; end
+    for _, l in ipairs(w.lines or {}) do if tostring(l.text):find('%d') then return true; end end
+    return false;
+end
 local function item_of(name)                                         -- (-> its number, rare, exclusive)
     if known[name] == nil then
         known[name] = false;
@@ -921,14 +927,15 @@ function H.read_help()
             elseif n == 'iteminfo' or n:find('^item[%dx]') then
                 if not items[n] then items[n] = true; pcall(g.hide, n); end
                 if w.lines and #w.lines > 0 then T.item = w; end
-            elseif not HUDW[n] and not w.focused and #(w.rows or {}) == 0 and w.drawn and (w.x > SW * 0.80 or w.x < SW * 0.16) and w.y < SH * 0.06 and w.h < SH * 0.10 and w.w < SW * 0.16 then
+            elseif not HUDW[n] and n:find('map', 1, true) then T.map = T.map or n ~= 'map0';   -- (the game's map is up)
+            elseif not HUDW[n] and not w.focused and #(w.rows or {}) == 0 and w.drawn and costs(w) and (w.x > SW * 0.80 or w.x < SW * 0.16) and w.y < SH * 0.06 and w.h < SH * 0.10 and w.w < SW * 0.16 then
                 bars[n] = true; pcall(g.hide, n);                    -- (the little box at the top right: what a skill or spell costs)
                 T.info[#T.info + 1] = w;
             elseif not HUDW[n] then T.boxes[#T.boxes + 1] = { w.x, w.y, w.w, w.h }; end
         end
     end
     H.menu_now = menu;
-    if not menu then return nil; end
+    if not menu or (T.map and (menu == 'query' or menu == 'gmtell')) then return nil; end   -- (where will you go: the map shows it, nothing of ours over it)
     T.title = table.concat(said(g.window('titlewin')), ' ');
     T.text = table.concat(said(g.window('helpwind')), ' ');
     for i, w in ipairs(T.info) do T.info[i] = table.concat(said(w), '   '); end

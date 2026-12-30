@@ -178,8 +178,17 @@ end
 local function more(m)                                               -- (an NPC's long list: how many there are, and that it scrolls)
     local k, cy, c = m.k, m.y + m.bh - 11 * m.k, tone(m.accent, 0.9);
     put(m.dl, m.x + 17 * k, cy, string.format(E.t('%d choices'), m.total), 10 * k, SOFT, 1, m.bw - 60 * k);
-    chevron(m.dl, m.x + m.bw - 30 * k, cy, 4 * k, true, c);
-    chevron(m.dl, m.x + m.bw - 16 * k, cy, 4 * k, false, c);
+    for i, what in ipairs({ 'up', 'down' }) do                       -- (a page at a time)
+        local w, h = 24 * k, 15 * k;
+        local x0, y0, lit = m.x + m.bw - 8 * k - (3 - i) * (w + 3 * k), cy - h / 2, false;
+        if m.live then
+            E.imgui.SetCursorScreenPos({ x0, y0 });
+            if E.imgui.InvisibleButton('##yui_gm_' .. m.name .. what, { w, h }) then m.page = what; end
+            lit = E.imgui.IsItemHovered();
+        end
+        E.DL.RF(m.dl, x0, y0, x0 + w, y0 + h, lit and tone(m.accent, 1) or E.U4(0.12, 0.27, 0.43, 0.9), 0);
+        chevron(m.dl, x0 + w / 2, cy, 4 * k, i == 1, lit and E.U4(0.035, 0.080, 0.153, 1) or c);
+    end
 end
 local function paint(m)
     local theme = E.theme();
@@ -197,6 +206,7 @@ end
 local function mouse(m)
     if not m.live then return nil; end
     if m.picked then return m.picked, 'select'; end
+    if m.page then return nil, m.page, math.max(1, #m.info.rows); end
     local imgui = E.imgui;
     local mx, my = imgui.GetMousePos();
     local over = imgui.IsWindowHovered() or (mx >= m.x and mx < m.x + m.bw and my >= m.y and my < m.y + m.bh and imgui.IsAnyItemHovered());
@@ -230,8 +240,8 @@ function D.menu(m)
     paint(m);
     E.imgui.SetCursorScreenPos({ m.x, m.y });
     E.imgui.Dummy({ m.bw, m.bh });
-    local picked, what = mouse(m);
+    local picked, what, times = mouse(m);
     close(m, m.main and E.dragging(m.kx));
-    return true, what, picked;
+    return true, what, picked, times;
 end
 return D;
