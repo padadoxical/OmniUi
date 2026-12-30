@@ -4,14 +4,14 @@
 
 A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore client). It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.
 
-**[See the website](https://padadoxical.github.io/OmniUi/)** · **[Download the latest version](https://github.com/padadoxical/OmniUi/releases/latest)**
+**[See the website](https://padadoxical.github.io/OmniUi/)** · **[Download the latest version](https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip)**
 
 ![The whole interface](docs/img/screen.jpg)
 
 ## Install
 
-1. Download `omniui.zip` from the [latest release](https://github.com/padadoxical/OmniUi/releases/latest).
-2. Extract it into `catseyexi-client\Vanacore\addons\ashita`. You should end up with `ashita\omniui\omniui.lua`.
+1. [Download OmniUI](https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip) (about 140 MB: it comes with its maps and icons).
+2. Open the zip and the `OmniUi-main` folder in it. Copy the `omniui` folder from there into `catseyexi-client\Vanacore\addons\ashita`. You should end up with `ashita\omniui\omniui.lua`.
 3. In game, type `/addon load omniui ashita` and press **Install**. The guided setup opens right after.
 
 Load only one full interface add-on at a time.
