@@ -65,6 +65,10 @@ footer{margin-top:110px;padding:34px 0 60px;background:#071827;border-top:1px so
 footer p{max-width:90ch;margin:.5em 0}
 @media(max-width:860px){.pair,.pair.flip{grid-template-columns:1fr;gap:28px}.pair.flip>div:first-child{order:0}.bits article,.bits .wide{grid-column:1/-1}section{padding-top:72px}.top{background-size:auto,620px,auto;background-position:0 0,60% 40px,0 0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.live{display:grid;gap:28px;margin-top:34px}
+.live figure{margin:0}.live figcaption{margin-top:12px;font-size:16px;color:var(--soft);max-width:70ch}
+.jobs{list-style:none;padding:0;margin:34px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.jobs li{display:flex;align-items:center;gap:8px}.jobs span{flex:1;font:22px/36px Bebas;padding-left:12px;background:linear-gradient(var(--b),var(--a));border:1px solid #000;box-shadow:0 0 0 1px #173650;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000,0 2px 3px #000}
 </style>
 </head>
 <body>
@@ -76,6 +80,24 @@ footer p{max-width:90ch;margin:.5em 0}
   <a href="img/screen.jpg"><img class="frame" src="img/screen.jpg" width="1920" height="1080" alt="The whole interface: alliance and party on the left, a skillchain card at the top, target and enemies on the right, two action bars below"></a>
 </div></header>
 <main>
+<section class="wrap">
+  <h2>In <b>the game</b></h2>
+  <p>Two live shots from Ru'Aun Gardens, mid-fight and between pulls.</p>
+  <div class="live">
+    <figure><img class="shot" src="img/live-fight.jpg" width="1120" height="630" alt="A fight in game: health, TP and target bars around the characters, a cast warning, and both action bars"><figcaption>You, your TP and your target sit in the middle, where you are already looking. The target's cast shows as it happens, with who it is aimed at.</figcaption></figure>
+    <figure><img class="shot" loading="lazy" src="img/live-menu.jpg" width="1240" height="698" alt="The party list, the weapon skill menu and the action bars over a sunny scene"><figcaption>The game's own weapon skill list wears the same blue and orange as everything else.</figcaption></figure>
+  </div>
+</section>
+<section class="wrap">
+  <h2>Every job <b>has its color</b></h2>
+  <p>Party members show in their job's color with its own headgear, so you can read the whole alliance at a glance. Your highlights can be orange or your job's color.</p>
+  <ul class="jobs"><li style="--a:#5b000b;--b:#8a0010"><img src="img/jobs/war.png" width="38" height="38" alt=""><span>Warrior</span></li><li style="--a:#a85c01;--b:#ff8c02"><img src="img/jobs/mnk.png" width="38" height="38" alt=""><span>Monk</span></li><li style="--a:#a5a5a5;--b:#fafafa"><img src="img/jobs/whm.png" width="38" height="38" alt=""><span>White Mage</span></li><li style="--a:#0c0c0d;--b:#3a3a43"><img src="img/jobs/blm.png" width="38" height="38" alt=""><span>Black Mage</span></li><li style="--a:#910020;--b:#dc0031"><img src="img/jobs/rdm.png" width="38" height="38" alt=""><span>Red Mage</span></li><li style="--a:#0d5416;--b:#137f22"><img src="img/jobs/thf.png" width="38" height="38" alt=""><span>Thief</span></li><li style="--a:#5a8fa3;--b:#89d8f7"><img src="img/jobs/pld.png" width="38" height="38" alt=""><span>Paladin</span></li><li style="--a:#491735;--b:#6e2350"><img src="img/jobs/drk.png" width="38" height="38" alt=""><span>Dark Knight</span></li><li style="--a:#4f3b24;--b:#775a36"><img src="img/jobs/bst.png" width="38" height="38" alt=""><span>Beastmaster</span></li><li style="--a:#81694a;--b:#c39f70"><img src="img/jobs/brd.png" width="38" height="38" alt=""><span>Bard</span></li><li style="--a:#228300;--b:#34c600"><img src="img/jobs/rng.png" width="38" height="38" alt=""><span>Ranger</span></li><li style="--a:#777a0e;--b:#b4b915"><img src="img/jobs/sam.png" width="38" height="38" alt=""><span>Samurai</span></li><li style="--a:#5e6064;--b:#8e9198"><img src="img/jobs/nin.png" width="38" height="38" alt=""><span>Ninja</span></li><li style="--a:#7544a3;--b:#b267f7"><img src="img/jobs/drg.png" width="38" height="38" alt=""><span>Dragoon</span></li><li style="--a:#0b7366;--b:#11ae9b"><img src="img/jobs/smn.png" width="38" height="38" alt=""><span>Summoner</span></li><li style="--a:#0762a4;--b:#0b95f8"><img src="img/jobs/blu.png" width="38" height="38" alt=""><span>Blue Mage</span></li><li style="--a:#572a1c;--b:#84402a"><img src="img/jobs/cor.png" width="38" height="38" alt=""><span>Corsair</span></li><li style="--a:#943008;--b:#e0480c"><img src="img/jobs/pup.png" width="38" height="38" alt=""><span>Puppetmaster</span></li><li style="--a:#a86989;--b:#ff9fd0"><img src="img/jobs/dnc.png" width="38" height="38" alt=""><span>Dancer</span></li><li style="--a:#7c7ca2;--b:#bcbcf5"><img src="img/jobs/sch.png" width="38" height="38" alt=""><span>Scholar</span></li><li style="--a:#114744;--b:#1a6b67"><img src="img/jobs/geo.png" width="38" height="38" alt=""><span>Geomancer</span></li><li style="--a:#97543d;--b:#e5805c"><img src="img/jobs/run.png" width="38" height="38" alt=""><span>Rune Fencer</span></li></ul>
+</section>
+<section class="wrap">
+  <h2>More than 400 <b>painted icons</b></h2>
+  <p>One set for your action bars, your magic and ability lists, and the effects on you and your party.</p>
+  <img class="shot" style="margin-top:32px" loading="lazy" src="img/icons.jpg" width="1168" height="624" alt="A sheet of painted icons: weapons, elements, shields, potions, instruments and more">
+</section>
 <section class="wrap pair">
   <div><h2>Before <b>and after</b></h2><p>Drag across the picture. The guided setup shows you the same choice for each part, so you keep only the changes you like. You can switch any of them back later.</p></div>
   <div>
@@ -99,7 +121,7 @@ footer p{max-width:90ch;margin:.5em 0}
     <article><img class="shot" loading="lazy" src="img/monster.jpg" alt="A monster card listing level, health and drops"><h3>Monster card</h3><p>Level, health, how it behaves and what it drops, using data from catseyexi.com.</p></article>
     <article><img class="shot" loading="lazy" src="img/party.jpg" alt="Alliance and party lists in job colors"><h3>Party and alliance</h3><p>Every job has its own color and its own headgear icon.</p></article>
     <article><img class="shot" loading="lazy" src="img/meter.jpg" alt="Damage meter with one player opened"><h3>Damage meter</h3><p>Damage, healing, damage taken and enmity, for this fight or overall.</p></article>
-    <article><img class="shot" loading="lazy" src="img/menus.jpg" alt="The game's own menus in OmniUI's look"><h3>The game's menus</h3><p>Home points, shops, magic, items and equipment all match the rest.</p></article>
+    <article><img class="shot" loading="lazy" src="img/menus.jpg" alt="The game's own menus in OmniUI's look"><h3>The game's menus</h3><p>Weapon skills, magic, items, home points and shops all match the rest.</p></article>
   </div>
 </section>
 <section class="wrap pair flip">
@@ -129,7 +151,7 @@ footer p{max-width:90ch;margin:.5em 0}
 </section>
 </main>
 <footer><div class="wrap">
-  <p>The pictures are drawn by the add-on's own code with sample characters, over a still background.</p>
+  <p>The shots under In the game and the weapon skill menu were taken live, in an earlier version. The other pictures are drawn by the add-on's own code with sample characters, most of them over a still from the game.</p>
   <p>Free software under the GNU GPL version 3. <a href="https://github.com/padadoxical/OmniUi#credits-and-license">Credits and license</a>.</p>
   <p>A fan project. Final Fantasy XI is a trademark of Square Enix, which has no part in it.</p>
 </div></footer>

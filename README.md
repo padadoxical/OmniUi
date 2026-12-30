@@ -8,6 +8,12 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
+## In the game
+
+![A fight, with OmniUI](docs/img/live-fight.jpg)
+
+![Party, menus and action bars](docs/img/live-menu.jpg)
+
 ## Install
 
 1. [Download OmniUI](https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip) (about 140 MB: it comes with its maps and icons).
@@ -23,6 +29,7 @@ Load only one full interface add-on at a time.
 | ![Edit buttons](docs/img/edit-buttons.jpg) | **Action bars.** Your Ctrl and Alt macros with recast times. Edit the macro and choose from more than 400 icons on one page. |
 | ![Settings](docs/img/settings.jpg) | **One settings window.** Everything is under `/omni`, and changes show right away. |
 | ![Guided setup](docs/img/setup.jpg) | **Guided setup.** Place, size and choose each piece, with before and after pictures. |
+| ![Icons](docs/img/icons.jpg) | **More than 400 painted icons** for buttons, lists and effects. |
 | ![Loading screen](docs/img/loading.jpg) | **Loading screen and zone names.** |
 | ![Dynamis](docs/img/dynamis.jpg) | **Minimap.** Sparks, accolades and gil out of a fight. In Dynamis, your time extensions and the time left. |
 | ![Monster card](docs/img/monster.jpg) | **Monster card.** Level, health, behavior and drops, using data from catseyexi.com. |
@@ -41,7 +48,7 @@ There is also a party and alliance list in job colors, an enemy list, a skillcha
 | `/omni setups` | Save, export or import your setup |
 | `/omni zone` | Preview the loading screen and zone name |
 
-The pictures here are drawn by the add-on's own code with sample characters, over a still background.
+The two shots under In the game were taken live, in an earlier version. The other pictures are drawn by the add-on's own code with sample characters, most of them over a still from the game.
 
 ## Credits and license
 
