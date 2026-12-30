@@ -8,10 +8,11 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.13
+## New in 0.9.14
 
 - **Mandy marks your place** on the minimap. You can switch back to an arrow.
 - **Home points show on the map** while you go down the list.
+- **Items already in a trade turn gray** in the list.
 - **Up to ten choices at once** for teleports and other questions, up from three.
 
 ## In the game
@@ -19,6 +20,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 ![A fight, with OmniUI](docs/img/live-fight.jpg)
 
 ![Party, menus and action bars](docs/img/live-menu.jpg)
+
+## Put it where you want it
+
+Type `/omni edit` and drag any piece. Each one has its own size, and you can hide the ones you don't need.
+
+![Edit layout](docs/img/edit-layout.jpg)
+
+| As it comes | Everything low | Big party list |
+|---|---|---|
+| ![](docs/img/layout-1.jpg) | ![](docs/img/layout-2.jpg) | ![](docs/img/layout-3.jpg) |
 
 ## Install
 

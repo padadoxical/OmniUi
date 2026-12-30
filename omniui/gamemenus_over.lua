@@ -37,9 +37,13 @@ end
 local function words_of(w)
     local out = {};
     for _, l in ipairs(w.lines or {}) do
-        local s = E.clean(l.text or '');
+        local s = E.clean(l.text or ''):gsub('^(%d) (%d)%f[%D]', '%1%2'):gsub('^(%d%d) (%d)%f[%D]', '%1%2');   -- ("1 2 Fire Cluster": twelve of them, the 1 so narrow that a space seemed to follow)
         for i = #out, 1, -1 do local q = out[i]; if q.text == s and math.abs(q.y - l.y) < l.h * 0.6 and math.abs(q.x - l.x) < l.h * 0.6 then table.remove(out, i); end end
         if s ~= '' then out[#out + 1] = { text = s, x = l.x, y = l.y, w = l.w, h = l.h, color = l.color }; end
+    end
+    for i = #out, 2, -1 do                                           -- (or its digits come one by one)
+        local a, b = out[i - 1], out[i];
+        if a.text:find('^%d%d?$') and b.text:find('^%d$') and math.abs(a.y - b.y) < b.h * 0.4 and b.x > a.x and b.x - (a.x + a.w) < b.h * 0.5 then a.text, a.w = a.text .. b.text, b.x + b.w - a.x; table.remove(out, i); end
     end
     return out;
 end
@@ -314,7 +318,7 @@ local function paint(name, w, info, count)
             local cx, cy = (r.icon[1] + r.icon[3]) / 2, (r.y0 + r.y1) / 2;
             local v = (r.off or r.name.off or r.name.dim) and 0.42 or 1;
             DL.I(dl, r.pic.ptr, f(cx - z / 2), f(cy - z / 2), f(cx + z / 2), f(cy + z / 2), 0, 0, 1, 1, U4(1, 1, 1, v));
-        elseif r.off and r.icon then DL.RF(dl, r.icon[1], r.icon[2], r.icon[3], r.icon[4], U4(0.034, 0.078, 0.149, 0.62), 0); end   -- (its picture darker)
+        elseif (r.off or r.name.off or r.name.dim) and r.icon then DL.RF(dl, r.icon[1], r.icon[2], r.icon[3], r.icon[4], U4(0.030, 0.075, 0.140, 0.62), 0); end   -- (its picture darker)
         if r.wait and r.alone then
             local s = Use.clock(r.wait);
             local old = E.sized(small);

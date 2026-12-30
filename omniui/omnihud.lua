@@ -419,9 +419,10 @@ function H.native()
     if E.C.GM and E.C.GM.on and E.C.GM.on() then want['menu.rows'] = '10'; end   -- (what an NPC or a home point asks: ten choices seen at once, not three)
     local same = true;
     if cfg().omni_letters ~= false and H.lend() then                 -- (the game's own windows in OmniUI's letters)
-        for a, px in pairs({ menu = '12.5', items = '12.5', lists = '12.5', help = '12.5', tips = '12.5', buttons = '10', titles = '10', mainmenu = '10', status = '10', trade = '10', gil = '10', profile = '10', equip = '9', ['equip.stats'] = '10' }) do
+        for a, px in pairs({ menu = '12.5', lists = '12.5', help = '12.5', tips = '12.5', buttons = '10', titles = '10', mainmenu = '10', status = '10', trade = '10', gil = '10', profile = '10', equip = '9', ['equip.stats'] = '10' }) do
             want[a .. '.font'], want[a .. '.font.family'], want[a .. '.font.size'] = 'sharp', 'Montserrat', px;
         end
+        if cfg().game_windows == false then want['items.font'], want['items.font.family'], want['items.font.size'] = 'sharp', 'Montserrat', '12.5'; else want['items.font'] = 'game'; end   -- (OmniUI writes the names in item lists itself, and reads how faint the game's own letters are to know what is already in a trade: they have to be the game's)
     end
     for k_, v in pairs(want) do if held[k_] ~= v then same = false; end end
     for k_ in pairs(held) do if want[k_] == nil then same = false; end end
@@ -1977,7 +1978,7 @@ local PIECES = nil;
 local function pieces()
     if PIECES then return PIECES; end
     PIECES = {};
-    local cut = { alliance_x = { 'Alliance 1', 2 }, ally2_x = { 'Alliance 2', 3 }, ob1_x = { 'Ctrl bar', 2 }, ob2_x = { 'Alt bar', 3 }, map_x = { 'Minimap' }, oy_x = { 'You' }, ot_x = { 'TP' }, chat2_x = { 'Combat log' } };
+    local cut = { alliance_x = { 'Alliance 1', 2 }, ally2_x = { 'Alliance 2', 3 }, ob1_x = { 'Ctrl bar', 2 }, ob2_x = { 'Alt bar', 3 }, map_x = { 'Minimap' }, oy_x = { 'You' }, ot_x = { 'TP' }, chat2_x = { 'Combat log' }, tipi_x = { 'Item card' }, got_x = { 'Items you got' } };
     local seen = {};
     for _, st in ipairs(H.STEPS) do
         for _, kx in ipairs(st[2] or {}) do

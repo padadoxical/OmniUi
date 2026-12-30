@@ -71,6 +71,8 @@ footer p{max-width:90ch;margin:.5em 0}
 .jobs li{display:flex;align-items:center;gap:8px}.jobs span{flex:1;font:22px/36px Bebas;padding-left:12px;background:linear-gradient(var(--b),var(--a));border:1px solid #000;box-shadow:0 0 0 1px #173650;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000,0 2px 3px #000}
 .go{margin-bottom:0}.ver{margin:14px 0 40px;font-size:15px}
 .new ul{margin:22px 0 0;padding:0;list-style:none;max-width:62ch}.new li{padding:14px 0;border-top:1px solid var(--line);color:var(--soft)}.new li strong{display:block;color:var(--ink)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:36px}.trio figure{margin:0}.trio figcaption{margin-top:12px;font-size:15px;color:var(--soft)}.trio strong{display:block;color:var(--ink);font-size:17px}
+@media(max-width:860px){.trio{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -79,7 +81,7 @@ footer p{max-width:90ch;margin:.5em 0}
   <h1>One look for <b>all of Vana'diel</b></h1>
   <p>OmniUI is a free interface for Final Fantasy XI on CatsEyeXI. It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.</p>
   <div class="go"><a class="btn main" href="https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip">Download</a><a class="btn" href="#install">How to install</a><a class="btn" href="https://github.com/padadoxical/OmniUi">Source on GitHub</a></div>
-  <p class="ver">Version 0.9.13, December 30, 2026. <a href="#new">See what's new</a></p>
+  <p class="ver">Version 0.9.14, December 30, 2026. <a href="#new">See what's new</a></p>
   <a href="img/screen.jpg"><img class="frame" src="img/screen.jpg" width="1920" height="1080" alt="The whole interface: alliance and party on the left, a skillchain card at the top, target and enemies on the right, two action bars below"></a>
 </div></header>
 <main>
@@ -89,6 +91,16 @@ footer p{max-width:90ch;margin:.5em 0}
   <div class="live">
     <figure><img class="shot" src="img/live-fight.jpg" width="1120" height="630" alt="A fight in game: health, TP and target bars around the characters, a cast warning, and both action bars"><figcaption>You, your TP and your target sit in the middle, where you are already looking. The target's cast shows as it happens, with who it is aimed at.</figcaption></figure>
     <figure><img class="shot" loading="lazy" src="img/live-menu.jpg" width="1240" height="698" alt="The party list, the weapon skill menu and the action bars over a sunny scene"><figcaption>The game's own weapon skill list wears the same blue and orange as everything else.</figcaption></figure>
+  </div>
+</section>
+<section class="wrap" id="layout">
+  <h2>Put it <b>where you want it</b></h2>
+  <p>Type <code>/omni edit</code> and drag any piece. Lines show when it lines up with another one. Each piece has its own size, and you can hide the ones you don't need.</p>
+  <a href="img/edit-layout.jpg"><img class="frame" style="margin-top:32px" loading="lazy" src="img/edit-layout.jpg" width="1920" height="1080" alt="Edit layout: a list of every piece on the left, a frame around each one on the screen, and the target bar being dragged into line with the health bar"></a>
+  <div class="trio">
+    <figure><img class="shot" loading="lazy" src="img/layout-1.jpg" width="1120" height="630" alt="The interface as it comes"><figcaption><strong>As it comes</strong>Bars and target around your character.</figcaption></figure>
+    <figure><img class="shot" loading="lazy" src="img/layout-2.jpg" width="1120" height="630" alt="The same interface with everything along the bottom"><figcaption><strong>Everything low</strong>The top of the screen stays clear.</figcaption></figure>
+    <figure><img class="shot" loading="lazy" src="img/layout-3.jpg" width="1120" height="630" alt="The same interface with a large party list and action buttons in blocks at the right"><figcaption><strong>Big party list</strong>For healers, with buttons in blocks at the side.</figcaption></figure>
   </div>
 </section>
 <section class="wrap">
@@ -128,11 +140,12 @@ footer p{max-width:90ch;margin:.5em 0}
   </div>
 </section>
 <section class="wrap pair new" id="new">
-  <div><h2>New in <b>0.9.13</b></h2>
+  <div><h2>New in <b>0.9.14</b></h2>
     <ul>
       <li><strong>Mandy marks your place</strong>The pumpkin is your spot on the minimap. You can switch back to an arrow.</li>
       <li><strong>Home points show on the map</strong>The game's map stays up while you go down the list, so you can see where each one is.</li>
       <li><strong>Ten choices at once</strong>Teleports and other questions list up to ten choices, up from three. Longer lists have buttons to change page.</li>
+      <li><strong>Trades show what's already in</strong>Items you have put in the trade window turn gray in the list, and stack counts read correctly.</li>
     </ul></div>
   <img class="frame" loading="lazy" src="img/home-points.jpg" width="500" height="280" style="width:100%" alt="The home point list for Ru'Aun Gardens, with all six choices showing">
 </section>
