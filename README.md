@@ -78,6 +78,8 @@ There is also a party and alliance list in job colors, an enemy list, a skillcha
 
 The two shots under In the game were taken live, in an earlier version. The other pictures are drawn by the add-on's own code with sample characters, most of them over a still from the game.
 
- ## Additional Information
- Based on ELVUI → TOXUI & Inspired by Yuna's brilliant work 
+## Additional information
+
+Look inspired by ElvUI and ToxUI. Based on YunaUI by Yunas - https://github.com/YunasXI/yunaui
+
 Final Fantasy XI is a trademark of Square Enix. This is a fan project, and Square Enix has no part in it.
