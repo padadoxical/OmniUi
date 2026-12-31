@@ -1687,7 +1687,7 @@ function H.game_map(Y)
         gm.tex = E.mem_tex(img);
         if not gm.tex then error('Direct3D would not make the map picture (' .. path .. ')'); end
     end);
-    if not ok then E.err('omnihud map', err); end                    -- (said once a map: the drawn map shows instead)
+    if not ok then E.err('omnihud map', err); end                    -- (said once a map: the painted one shows instead)
     return gm.tex;
 end
 -- The painted map: the lines of the zone's map in brown ink, the land inside them in the zone's own colours, on darker
@@ -1885,11 +1885,11 @@ function H.painted(Y)
             if not ok then E.err('omnihud painted map', err); pm.co = nil; pm.bad = true; elseif coroutine.status(pm.co) == 'dead' then pm.co = nil; end
         until not pm.co or os.clock() - t0 > 0.004;
     end
-    return pm.tex;
+    return pm.tex, pm.co ~= nil;
 end
 local function comma(n) local t = tostring(floor(n)); while true do local a, k = t:gsub('^(%-?%d+)(%d%d%d)', '%1,%2'); t = a; if k == 0 then break; end end return t; end
 H.comma = comma;
-function H.map(Y, party, ent, zid, me, d3)
+function H.map(Y, party, ent, zid, me)
     local cg = cfg();
     local k = size('ow_size');
     local M = floor(300 * k);
@@ -1917,10 +1917,12 @@ function H.map(Y, party, ent, zid, me, d3)
         DL.RF(dl, x - 1, my - 1, x + M + 1, my + M + 1, U4(0, 0, 0, 1), 0);
         DL.RF(dl, x, my, x + M, my + M, U4(0.035, 0.082, 0.157, 1), 0);
         if cg.ow_v ~= 1 then cg.ow_v = 1; if cg.ow_look == 'game' then cg.ow_look = 'paint'; end end   -- (the painted map is the one now; the game's is still there to pick)
-        local tex = nil;
-        if cg.ow_look == 'game' then tex = H.game_map(Y); elseif cg.ow_look ~= 'lines' then tex = H.painted(Y); end
-        local lines = not tex and Y.entry and Y.ltex;
-        if Y.entry and (tex or lines or Y.tex) then
+        if cg.ow_look == 'lines' then cg.ow_look = 'paint'; end       -- (that look is gone: painted, or the game's own)
+        local tex, busy = nil, false;
+        if cg.ow_look == 'game' then tex = H.game_map(Y); end
+        if not tex then tex, busy = H.painted(Y); end
+        if not tex and not busy and cg.ow_look ~= 'game' then tex = H.game_map(Y); end   -- (it couldn't be painted)
+        if Y.entry and (tex or busy) then
             local R = max(8, tonumber(cg.map_zoom) or 60);           -- (map pixels, of 512, from the middle to the edge)
             local q = (M / 2) / R;
             local px, py = Y.to_map(X, Yp);
@@ -1929,8 +1931,7 @@ function H.map(Y, party, ent, zid, me, d3)
             local function pic(t, col, ox, oy)
                 if t and a1 > a0 and b1 > b0 then DL.I(dl, t.ptr, x + (a0 - u0) * q + (ox or 0), my + (b0 - v0) * q + (oy or 0), x + (a1 - u0) * q + (ox or 0), my + (b1 - v0) * q + (oy or 0), a0 / 512, b0 / 512, a1 / 512, b1 / 512, col); end
             end
-            if tex then pic(tex, U4(0.92, 0.92, 0.92, 1));
-            else pic(Y.tex, U4(1, 1, 1, 1)); pic(Y.ltex, U4(lite[1] * 0.35 + 0.55, lite[2] * 0.35 + 0.55, lite[3] * 0.35 + 0.55, 0.95)); pic(Y.ntex, U4(1, 1, 1, 0.7)); pic(Y.mtex, U4(1, 1, 1, 1)); end
+            if tex then pic(tex, U4(0.92, 0.92, 0.92, 1)); end
             local function tomap(wx, wy) local mx, mz = Y.to_map(wx, wy); return cx + (mx - px) * q, cy + (mz - py) * q; end
             local function inside(sx, sy) return sx > x + 5 and sx < x + M - 5 and sy > my + 5 and sy < my + M - 5; end
             if cg.ow_cone ~= false then                              -- (the way the camera looks)
@@ -1964,7 +1965,7 @@ function H.map(Y, party, ent, zid, me, d3)
                 DL.TF(dl, tx, ty, lx, ly, nx_, ny_, c_); DL.TF(dl, tx, ty, nx_, ny_, rx, ry, c_);
             end
             if not ok then E.err('omnihud map marks', err); end
-        elseif not (d3 and d3(dl, x, my, M)) then O.words(dl, 'omni', 13 * k, 'No map for this zone', cx, cy - 8 * k, GREY, 1, 0.5); end
+        else O.words(dl, 'omni', 13 * k, 'No map for this zone', cx, cy - 8 * k, GREY, 1, 0.5); end
         -- a soft shade behind the words at its top and bottom
         local z0, z1 = U4(0, 0, 0, 0.62), U4(0, 0, 0, 0);
         DL.RFM(dl, x, my, x + M, my + 40 * k, z0, z0, z1, z1);
@@ -2084,7 +2085,7 @@ H.STEPS = {
         { { 'on', 'Show', 'omni_compass' }, { 'num', 'Size', 'oc_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'pick', 'Follows', 'oc_look', { { 'Camera', 'camera' }, { 'Character', 'me' } } }, { 'on', 'Party on the line', 'oc_party' }, { 'on', 'Time and square', 'oc_place' },
           { 'do', 'Left and right', 'Swap', function() local cg = cfg(); cg.oc_auto = false; cg.oc_sign = ({ 2, 1, 4, 3 })[tonumber(cg.oc_sign) or 1] or 1; end } } },
     { 'Minimap', { 'map_x' }, "You are in the middle and the light wedge is where your camera looks. Under it are your jobs and, out of a fight, your sparks, Unity accolades and gil. In Dynamis it shows which time extensions you have. In its corner is how many bag slots are open. Roll the mouse wheel over it to zoom.",
-        { { 'on', 'Show', 'minimap' }, { 'num', 'Size', 'ow_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'pick', 'Picture', 'ow_look', { { 'Painted', 'paint' }, { "Game's", 'game' }, { 'Lines', 'lines' } } }, { 'num', 'Shows this much', 'map_zoom', 16, 256, 4, '%.0f' }, { 'pick', 'You on the map', 'ow_me', { { 'Mandy', 'mandy' }, { 'Arrow', 'arrow' } } }, { 'on', 'Camera wedge', 'ow_cone' }, { 'on', 'Sparks, accolades, gil', 'ow_points' }, { 'on', 'Dynamis time extensions', 'ow_dyn' } } },
+        { { 'on', 'Show', 'minimap' }, { 'num', 'Size', 'ow_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'pick', 'Picture', 'ow_look', { { 'Painted', 'paint' }, { "In game", 'game' } } }, { 'num', 'Shows this much', 'map_zoom', 16, 256, 4, '%.0f' }, { 'pick', 'You on the map', 'ow_me', { { 'Mandy', 'mandy' }, { 'Arrow', 'arrow' } } }, { 'on', 'Camera wedge', 'ow_cone' }, { 'on', 'Sparks, accolades, gil', 'ow_points' }, { 'on', 'Dynamis time extensions', 'ow_dyn' } } },
     { 'On the map', { 'map_x' }, "What is marked on the minimap.",
         { { 'on', 'Monsters', 'map_mobs' }, { 'on', 'People to talk to', 'map_npcs', true }, { 'on', 'Gathering points', 'map_gp' }, { 'on', 'Home Points and guides', 'map_hpsg' }, { 'on', 'Zone exits', 'map_exits' } } },
     { 'Treasure', { 'loot_x', 'got_x' }, "When something drops it shows here with the time left, who is winning, and Lot and Pass buttons. The second card pops up when you win something, with your roll. The small - button folds it away until you need it.",
@@ -2646,7 +2647,7 @@ function H.rows(switch, slider, pick, hint)
         switch('##yui_oh2', 'Time and square under it', 'oc_place', "Vana'diel's time and your square on the map.");
     end
     switch('##yui_ohm', 'Minimap', 'omni_map', 'The map round you, with the time, your open bag slots, jobs and gil.');
-    pick('##yui_ohw', 'Map picture', 'ow_look', { { 'paint', 'Painted' }, { 'game', "The game's map" }, { 'lines', 'Drawn lines' } });
+    pick('##yui_ohw', 'Map picture', 'ow_look', { { 'paint', 'Painted' }, { 'game', 'In game' } });
         slider('##yui_ohz', 'Map zoom', 'map_zoom', 16, 256, 2, '%d');
         switch('##yui_oh3', 'Where the camera looks', 'ow_cone', 'A light wedge on the map.');
     hint('Off: the old look for that piece. Move and size them in Edit mode.');

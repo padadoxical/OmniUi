@@ -1136,11 +1136,7 @@ function YMAP.draw()
     local sc = tonumber(cfg.scale) or 1;
     local hud_ = C.OB.hud;
     if cfg.minimap ~= false and not YUI_MAPCOVER then   -- (omnihud.lua: the game's own map, in OmniUI's frame)
-        local ok_, er_ = pcall(hud_.map, YMAP, party, ent, zid, me, function(dl, x, y, M)
-            local m3 = YMAP.d3load(zid);
-            if not m3 then return false; end
-            return pcall(YMAP.d3render, dl, m3, ent, party, zid, me, sc, x, y, M, M, 0, 0.95, math.max(16, tonumber(cfg.map_zoom) or 60), false);
-        end);
+        local ok_, er_ = pcall(hud_.map, YMAP, party, ent, zid, me);
         if not ok_ then YUI_ERRLOG('hud map', er_); end
     end
     if YMAP.big then pcall(YMAP.bigmap, party, ent, zid, me, sc); end
