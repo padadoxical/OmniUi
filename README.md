@@ -10,7 +10,7 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.16
+## New in 0.9.17
 
 - **Key bars:** up to six bars of twelve buttons. Type `/omni keys`, point at a button and press its key.
 - **Controller cross bar:** hold L2, R2 or both, then press the D-pad or a face button.

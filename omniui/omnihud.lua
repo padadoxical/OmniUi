@@ -51,10 +51,15 @@ local function job_icon(dl, j, x, y, z, a)
     local t = n and E.tex((z > 44 and 'jobs_64/' or z > 32 and 'jobs_48/' or 'jobs_32/') .. n:lower() .. '.png') or nil;
     if t then DL.I(dl, t.ptr, x, y, x + z, y + z, 0, 0, 1, 1, U4(1, 1, 1, a or 1)); end
 end
+local AWAY = {}; for _, q in ipairs({ 'loot', 'party', 'alliance', 'ally2', 'pet', 'timer', 'enemy', 'strip', 'fx', 'mobc' }) do AWAY[q .. '_x'] = true; end
 -- a window of ours: fn draws in it and says how big it is
 local function window(name, kx, ky, W, HH, home, fn, still)
     local cg = cfg();
     if (tonumber(cg[kx]) or -1) < 0 then local SW, SH = E.screen(); local x, y = home(SW, SH); cg[kx], cg[ky] = floor(max(0, x)), floor(max(0, y)); end
+    if AWAY[kx] and not E.editing() and E.C.GM and E.C.GM.over then
+        local ok, o = pcall(E.C.GM.over, cg[kx], cg[ky], W, HH);
+        if ok and o then return; end                                 -- (a list of the game's is open right there: it comes first)
+    end
     if not E.plain(name, kx, ky, still) then imgui.End(); imgui.PopStyleVar(2); return; end
     local clip = false;
     local ok, err = pcall(function()
@@ -943,8 +948,12 @@ local function regime_line(a, b)
     return ('\3Training regime  %d / %d\5  %s'):format(a, b, a >= b and 'All of them defeated!' or (b - a) .. ' to go');
 end
 local function told_now(a, b) return vl.a == a and vl.b == b and os.clock() - vl.at < 3; end
+local vsaid = {};                                                    -- (what the server said about it, for /omni menus info)
+function H.vsay(s) vsaid[#vsaid + 1] = { t = os.clock(), s = s }; if #vsaid > 40 then table.remove(vsaid, 1); end end
+function H.vsaid() return vsaid; end
 function H.valor_msg(m, a, b)                                        -- (the server's own message: 558 one more defeated, a of b)
     a, b = tonumber(a) or 0, tonumber(b) or 0;
+    if (m >= 550 and m <= 650) or (b > 1 and b <= 20 and a <= b) then H.vsay(('message %d: %d, %d'):format(m, a, b)); end
     if m ~= 558 or a < 1 or b < 1 or a > b or b > 60 or told_now(a, b) then return nil; end
     return regime_line(a, b);
 end
@@ -953,14 +962,18 @@ function H.valor(line)                                               -- (a line 
     local low = s:lower();
     local now = os.clock();
     local a, b = low:match('progress:%s*(%d+)%s*/%s*(%d+)');
-    local mark = low:find('designated target', 1, true) ~= nil;
+    local mark = low:find('designated target', 1, true) ~= nil or low:find('regime target', 1, true) ~= nil;
+    if a or mark or H.is_regime(low) or low:find('regime', 1, true) or low:find('prowess', 1, true) then H.vsay(('line: %s'):format(s)); end
     if mark then vl.t = now; end
-    if a and (mark or now - vl.t < 1.5) then
+    if a and (mark or now - vl.t < 3 or low:find('%(%s*progress') or low:find('regime', 1, true)) then   -- (Records of Eminence says it with no bracket)
         a, b = tonumber(a), tonumber(b);
         if told_now(a, b) then return ''; end
         return regime_line(a, b);
     end
-    if mark then return ''; end                                      -- (its count comes right after)
+    if mark then                                                     -- (its count comes right after, or came just before; none at all: the words themselves, never lost)
+        if now - vl.at < 3 then return ''; end
+        return '\3Training regime\5  one more defeated';
+    end
     if low:find('completed the training regime', 1, true) or low:find('completed your training regime', 1, true) then H.vf = { t = now, a = vl.b, b = vl.b, done = true }; return '\3Training regime complete!\5'; end
     if low:find('training regime', 1, true) then return (s:gsub('([Tt]raining regime)', '\3%1\5')); end
     if low:find('%d+ tabs?%f[%A]') and (low:find('obtain') or low:find('total')) then return (s:gsub('(%d[%d,]*)', '\3%1\5')); end

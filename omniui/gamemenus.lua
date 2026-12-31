@@ -310,6 +310,22 @@ function M.init(env)
     if not ok then M.why = 'VanaCore could not read the menus: ' .. tostring(id); end
 end
 function M.box(name) local w = up[name]; return w and w.box or nil; end   -- (where a menu of ours is drawn)
+-- The lists with pictures (weapon skills, magic, items) that are open: does one lie over this place? They come first: the chat and the
+-- other pieces under one aren't drawn meanwhile (and a moment longer, so nothing blinks between one list and the next)
+local lain = {};
+function M.over(x, y, w, h)
+    if not M.on() or E.editing() then return false; end
+    local now = os.clock();
+    for _, n in ipairs(over_order) do
+        local o = up[n];
+        if o and not List.menus[n] and not o.closing and overs_on() then lain[n] = { o.x, o.y, o.w, o.h, now }; end
+    end
+    for n, o in pairs(lain) do
+        if now - o[5] > 0.15 or now < o[5] then lain[n] = nil;
+        elseif x < o[1] + o[3] and o[1] < x + w and y < o[2] + o[4] and o[2] < y + h then return true; end
+    end
+    return false;
+end
 function M.on() return watch_id ~= nil and E.cfg().game_menus ~= false; end
 function M.guard(now)                                                -- (first thing every frame)
     if hidden and (not M.on() or now - drawn_at > M.dead) then hide_all(false); end
@@ -380,6 +396,7 @@ function M.dump()
     add('macro lists: %s', Names and Names.why or '-');
     if E.skin then out[#out + 1] = E.skin(); end
     pcall(function() for _, q in ipairs(E.hud().hud.told()) do add('said (kind %d, %.1f s ago): %s', q.mode, os.clock() - q.t, q.s); end end);   -- (to see why something a page says didn't show)
+    pcall(function() add('OmniUI %s', tostring(addon and addon.version)); for _, q in ipairs(E.hud().hud.vsaid()) do add('regime (%.0f s ago) %s', os.clock() - q.t, q.s); end end);
     local names = g.windows();
     for _, n in ipairs(names) do
         local w = not List.typed(n) and g.window(n) or nil;            -- (never what you type)

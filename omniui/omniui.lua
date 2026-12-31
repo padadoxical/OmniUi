@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.16';
+addon.version = '0.9.17';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -3510,7 +3510,7 @@ local function read_message(e)
     if FIGHT.BREAK[mid] then pcall(FIGHT.broke, sender); end         -- a monster's cast broke (XIUI's cleanest signal)
     local param = struct.unpack('I4', e.data, 0x0C + 1);
     local m = struct.unpack('H', e.data, 0x18 + 1);
-    if m == 558 and C.valor_add and C.OB and C.OB.hud and C.OB.hud.valor_msg then pcall(function() local v_ = C.OB.hud.valor_msg(m, param, struct.unpack('I4', e.data, 0x10 + 1)); if v_ then C.valor_add(v_); end end); end   -- (Fields and Grounds of Valor: one more down)
+    if C.valor_add and C.OB and C.OB.hud and C.OB.hud.valor_msg then pcall(function() local v_ = C.OB.hud.valor_msg(m, param, struct.unpack('I4', e.data, 0x10 + 1)); if v_ then C.valor_add(v_); end end); end   -- (Fields and Grounds of Valor: one more down)
     if MSG_OFF[m] then enemy_off(target, param);
     elseif MSG_DEATH[m] then enemies[target] = nil; end
 end
@@ -14044,6 +14044,11 @@ local function draw_chat(n)
         if cfg.chat3 then for _, q in ipairs(C.C3) do if cfg['c3_' .. q[1]] == true then cfg['cm_' .. q[1]] = false; end end end
     end
     if not cfg.chat or (n == 2 and not cfg.chat_split) or (n == 3 and not cfg.chat3) then return; end
+    if C.GM and C.GM.over and not (n == 1 and legacy.pad.big) and not C.mb_typing() then   -- (a weapon skill, magic or item list open over it: the list comes first)
+        local q_ = (n == 1) and 'chat_' or ((n == 2) and 'chat2_' or 'chat3_');
+        local oko_, un_ = pcall(C.GM.over, tonumber(cfg[q_ .. 'x']) or 20, tonumber(cfg[q_ .. 'y']) or 700, tonumber(cfg[q_ .. 'w']) or 600, tonumber(cfg[q_ .. 'h']) or 260);
+        if oko_ and un_ then return; end
+    end
     if n == 2 and legacy.pad.big then return; end                    -- (the big chat is open: the combat log shows inside it, as a tab)
     if CHATFLAGS == nil then
         CHATFLAGS = bit.bor(ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoScrollbar,
