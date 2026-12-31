@@ -82,6 +82,6 @@ The two shots under In the game were taken live, in an earlier version. The othe
 
 Based on YunaUI by Yunas - https://github.com/YunasXI/yunaui
 
-Free software under the GNU GPL version 3, with an attribution term: see [LICENSE](LICENSE) and [NOTICE](NOTICE). Fonts: Montserrat and Bebas Neue (SIL Open Font License).
+Free software under the GNU GPL version 3, with an attribution term: see [LICENSE](omniui/LICENSE) and [NOTICE](NOTICE). Fonts: Montserrat and Bebas Neue (SIL Open Font License).
 
 Final Fantasy XI is a trademark of Square Enix. This is a fan project, and Square Enix has no part in it.
