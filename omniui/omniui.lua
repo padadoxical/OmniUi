@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.14';
+addon.version = '0.9.15';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -25222,7 +25222,19 @@ YUI_CHAT_ADD = chat_add;                                             -- (msg: Yu
 ashita.events.register('text_in', 'yui_text', function(e)
     if e.blocked or e.message == nil or #e.message > 2048 then return; end
     local mode = bit.band(e.mode, 0xFF);
-    if mode == 152 then return; end
+    do                                                               -- (kind 152 was dropped whole: only what was just said is; and a training regime's page is never a battle line)
+        local h_ = C.OB and C.OB.hud or nil;
+        local okc_, s_ = pcall(clean, e.message);
+        if mode == 152 then
+            if not (h_ and h_.told and okc_) then return; end
+            local bare = s_:gsub('[\1\2]', ''):gsub('\7', '\n'):match('[^\n]*%S[^\n]*');
+            if not bare then return; end
+            bare = bare:gsub('^%s+', ''):gsub('%s+$', '');
+            for _, q in ipairs(h_.told()) do if q.s == bare and os.clock() - q.t < 15 then return; end end
+        end
+        if h_ and h_.note_line and okc_ then pcall(h_.note_line, mode, s_); end
+        if mode == 152 or (h_ and h_.is_regime and okc_ and is_combat(mode) and h_.is_regime(s_) and not s_:find('Progress')) then mode = 151; end
+    end
     if C.AFK.on then pcall(C.afk_tell, mode, e.message); end            -- (the AFK screen: a tell gets a card)
     local ours_ = nil;
     if C.OB and C.OB.mob then local okq, q_ = pcall(C.OB.mob.said, clean(e.message) or ''); if okq then ours_ = q_; end end   -- (a /check's answer: with its level)
@@ -25246,7 +25258,9 @@ ashita.events.register('dinput_button', 'yui_pad_d', function(e)    -- PlayStati
     do local okp_, blk_ = pcall(C.pad_event, 'd', b, st); if okp_ and blk_ then e.blocked = true; return; end end   -- (CONTROLS: the panel's)
     local bl_, br_ = 54, 55;                                         -- (MACRO BAR: L2 / R2 held - or L1 / R1, as the player picked)
     if C.mb_l1() then bl_, br_ = 52, 53; end
-    if tonumber(cfg.mb_dl) and tonumber(cfg.mb_dr) then bl_, br_ = tonumber(cfg.mb_dl), tonumber(cfg.mb_dr); end   -- (the player's own, learned: they win)
+    if tonumber(cfg.mb_dl) and tonumber(cfg.mb_dr) then bl_, br_ = tonumber(cfg.mb_dl), tonumber(cfg.mb_dr); end
+    if C.OB and C.OB.X then local okx_, tk_ = pcall(C.OB.X.pad_d, e, b, st, bl_, br_); if okx_ and tk_ then return; end end
+   -- (the player's own, learned: they win)
     if b == bl_ then C.MB.dl2 = st >= 128; elseif b == br_ then C.MB.dr2 = st >= 128; end
     if (b == bl_ or b == br_) and st >= 128 and C.mb_mine() and not (C.MB.dl2 and C.MB.dr2) then   -- (the game never sees one trigger go down: its hidden palette stays shut - a release always reaches it, or it could think one still held)
         e.blocked = true; return;
@@ -25367,6 +25381,7 @@ end
 ashita.events.register('xinput_state', 'yui_pad_xs', function(e)    -- Xbox (XInput) pads: what the game reads
     local M = C.MB;
     if e.state == nil then return; end
+    if C.OB and C.OB.X then local okx_, tk_ = pcall(C.OB.X.pad_state, e); if okx_ and tk_ then return; end end   -- (the cross bar: L2 / R2 held)
     local ok = pcall(function()
         local g = ffi.cast('YUI_XSTATE*', e.state).Gamepad;
         if C.mb_l1() then                                            -- (L1 / R1 picked: the shoulder buttons, as if triggers fully down)
@@ -25424,6 +25439,7 @@ ashita.events.register('xinput_button', 'yui_pad_x', function(e)    -- Xbox (XIn
     pcall(C.afk_input, "x", e);                                           -- (the AFK screen: you're back)
     local b, st = e.button, e.state or 0;
     do local okp_, blk_ = pcall(C.pad_event, 'x', b, st); if okp_ and blk_ then e.blocked = true; return; end end   -- (CONTROLS: the panel's)
+    if C.OB and C.OB.X then local okx_, tk_ = pcall(C.OB.X.pad_x, e, b, st); if okx_ and tk_ then return; end end
     if (b == 8 or b == 9) and C.mb_l1() and st ~= 0 and C.mb_mine() and not ((C.MB.xl or 0) > 60 and (C.MB.xr or 0) > 60) then   -- (L1 / R1 picked: one shoulder never the game's)
         e.blocked = true; return;
     end
@@ -25653,6 +25669,8 @@ ashita.events.register('command', 'yui_command', function(e)
     elseif sub == '' then ui.open = not ui.open;
     elseif sub == 'zone' then if C.OB and C.OB.zone then C.OB.zone.demo = os.clock(); end
     elseif sub == 'setups' or sub == 'export' or sub == 'import' or sub == 'share' then if C.OB and C.OB.hud then C.OB.hud.setups_open = true; ui.open = false; end
+    elseif sub == 'press' then if C.OB and C.OB.X and not C.mb_typing() then pcall(C.OB.X.press, args[3]); end
+    elseif sub == 'keys' or sub == 'kb' then if C.OB and C.OB.X then if C.OB.X.keying then C.OB.X.stop_keys(); else C.OB.X.start_keys(); end end
     elseif sub == 'icons' or sub == 'icon' then if C.OB and C.OB.hud then C.OB.hud.show('Edit buttons'); end
     elseif sub == 'edit' then EDIT.on = not EDIT.on; if EDIT.on then ui.open = false; end
     elseif sub == 'gearcol' then                                     -- (MACRO WAVES > Wave colour: what it reads from your gear)

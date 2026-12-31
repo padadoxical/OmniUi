@@ -56,6 +56,24 @@ local function measure(m)
     m.k = math.max(0.5, tonumber(w.scale) or 1) * m.S;
     m.top = m.title and 34 * m.k or 6 * m.k;
     for _, l in ipairs(info.lines) do m.top = math.max(m.top, -l.y * m.S + 6 * m.k); end   -- (a question the game writes over its window: inside ours)
+    m.told = nil;                                                    -- (what came with the question: a training regime's monsters and its pay)
+    if info.asks and E.hud and E.hud() and E.hud().hud and E.hud().hud.regime then
+        local ok, t = pcall(E.hud().hud.regime, info.said);
+        if ok and t then
+            local most = math.max(24, math.floor((math.max(w.w * m.S, 300 * m.k) - 30 * m.k) / (7.3 * m.k)));
+            m.told = {};
+            for _, s in ipairs(t) do
+                local line = '';
+                for word in s:gmatch('%S+') do
+                    local n = line == '' and word or line .. ' ' .. word;
+                    if line ~= '' and #n > most then m.told[#m.told + 1] = line; line = word; else line = n; end
+                end
+                m.told[#m.told + 1] = line;
+            end
+            m.told_h = #m.told * 18 * m.k + 16 * m.k;
+            m.top = m.top + m.told_h;
+        end
+    end
     m.more = m.total and m.total > #info.rows;
     m.foot = m.more and 18 * m.k or 6 * m.k;
     m.bw, m.bh = w.w * m.S, w.h * m.S + m.top + m.foot;
@@ -198,6 +216,10 @@ local function paint(m)
     for _, r in ipairs(m.info.rows) do row(m, r); end
     for _, d in ipairs(m.info.dots) do dot(m, d); end
     for i, l in ipairs(m.info.lines) do if m.group == 't' then text_line(m, i, l); else line(m, l); end end
+    if m.told then
+        for i, s in ipairs(m.told) do put(m.dl, m.x + 14 * m.k, m.y + (8 + (i - 0.5) * 18) * m.k, s, math.max(11, 13 * m.k), i == 1 and m.accent or PALE, 1, m.bw - 28 * m.k); end
+        E.DL.RF(m.dl, m.x + 12 * m.k, m.y + m.told_h - 3 * m.k, m.x + m.bw - 12 * m.k, m.y + m.told_h - 2 * m.k, E.U4(0.75, 0.80, 0.88, 0.25), 0);
+    end
     if m.more then more(m); end
 end
 

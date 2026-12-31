@@ -379,6 +379,7 @@ function M.dump()
     add('drawn over: %s%s', table.concat(over_order, ' '), over_bad and (' (stopped: ' .. over_bad .. ')') or '');
     add('macro lists: %s', Names and Names.why or '-');
     if E.skin then out[#out + 1] = E.skin(); end
+    pcall(function() for _, q in ipairs(E.hud().hud.told()) do add('said (kind %d, %.1f s ago): %s', q.mode, os.clock() - q.t, q.s); end end);   -- (to see why something a page says didn't show)
     local names = g.windows();
     for _, n in ipairs(names) do
         local w = not List.typed(n) and g.window(n) or nil;            -- (never what you type)

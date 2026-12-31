@@ -915,6 +915,41 @@ function H.item_card(T, b, SW, SH, k, edit)
     end);
     cg._oi_x, cg._oi_y = nil, nil;
 end
+-- What the game and the server say, the last few lines: a training regime's page says who to defeat and what it pays in the chat, just
+-- before it asks. Those lines are shown with the question (gamemenus_draw.lua)
+local TOLD = {};
+local REG = { 'defeat the following', 'instructs you', 'training regime', 'level range', 'training area', 'members? of the .+ family', 'members? of .+ family', 'designated target' };
+function H.is_regime(s) s = s:lower(); for _, p in ipairs(REG) do if s:find(p) then return true; end end return false; end
+function H.note_line(mode, s)
+    if type(s) ~= 'string' or (mode >= 1 and mode <= 15) or mode == 213 or mode == 214 then return; end
+    for part in s:gsub('\7', '\n'):gmatch('[^\n]+') do
+        part = part:gsub('[\1\2]', ''):gsub('^%s+', ''):gsub('%s+$', '');
+        if part ~= '' then
+            local same = false;
+            for _, q in ipairs(TOLD) do if q.s == part and os.clock() - q.t < 1 then same = true; end end   -- (the same line, told twice)
+            if not same then TOLD[#TOLD + 1] = { t = os.clock(), s = part, mode = mode }; if #TOLD > 30 then table.remove(TOLD, 1); end end
+        end
+    end
+end
+function H.told() return TOLD; end
+local rg = {};
+function H.regime(said_)                                             -- (a question -> the lines that came with it, or nil: not one about a regime)
+    if type(said_) ~= 'string' or not said_:lower():find('regime') then return nil; end
+    local now = os.clock();
+    if rg.said ~= said_ or now - rg.at > 0.5 or now < rg.at or (now - rg.t0 < 1 and rg.n ~= #TOLD) then
+        local l, from = {}, 1;
+        for _, q in ipairs(TOLD) do
+            if now - q.t < 8 and not said_:find(q.s, 1, true) and ((q.mode < 20 or q.mode > 120) or H.is_regime(q.s)) then
+                l[#l + 1] = q.s;
+                if q.s:lower():find('following') or q.s:lower():find('instructs') then from = #l; end   -- (another page looked at just before: only this one)
+            end
+        end
+        local out = {}; for i = from, min(#l, from + 9) do out[#out + 1] = l[i]; end
+        rg = { said = said_, t0 = rg.said == said_ and rg.t0 or now, lines = #out > 0 and out or (rg.said == said_ and rg.lines or nil), n = #TOLD };
+    end
+    rg.at = now;
+    return rg.lines;
+end
 function H.read_help()
     local g = vana.gameui;
     local SW, SH = E.screen();
@@ -1679,15 +1714,15 @@ function H.arrange(k)                                                -- (every p
     local SW, SH = E.screen();
     cg.scale = floor(k * max(0.8, SH / 1080) * 100 + 0.5) / 100;
     cg.tip_at = 'menu';
-    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'map', 'ob1', 'ob2', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
-    for _, key in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'ob1_size', 'ob2_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size' }) do cg[key] = 1.0; end
+    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
+    for _, key in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size' }) do cg[key] = 1.0; end
     cg.target_w = 520;
     cg.om_x, cg.om_y = floor(SW - 440 * cg.scale), floor(SH - 320 * cg.scale);
     cg.party_up, cg.ally_anchor = false, false;
 end
 local KEEP = { 'scale', 'party_up', 'ally_anchor', 'tip_at', 'tip_size' };                  -- (what the OmniUI layout changes: kept, so "Keep my places" puts it back)
-for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'map', 'ob1', 'ob2', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
-for _, q in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'ob1_size', 'ob2_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size', 'target_w' }) do KEEP[#KEEP + 1] = q; end
+for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
+for _, q in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size', 'target_w' }) do KEEP[#KEEP + 1] = q; end
 local function base() local _, SH = E.screen(); return max(0.8, SH / 1080); end
 local function overall(v)                                            -- (Small / Normal / Large, for this screen)
     local cg = cfg();
@@ -1712,6 +1747,8 @@ H.STEPS = {
     { 'Action buttons', { 'ob1_x', 'ob2_x' }, "What each button shows. To choose pictures or edit macros, open /omni and go to Action bars, or right-click a button on the bar.",
         { { 'on', 'Macro names', 'ob_names' }, { 'on', 'Key numbers', 'ob_keys' }, { 'on', 'Empty buttons', 'ob_empty' }, { 'on', 'Ctrl and Alt words', 'ob_label' },
           { 'pick', 'Ability pictures', 'ob_pic', { { 'Job icon', 'job' }, { 'Buff icon', 'buff' } } }, { 'on', "Use this page for the game's Edit Macro", 'ob_medit' } } },
+    { 'More bars', { 'ox1_x', 'ox2_x', 'ox3_x', 'ox0_x' }, "Want more buttons? Key bars have twelve each, and every button takes any key you like. The cross bar is for a controller: hold L2, R2 or both, then press the D-pad or a face button. Their buttons change with your macro book. Fill them later in /omni, under Action bars.",
+        { { 'on', 'Ctrl and Alt bars', 'ob_use' }, { 'on', 'Key bar 1', 'ox1', true }, { 'on', 'Key bar 2', 'ox2', true }, { 'on', 'Key bar 3', 'ox3', true }, { 'on', 'Controller cross bar', 'ox_cross', true } } },
     { 'Party', { 'party_x' }, "A small card for everyone in your party, in their job's color, with MP and TP underneath. Click a card to target that person. The names here are pretend ones, so you can place it while alone.",
         { { 'on', 'Show', 'party' }, { 'num', 'Size', 'party_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'on', 'Buffs beside each card', 'op_buffs' }, { 'on', 'OmniUI effect icons', 'omni_fx' }, { 'num', 'Fades past (yalms)', 'party_range', 5, 50, 1, '%.0f' } } },
     { 'Alliance', { 'alliance_x', 'ally2_x' }, "The two other parties, as tiles. Each tile fills with that person's health in their job's color. It gets a red edge when they are low and goes dark when they are down.",
@@ -1869,7 +1906,7 @@ local function set_of(t) local o = {}; for _, v in ipairs(t or {}) do o[v] = tru
 local function old(tab, show, only, drop) return { old = tab, show = show and set_of(show) or nil, only = only and set_of(only) or nil, drop = drop and set_of(drop) or nil }; end
 H.GROUPS = {
     { 'General', { { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
-    { 'Action bars', { { 'Edit buttons', 'pictures' }, { 'Bars', 'Action bars' }, { 'Buttons', 'Action buttons' },
+    { 'Action bars', { { 'Your bars', 'bars' }, { 'Edit buttons', 'pictures' }, { 'Ctrl and Alt', 'Action bars' }, { 'Buttons', 'Action buttons' },
         { 'Controller', old(12, { 'ACTION BARS' }, { 'yui_mbon', 'yui_mbbt', 'yui_mblearn', 'yui_mbforget', 'yui_mbsw', 'yui_mbpd', 'yui_mbarw' }) } } },
     { 'You', { { 'Health and MP', 'Moving things' }, { 'TP', 'Your TP' }, { 'Effects', 'Your effects' }, { 'Cast bar', 'Cast bar' }, { 'Gear', 'Gear strip' }, { 'Pet', 'Pet' } } },
     { 'Target', { { 'Target', 'Target' }, { 'Its target', "Target's target" }, { 'Monster card', 'Monster card' }, { 'Skillchains', 'Skillchains' }, { 'Enemy list', 'Enemy list' }, { 'Over monsters', old(2, { 'ENEMY PLATES' }) } } },
@@ -1887,7 +1924,7 @@ function H.page_at(g, p)                                             -- (-> its 
     local G = H.GROUPS[max(1, min(#H.GROUPS, g or 1))];
     local P = G[2][max(1, min(#G[2], p or 1))];
     local w = P[2];
-    if type(w) == 'string' and w ~= 'pictures' and w ~= 'setups' then for _, st in ipairs(H.STEPS) do if st[1] == w then w = st; break; end end end
+    if type(w) == 'string' and w ~= 'pictures' and w ~= 'bars' and w ~= 'setups' then for _, st in ipairs(H.STEPS) do if st[1] == w then w = st; break; end end end
     return G, P, w;
 end
 function H.show(name)                                                -- (open at the page of that name)
@@ -1940,6 +1977,7 @@ function H.panel()
         end
         local rh_ = y + HH - 26 * k - ry;
         if w == 'pictures' then O.pictures(dl, rx, ry, rw, rh_, k);
+        elseif w == 'bars' then O.X.page(dl, rx, ry, rw, rh_, k);
         elseif w == 'setups' then H.setups(false, { dl = dl, x = rx - 26 * k, y = ry - 60 * k, W = min(rw + 52 * k, 760 * k) });
         elseif w.old then
             local ok, err = pcall(E.C.oldpage, { x = rx - 4 * k, y = ry, w = rw + 8 * k, h = rh_, tab = w.old, id = H.grp .. '_' .. (H.pgs[H.grp] or 1), ps = k * 0.98, show = w.show, only = w.only, drop = w.drop });
@@ -1975,14 +2013,27 @@ end
 H.sheet = card;
 -- /omni edit: everything on the screen as it will stand, a list of the pieces, and the one you picked
 local PIECES = nil;
-local function pieces()
-    if PIECES then return PIECES; end
+local pieces;
+function pieces()
+    if PIECES then                                                   -- (and the bars of yours that are on)
+        local t = {};
+        for _, p in ipairs(PIECES) do t[#t + 1] = p; end
+        for b = 0, O.X and 6 or -1 do
+            local on = b == 0 and 'ox_cross' or 'ox' .. b;
+            if cfg()[on] == true then
+                H.oxp = H.oxp or {};
+                H.oxp[b] = H.oxp[b] or { 'ox' .. b .. '_x', b == 0 and 'Cross bar' or 'Key bar ' .. b, { { 'num', 'Size', 'ox' .. b .. '_size', 0.4, 2.5, 0.05, '%.2fx' }, b > 0 and { 'num', 'Buttons', 'ox' .. b .. '_n', 1, 12, 1, '%.0f' } or { 'num', 'Sets', 'ox0_sets', 1, 3, 1, '%.0f' } }, { 'on', 'Show', on, true } };
+                t[#t + 1] = H.oxp[b];
+            end
+        end
+        return t;
+    end
     PIECES = {};
     local cut = { alliance_x = { 'Alliance 1', 2 }, ally2_x = { 'Alliance 2', 3 }, ob1_x = { 'Ctrl bar', 2 }, ob2_x = { 'Alt bar', 3 }, map_x = { 'Minimap' }, oy_x = { 'You' }, ot_x = { 'TP' }, chat2_x = { 'Combat log' }, tipi_x = { 'Item card' }, got_x = { 'Items you got' } };
     local seen = {};
     for _, st in ipairs(H.STEPS) do
         for _, kx in ipairs(st[2] or {}) do
-            if not seen[kx] then
+            if not seen[kx] and not kx:find('^ox') then
                 seen[kx] = true;
                 local rows, show = {}, nil;
                 for i, row in ipairs(st[4]) do
@@ -1995,7 +2046,7 @@ local function pieces()
             end
         end
     end
-    return PIECES;
+    return pieces();
 end
 local function places() local cg, t = cfg(), {}; for _, q in ipairs(KEEP) do t[q] = cg[q]; end return t; end
 local function same(a, b) for _, q in ipairs(KEEP) do if a[q] ~= b[q] then return false; end end return true; end

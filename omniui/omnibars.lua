@@ -140,6 +140,7 @@ function O.what(id)
     what_c[id] = w;
     return w;
 end
+function O.forget(id) what_c[id] = nil; end
 local st_at, st_on, st_tp = -9, {}, 0;
 local function state()                                               -- (your effects by number, your TP)
     if os.clock() - st_at < 0.1 then return; end
@@ -188,10 +189,17 @@ local function ikey(id)                                              -- (kept by
     local n = M.names[id] or ''; return n ~= '' and 'n.' .. n or 'n.#' .. id;
 end
 local function nkey(id) local n = C.MB.names[id] or ''; return n ~= '' and 'n.' .. n or 'n.#' .. id; end   -- (its book not known: by its name)
-function O.icon(id) local t = cfg().ob_icons; if type(t) ~= 'table' then return nil; end return t[ikey(id)] or t[nkey(id)]; end
+function O.icon(id) if id >= 100 then local s = O.X and O.X.slot(id); return s and s.p or nil; end local t = cfg().ob_icons; if type(t) ~= 'table' then return nil; end return t[ikey(id)] or t[nkey(id)]; end
 function O.does(id) local w = O.what(id); return w.ws or #w.acts == 1 and w.acts[1].nm or nil; end   -- (the one spell, ability or weapon skill a button is for)
 local function byname(n) local t = cfg().ob_byname; return n and type(t) == 'table' and t[n] or nil; end
 function O.set_icon(id, pic)                                         -- (nil: by itself again)
+    if id >= 100 then
+        local s = O.X.slot(id) or {};
+        O.X.put(id, s.n, s.l, pic);
+        local n = O.does(id);
+        if n then if type(cfg().ob_byname) ~= 'table' then cfg().ob_byname = {}; end cfg().ob_byname[n] = pic; E.save(); end
+        return;
+    end
     if type(cfg().ob_icons) ~= 'table' then cfg().ob_icons = {}; end
     cfg().ob_icons[nkey(id)] = nil;
     cfg().ob_icons[ikey(id)] = pic;
@@ -391,10 +399,11 @@ local function button(dl, g, k, x, y, s, a, cd, o)                   -- (one but
         DL.RF(dl, x, y - th - 5, x + s, y - 4, U4(0, 0, 0, 0.85 * a), 0);
         DL.RF(dl, x + 1, y - th - 4, x + 1 + (s - 2) * (1 - ef), y - 5, U4(EC[1], EC[2], EC[3], a), 0);
     end
-    if (cfg().ob_keys ~= false or o.edit) and not o.bare then words(dl, 'omni', s * 0.19, tostring((k + 1) % 10), x + s - s * 0.07, y + s * 0.04, off and GREY or WH, a, 1); end
+    if (cfg().ob_keys ~= false or o.edit) and not o.bare then words(dl, 'omni', s * 0.19, o.key or tostring((k + 1) % 10), x + s - s * 0.07, y + s * 0.04, off and GREY or WH, a, 1, o.key and s * 0.8 or nil); end
     if secs then words(dl, 'omni', s * 0.36, O.time(secs), x + s / 2, y + s * 0.27, WH, a, 0.5, s * 0.92); end
     if cfg().ob_names ~= false and not o.bare and name ~= '' then words(dl, 'omni', s * 0.165, name, x + s / 2, y + s * 0.745, off and GREY or WH, a, 0.5, s * 0.94); end
 end
+O.button = button;
 
 local drag = nil;                                                    -- (Edit Mode: { g, k } the button you're holding)
 local function group(g, a, held, always)
@@ -502,6 +511,7 @@ end
 function O.mouse(e)
     if e.message == 0x204 or e.message == 0x206 then                 -- (right button down, or its second click)
         local id = O.on() and cfg().macrobar ~= false and O.at(e.x, e.y) or nil;
+        if id and O.X and O.X.keying then id = nil; end
         if id then O.pick = { id = id }; O.rdown = true; e.blocked = true; end
     elseif e.message == 0x205 and O.rdown then O.rdown = false; e.blocked = true; end
 end
@@ -511,6 +521,7 @@ function O.draw()
     if not (M.ok and M.names) then return; end
     local held = (M.padrow or 0) ~= 0 and M.padrow or ((M.kbheld or 0) ~= 0 and not M.kother and M.kbheld or 0);
     if not E.editing() then drag = nil; end
+    if cfg().ob_use == false then return; end                        -- (turned off: their keys still work)
     if cfg().ob_show == 'hold' and not E.editing() then
         if (M.a or 0) < 0.02 then return; end
         if held ~= 0 then O.last = held; end
@@ -533,10 +544,10 @@ O.sel = 0;
 -- 'Change pictures', just over the bars while the mouse is on them or one of the game's macro menus is open
 function O.handle()
     local H = O.hud;
-    if not H or H.open or E.editing() then return; end
+    if not H or H.open or E.editing() or (O.X and O.X.keying) then return; end
     local now = os.clock();
     local x0, y0, x1, y1, tx, ty = 1e9, 1e9, -1e9, -1e9, nil, 1e9;
-    for _, r in pairs(O.spots) do if now - r[4] < 0.5 then
+    for id, r in pairs(O.spots) do if id < 100 and now - r[4] < 0.5 then
         x0, y0, x1, y1 = min(x0, r[1]), min(y0, r[2]), max(x1, r[1] + r[3]), max(y1, r[2] + r[3]);
         if r[2] < ty - 1 then tx, ty = r[1] + r[3], r[2]; elseif r[2] <= ty + 1 then tx = max(tx, r[1] + r[3]); end
     end end
@@ -574,8 +585,10 @@ local function said(t, bad) MF.said, MF.bad, MF.at = t, bad, os.clock(); end
 function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
     local lite = O.ORANGE[1];
     local tag = O.hud.tools.tag;
+    local own = id >= 100;
     local tw = words(dl, 'omnihead', 26 * k, 'MACRO ', x, y, WH, 1, 0);
-    words(dl, 'omnihead', 26 * k, (id < 10 and 'CTRL ' or 'ALT ') .. (id % 10 + 1) % 10, x + tw, y, lite, 1, 0);
+    local n1, n2 = O.X.name(id);
+    words(dl, 'omnihead', 26 * k, n1 .. n2:upper(), x + tw, y, lite, 1, 0);
     local d = draft(id, bk, pg);
     if not d then words(dl, 'omni', 14 * k, 'Macros can only be edited once you are in the game.', x, y + 44 * k, GREY, 1, 0, W); return; end
     local px = 14.5 * k;
@@ -597,11 +610,11 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
     end
     local ok, err = pcall(function()
         words(dl, 'omni', 13.5 * k, 'Name', x, yy + 5 * k, GREY, 1, 0);
-        field('name', d.name, 9, x + lw, yy, floor(150 * k));
+        field('name', d.name, own and 13 or 9, x + lw, yy, floor(150 * k));
         for l = 1, 6 do
             local ly = yy + l * rh;
             words(dl, 'omni', 13.5 * k, 'Line ' .. l, x, ly + 5 * k, GREY, 1, 0);
-            field('l' .. l, d.lines[l], max(61, #d.plain[l] + 1), x + lw, ly, W - lw);
+            field('l' .. l, d.lines[l], own and 121 or max(61, #d.plain[l] + 1), x + lw, ly, W - lw);
         end
     end);
     if n > 0 then imgui.PopStyleVar(2); imgui.PopStyleColor(3); end
@@ -614,7 +627,7 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
     local bw, bh, g = floor((W - 10 * k) / 3), floor(34 * k), floor(5 * k);
     if tag(dl, 'mac_save', x, yy, bw, bh, new and 'Save' or 'Saved', 1.15 * k, new) and new then
         local b2, p2 = C.mb_bookpage();
-        if b2 ~= d.book or p2 ~= d.page then said('The macro page changed. Click the button again.', true);
+        if not own and (b2 ~= d.book or p2 ~= d.page) then said('The macro page changed. Click the button again.', true);
         else
             local fine, why = C.mb_save(d);
             if fine then MF.drafts[id] = nil; said('Saved.'); else said('Not saved: ' .. tostring(why), true); end
@@ -646,7 +659,7 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
     end
     yy = yy + bh + floor(9 * k);
     local fresh = MF.said and os.clock() - MF.at < 5;
-    words(dl, 'omni', 13 * k, fresh and MF.said or 'Name: up to 8 letters. Lines: up to 60.', x, yy, fresh and (MF.bad and { 1, 0.45, 0.42 } or lite) or GREY, 1, 0, W);
+    words(dl, 'omni', 13 * k, fresh and MF.said or own and 'Name: up to 12 letters. Lines: up to 120.' or 'Name: up to 8 letters. Lines: up to 60.', x, yy, fresh and (MF.bad and { 1, 0.45, 0.42 } or lite) or GREY, 1, 0, W);
 end
 -- The game's own Edit Macro: this page opens instead, and the game's menus are backed out of, as with your cancel key
 local ED = { at = -9, left = 0 };
@@ -677,7 +690,10 @@ function O.pictures(dl, x, y, W, H, k)
     local gap = floor(6 * k);
     local lab = floor(52 * k);
     local s = floor(min(60 * k, (W - lab - 9 * gap) / 10));
-    for g = 1, 2 do
+    do local h = O.X.header(dl, x, y, W, k); y, H = y + h, H - h; end
+    local own = id >= 100;
+    if own then O.X.buttons(dl, x, y, W, k, s, gap, lab); end
+    for g = 1, own and 0 or 2 do
         local yy = y + (g - 1) * (s + gap);
         words(dl, 'omnihead', 24 * k, g == 1 and 'CTRL' or 'ALT', x + lab - 10 * k, yy + s / 2 - 13 * k, g == floor(id / 10) + 1 and lite or GREY, 1, 1);
         for b = 0, 9 do
@@ -695,7 +711,8 @@ function O.pictures(dl, x, y, W, H, k)
     local bk, pg = nil, nil; pcall(function() bk, pg = C.mb_bookpage(); end);
     local rx = x + lab + 10 * (s + gap) + floor(14 * k);
     local rw = x + W - rx;
-    if bk and rw > 100 * k then
+    if own then bk, pg = 'own', O.X.now;
+    elseif bk and rw > 100 * k then
         words(dl, 'omnihead', 24 * k, 'BOOK ' .. bk, rx, y + 2 * k, WH, 1, 0, rw);
         words(dl, 'omnihead', 24 * k, 'PAGE ' .. (pg or '?'), rx, y + 32 * k, lite, 1, 0, rw);
         if C.mb_pageturn then
@@ -886,6 +903,8 @@ function O.init(env)
     if okl and type(lk) == 'table' and O.hud then O.looks = lk; lk.init(env, O); else E.err('omnilooks', lk); end
     local okp, pts = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnipoints.lua');   -- (sparks, accolades, gil and Dynamis time under the map)
     if okp and type(pts) == 'table' and O.hud then O.points = pts; pts.init(env, O); else E.err('omnipoints', pts); end
+    local okx, x = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnikeys.lua');   -- (the bars with keys of their own, and the controller's cross bar)
+    if okx and type(x) == 'table' and O.hud then O.X = x; x.init(env, O); else E.err('omnikeys', x); end
     pcall(ashita.events.register, 'mouse', 'omnibars_mouse', function(e) local ok, err = pcall(O.mouse, e); if not ok then E.err('omnibars mouse', err); end end);
     local bar, look, echo = C.macrobar, C.mblook, C.mb_reverb;
     C.mblook = function(...) if O.on() then return; end return look(...); end;
@@ -893,7 +912,7 @@ function O.init(env)
     C.macrobar = function(...)
         bar(...);
         if O.hud then O.hud.frame(); end
-        if O.on() and cfg().macrobar ~= false and not YUI_MAPCOVER then O.draw(); local ok, err = pcall(O.picker); if not ok then O.pick = nil; E.err('omniicons', err); print('OmniUI: the icon window could not open: ' .. tostring(err)); end end
+        if O.on() and cfg().macrobar ~= false and not YUI_MAPCOVER then O.draw(); if O.X and not O.X.dead then local okx_, ex_ = pcall(O.X.frame); if not okx_ then O.X.dead = true; pcall(O.X.rebind, true); E.err('omnikeys', ex_); print('OmniUI: the key bars stopped: ' .. tostring(ex_)); end end local ok, err = pcall(O.picker); if not ok then O.pick = nil; E.err('omniicons', err); print('OmniUI: the icon window could not open: ' .. tostring(err)); end end
         do local okg, eg = pcall(O.game_editor); if not okg and not ED.bad then ED.bad = true; E.err('omnibars game editor', eg); end end
         if O.on() and cfg().macrobar ~= false and not YUI_MAPCOVER then local ok, err = pcall(O.handle); if not ok then E.err('omnibars handle', err); end end
         if O.hud then O.hud.late(); end

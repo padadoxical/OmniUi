@@ -10,8 +10,10 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.14
+## New in 0.9.15
 
+- **Key bars:** up to six bars of twelve buttons. Type `/omni keys`, point at a button and press its key.
+- **Controller cross bar:** hold L2, R2 or both, then press the D-pad or a face button.
 - **Mandy marks your place** on the minimap. You can switch back to an arrow.
 - **Home points show on the map** while you go down the list.
 - **Items already in a trade turn gray** in the list.
@@ -63,6 +65,7 @@ There is also a party and alliance list in job colors, an enemy list, a skillcha
 | `/omni` | Open or close the settings |
 | `/omni edit` | Move and resize everything |
 | `/omni icons` | Edit your buttons: macros and pictures |
+| `/omni keys` | Set the keys of your key bars |
 | `/omni setup` | Run the guided setup again |
 | `/omni setups` | Save, export or import your setup |
 | `/omni zone` | Preview the loading screen and zone name |

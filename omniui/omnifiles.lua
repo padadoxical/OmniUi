@@ -3508,6 +3508,7 @@ omni_lang.lua
 omnibars.lua
 omnihud.lua
 omniinstall.lua
+omnikeys.lua
 omnilooks.lua
 omnimeter.lua
 omnimob.lua
