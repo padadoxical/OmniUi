@@ -102,6 +102,24 @@ split_numbers = function(info, rows)
         l.text, l.w = j.n, math.max(4, x - 1 - l.x);
     end
 end
+-- "Goblin" with "Brawler" under it: a long name on two lines of one row (the list of what is near, in a narrow window). One line of ours
+local function join_stacked(info, rows)
+    for _, r in ipairs(rows) do
+        local mine = {};
+        for _, l in ipairs(info.lines) do if not l.gone and in_row(r, l.y + l.h / 2) then mine[#mine + 1] = l; end end
+        table.sort(mine, function(a, b) if math.abs(a.y - b.y) > 3 then return a.y < b.y; end return a.x < b.x; end);
+        local at = nil;
+        for _, l in ipairs(mine) do
+            if at and l.y - at.last > math.max(3, l.h * 0.35) and l.x < at.right and at.x < l.x + l.w and not at.text:match('^%d+$') and not l.text:match('^[%d,%.]+%a?$') then
+                at.last, at.right = l.y, math.max(at.right, l.x + l.w);
+                at.text, at.w = at.text .. ' ' .. l.text, at.w + l.w + 4;
+                at.x = math.min(at.x, l.x);
+                l.gone, info.joined = true, true;
+            elseif not at or l.x < at.x then at = l; at.last, at.right = l.y, l.x + l.w; end
+        end
+    end
+    for i = #info.lines, 1, -1 do if info.lines[i].gone then table.remove(info.lines, i); end end
+end
 ---------------------------------------------------------------------------------------------------- how bright the game draws a row
 -- What can't be picked now (already in the trade, not for this slot...) the game draws fainter: darker or see-through, and
 -- only the first of the two is in what VanaCore tells. So while a list is up its letters are looked at as they're drawn
@@ -150,6 +168,7 @@ function V.read(w)
     if not rows then return nil; end
     local info = { k = k, rows = {}, lines = words_of(w), holes = {} };
     split_numbers(info, rows);
+    join_stacked(info, rows);
     local light = 0;
     for _, l in ipairs(info.lines) do light = math.max(light, grey(l.color) or 0); end
     local worded = 0;
@@ -333,11 +352,18 @@ local function paint(name, w, info, count)
             r.name.side = r.side + (w.x + w.w - 9 * k - r.x1);
         else r.name.side = 0; end
     end
+    local px = math.max(11, 13.5 * k);
+    if info.joined then                                              -- (names put on one line: all as small as the longest needs)
+        local old, most = E.sized(px), 1;
+        for _, l in ipairs(info.lines) do if not l.game then most = math.min(most, math.max(12, w.x + w.w - 9 * k - l.x - 4 * k) / math.max(1, tonumber((E.imgui.CalcTextSize(l.text))) or 1)); end end
+        E.unsized(old);
+        px = math.max(9, px * most);
+    end
     for i, l in ipairs(info.lines) do if not l.game then
         local room, picked = w.x + w.w - 9 * k - l.x - (l.side or 0), false;
         for j, q in ipairs(info.lines) do if j ~= i and q.x > l.x and math.abs(q.y - l.y) < l.h * 0.5 then room = math.min(room, q.x - l.x - 5 * k); end end
         for _, r in ipairs(info.rows) do if r.cursor and in_row({ y = r.y0, h = r.y1 - r.y0 }, l.y + l.h / 2) then picked = true; end end
-        D.put(dl, l.x + 2 * k, l.mid or l.y + l.h / 2, l.text, math.max(11, 13.5 * k), (l.color and not l.off) and D.color(l.color) or ((picked and not l.dim and not l.off) and D.WHITE or D.PALE), (l.dim or l.off) and 0.42 or 1, math.max(12, room));
+        D.put(dl, l.x + 2 * k, l.mid or l.y + l.h / 2, l.text, px, (l.color and not l.off) and D.color(l.color) or ((picked and not l.dim and not l.off) and D.WHITE or D.PALE), (l.dim or l.off) and 0.42 or 1, math.max(12, room));
     end end
     for _, r in ipairs(info.rows) do                                 -- (scrolls: known, can be learned now, or what it takes)
         if r.learn then
