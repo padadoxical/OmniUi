@@ -1145,6 +1145,59 @@ function H.regime(said_)                                             -- (a quest
     rg.at = now;
     return rg.lines;
 end
+-- What the help line says, whole. A long one rolls past in the game (and round again), a piece at a time: a card that copied it would never
+-- stand still. So: the game's own words for the skill or spell in the list, once what is showing is a piece of them; anything else shows as it
+-- began until all of it has gone by once, then whole (and is known from then on)
+local roll = { known = {} };
+local function bare(t) return (t:gsub('[^%w]', '')); end
+local function told_of(name)                                         -- (a skill's or spell's description, on one line)
+    local d = nil;
+    pcall(function()
+        local rm = AshitaCore:GetResourceManager();
+        for _, get in ipairs({ 'GetAbilityByName', 'GetSpellByName' }) do
+            local r = rm[get](rm, name, 0);
+            local t = r and r.Description and r.Description[1];
+            if type(t) == 'string' and #t > 20 then d = d or {}; d[#d + 1] = t:gsub('\129\96', '~'):gsub('%s+', ' '):gsub('^ ', ''):gsub(' $', ''); end
+        end
+    end);
+    return d;
+end
+function H.whole(text, names)
+    if #text < 24 then roll.first, roll.acc, roll.full = nil, nil, nil; return text; end
+    local v = bare(text);
+    if roll.data and #v > 12 and roll.data[2]:find(v, 1, true) then return roll.data[1]; end
+    roll.data = nil;
+    if text ~= roll.tried then
+        roll.tried = text;
+        for _, n in ipairs(names or {}) do
+            if roll.known[n] == nil then roll.known[n] = told_of(n) or false; end
+            for _, d in ipairs(roll.known[n] or {}) do
+                local b = bare(d);
+                if not d:find('[\128-\255]') and #v > 12 and (b .. b):find(v, 1, true) then roll.data = { d, b .. b }; roll.first = nil; return d; end
+            end
+        end
+    end
+    local acc = roll.first and roll.acc or nil;
+    if acc then
+        if text == roll.first and #acc == #text then return roll.full or text; end
+        local all = roll.full and (roll.full .. ' ' .. roll.full) or nil;
+        if all and #v > 12 and bare(all):find(v, 1, true) then return roll.full; end
+        local add = nil;
+        if acc:sub(-#text) == text then add = '';
+        else for l = min(#text - 1, #acc), max(12, floor(#text * 0.6)), -1 do if acc:sub(-l) == text:sub(1, l) then add = text:sub(l + 1); break; end end end
+        if add and not roll.full then
+            roll.acc = acc .. add;
+            local p = roll.acc:find(roll.first:sub(1, 24), #roll.first, true);   -- (round again: that was all of it)
+            if p then roll.full = roll.acc:sub(1, p - 1):gsub('%s+', ' '):gsub(' $', ''); roll['=' .. roll.first] = roll.full; end
+            return roll.full or roll.first;
+        end
+        if #acc > #roll.first and text:sub(1, 24) == roll.first:sub(1, 24) then   -- (back at its beginning at once: the end was seen too)
+            roll.full = acc; roll['=' .. roll.first] = acc; return acc;
+        end
+    end
+    roll.first, roll.acc, roll.full = text, text, roll['=' .. text];
+    return roll.full or text;
+end
 function H.read_help()
     local g = vana.gameui;
     local SW, SH = E.screen();
@@ -1169,6 +1222,13 @@ function H.read_help()
     if not menu or (T.map and (menu == 'query' or menu == 'gmtell')) then return nil; end   -- (where will you go: the map shows it, nothing of ours over it)
     T.title = table.concat(said(g.window('titlewin')), ' ');
     T.text = table.concat(said(g.window('helpwind')), ' ');
+    local names, cy = {}, nil;                                        -- (the picked one's name first, then the rest of the list's)
+    for _, r in ipairs(T.w.rows or {}) do if r.cursor then cy = r.y + (r.h or 16) / 2; end end
+    for _, l in ipairs(T.w.lines or {}) do
+        local n = tostring(l.text or ''):gsub('%c', ''):gsub('^%s+', ''):gsub('%s+$', '');
+        if #n > 2 and n:find('%a') then if cy and math.abs((l.y or 0) + (l.h or 16) / 2 - cy) < 9 then table.insert(names, 1, n); else names[#names + 1] = n; end end
+    end
+    T.text = H.whole(T.text, names);
     for i, w in ipairs(T.info) do T.info[i] = table.concat(said(w), '   '); end
     T.info = table.concat(T.info, '   ');
     T.info = T.info:gsub('^(%d+)%s*MP%s*Cost', 'MP Cost %1'):gsub('MP%s*Cost%s*', 'MP cost '):gsub('(%d+) (%d) (%d) Next', 'Next %1 %2 %3'):gsub('Next%s*(%d+)%s*:?%s*(%d)%s*(%d)', 'Next %1:%2%3'):gsub('%s*Next 0+:00', '');   -- (what it costs, and how long until it's ready)

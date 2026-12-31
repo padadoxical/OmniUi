@@ -10,8 +10,9 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.23
+## New in 0.9.24
 
+- **Descriptions that hold still:** A skill's or spell's description shows whole beside the menu and stands still. It no longer grows and shrinks as the game rolls the text along.
 - **Magic Burst damage:** Land one and the damage shows big on the screen, with the spell that did it. Show only yours, or your party's too. Move it, resize it or turn it off in `/omni edit`.
 
 ## In the game
