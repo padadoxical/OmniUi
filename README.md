@@ -10,8 +10,10 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.26
+## New in 0.9.27
 
+- **Updates when you zone:** OmniUI now also looks for a new version each time you zone. Later puts off that one version for half an hour, and a newer one still asks.
+- **Linkshell menus from the first moment:** Your list of pearls opens in OmniUI's look right away, not only after you move the cursor, and Link List and Unequip match too, under your linkshell's name.
 - **Magic Bursts, seen twice over:** The number on the screen now comes from the chat line too, so SimpleLog and the like can't keep it from showing. Type `/omni burst` to see a sample.
 - **Linkshell windows:** The list of pearls no longer shows through the linkshell's own window, and Link List and Unequip match the rest.
 - **Quicker word of new versions:** OmniUI looks every five minutes, not every half hour, and right after a reload. It says so in the chat too, since the card waits while you fight.

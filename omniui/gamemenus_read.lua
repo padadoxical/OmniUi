@@ -132,20 +132,29 @@ function R.people(w, info, clean, word)
 end
 
 -- menu: its entry in the list; clean, word: how its words are tidied (yunaui.lua's, the list's)
--- Buttons whose word the game draws as a picture, by their number (nothing in the window says it)
-local DRAWN = { link4 = { 'Link List', 'Unequip' } };
-function R.read(name, w, menu, clean, word)
-    local info = menu.text and read_text(w) or read_rows(w, menu.group, name == 'query' or name == 'gmtell');
-    if DRAWN[name] and #(w.rows or {}) > 0 then
-        local has = {};
-        for _, r in ipairs(info.rows) do has[r.id] = true; if DRAWN[name][r.id] then r.text = DRAWN[name][r.id]; end end
-        for _, r in ipairs(buttons(w, false)) do
-            if not has[r.id] and DRAWN[name][r.id] then info.rows[#info.rows + 1] = row_of(w, r, DRAWN[name][r.id]); info.blank = math.max(0, info.blank - 1); end
-        end
-        table.sort(info.rows, function(a, b) return a.id < b.id; end);
-        info.lines, info.list = {}, true;                            -- (its own small title on top: ours is there)
+-- A linkshell's two commands. The game draws a word of theirs as a picture, so nothing in the window says it: they're known by the word that
+-- can be read, or by what the help line says of them
+local CMDS = { 'Link List', 'Unequip' };
+function R.shell_cmds(name, w, title, help)
+    local n = #buttons(w, false);
+    if (n > 0 and n ~= 2) or count_of(w) > 2 or (n == 0 and count_of(w) ~= 2) or (w.w or 0) > 260 * scale_of(w) then return false; end
+    local function is(t) t = tostring(t or ''):lower():gsub('[^%a]', ''); return t:find('^linklist') ~= nil or t == 'unequip'; end
+    for _, r in ipairs(w.rows or {}) do if is(r.text) then return true; end end
+    for _, l in ipairs(w.lines or {}) do if is(l.text) then return true; end end
+    return name == 'link4' or (title == 'Linkshell' and tostring(help or ''):find('linked to this', 1, true) ~= nil);
+end
+local function read_cmds(w)
+    local info = { rows = {}, lines = {}, dots = {}, blank = 0, list = true, cmds = true };
+    local src, k = buttons(w, false), scale_of(w);
+    for i, t in ipairs(CMDS) do
+        local r = src[i] or { id = i, x = w.x + 8 * k, y = w.y + (6 + (i - 1) * 18) * k, w = w.w - 16 * k, h = 18 * k };
+        info.rows[i] = row_of(w, r, t); info.rows[i].cursor = (tonumber(w.cursor) or 1) == r.id;
     end
-    if menu.title == 'LINKSHELL' then R.people(w, info, clean, word); end
+    return info;
+end
+function R.read(name, w, menu, clean, word)
+    local info = menu.cmds and read_cmds(w) or menu.text and read_text(w) or read_rows(w, menu.group, name == 'query' or name == 'gmtell');
+    if menu.title == 'LINKSHELL' and not menu.cmds then R.people(w, info, clean, word); end
     local words = {};
     for _, r in ipairs(info.rows) do
         r.text = clean(r.text);

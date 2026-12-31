@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.26';
+addon.version = '0.9.27';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -3091,6 +3091,7 @@ ashita.events.register('packet_out', 'yui_packet_out', function(e)   -- (what yo
     if e.id == 0x041 or e.id == 0x042 then pcall(C.loot_out, e); end   -- (TREASURE POOL: a lot / pass from anywhere - YunaUI never sends a second one)
 end);
 ashita.events.register('packet_in', 'yui_packet', function(e)
+    if e.id == 0x00A and C.UPD and C.UPD.zoned then pcall(C.UPD.zoned); end   -- (another zone: is there a new version?)
     if e.id == 0x076 then pcall(read_party_buffs, e);
     elseif e.id == 0x028 then pcall(read_action, e); pcall(PET.action, e);
     elseif e.id == 0x068 then pcall(PET.sync, e);

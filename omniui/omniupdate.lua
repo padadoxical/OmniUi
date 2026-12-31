@@ -101,6 +101,7 @@ end
 function U.can() return type(rawget(_G, 'vana')) == 'table' and type(vana.http) == 'table' and type(vana.async) == 'function' and type(vana.fs) == 'table'; end
 
 -- Is there a newer release? The last answer is good for a minute (GitHub allows 60 requests an hour); force: now.
+local function put_off(tag) return U.again ~= nil and U.again_tag == tag and os.clock() < U.again; end   -- (Later: that version alone, never one after it)
 function U.use(cfg) if E and cfg then E.cfg = cfg; end end
 function U.check(force)
     if not E or not U.can() or (U.dev and not U.test and not force) then return; end   -- (a development copy: only when asked - Check now)
@@ -109,24 +110,27 @@ function U.check(force)
     if U.state ~= 'idle' and U.state ~= 'offer' and U.state ~= 'failed' and U.state ~= 'manual' then return; end
     local now = os.time();
     if not force and type(cfg.upd_tag) == 'string' and now - (tonumber(cfg.upd_t) or 0) < 60 then   -- (asked lately: what it said then)
-        if U.newer(cfg.upd_tag, U.cur) and cfg.upd_skip ~= cfg.upd_tag then
+        if U.newer(cfg.upd_tag, U.cur) and cfg.upd_skip ~= cfg.upd_tag and not put_off(cfg.upd_tag) then
             U.offer = { tag = cfg.upd_tag, notes = type(cfg.upd_notes) == 'table' and cfg.upd_notes or {} };
             U.state = 'offer';
         end
         return;
     end
-    U.state, U.why = 'checking', nil;
+    U.state, U.why, U.asked = 'checking', nil, os.clock();
+    local mine = {}; U.turn = mine;
     vana.async(function()
         local list = released();
+        if U.turn ~= mine then return; end                           -- (given up on meanwhile)
         if not list or not list[1] then
             U.state = 'idle';
+            U.next = os.clock() + 60;                                -- (no answer: again in a minute)
             if force then U.said = 'Could not reach GitHub. Try again in a minute.'; end
             return;
         end
         cfg.upd_tag, cfg.upd_t, cfg.upd_notes = list[1].v, now, list[1].notes;
         cfg.upd_tag = tostring(cfg.upd_tag);
         pcall(E.save);
-        if U.newer(cfg.upd_tag, U.cur) and (force or cfg.upd_skip ~= cfg.upd_tag) then
+        if U.newer(cfg.upd_tag, U.cur) and (force or (cfg.upd_skip ~= cfg.upd_tag and not put_off(cfg.upd_tag))) then
             U.offer = { tag = cfg.upd_tag, notes = cfg.upd_notes };
             U.state, U.said = 'offer', JT('%s is out.', cfg.upd_tag);   -- [JP]
             if not force and U.told ~= cfg.upd_tag then              -- (in the chat too, once: the card waits while you fight)
@@ -136,7 +140,7 @@ function U.check(force)
         else
             U.offer = nil;
             U.state = 'idle';
-            U.said = JT('Up to date.');   -- [JP]
+            U.said = JT('Up to date.') .. os.date(' Looked at %H:%M.');   -- [JP]
                -- [JP]
         end
     end);
@@ -366,7 +370,7 @@ function U.card(D)
         if U.state == 'offer' then
             if U.dev and not U.test then O.words(dl, 'omni', 12.5 * k, 'A development copy', x + pad, by + 10 * k, GREY, 1, 0);
             elseif b(1, 'go', 'Install it', true) then U.start(); end
-            if b(2, 'later', 'Later') then U.later(); U.again = os.clock() + 7200; end
+            if b(2, 'later', 'Later') then U.again, U.again_tag = os.clock() + 1800, U.offer and U.offer.tag; U.later(); end
             if b(3, 'skip', 'Skip this one') then U.skip(); end
         else
             if U.state == 'failed' and U.offer and b(1, 'retry', 'Try again', true) then U.start(); end
@@ -410,12 +414,14 @@ function U.panel(D, dl, x, y, w, k)
     end
     yy = yy + 50 * k;
     H.setrows(dl, { { 'on', 'Look for new versions', 'upd_check' } }, 'upp_r', x, yy, w, k, 250);
-    for i, l in ipairs(H.wrap(12.5 * k, 'It looks when OmniUI loads and every five minutes, and always asks before it installs anything. Your settings and layout are not touched.', w)) do O.words(dl, 'omni', 12.5 * k, l, x, yy + 44 * k + (i - 1) * 17 * k, GREY, 1, 0); end
+    for i, l in ipairs(H.wrap(12.5 * k, 'It looks when OmniUI loads, when you zone and every five minutes, and always asks before it installs anything. Your settings and layout are not touched.', w)) do O.words(dl, 'omni', 12.5 * k, l, x, yy + 44 * k + (i - 1) * 17 * k, GREY, 1, 0); end
 end
-function U.tick()                                                    -- (while you play: every five minutes, and what you put off for later once more after two)
+function U.zoned() if U.state == 'idle' then U.next = os.clock() + 8; end end   -- (another zone: asked once it has settled)
+function U.tick()                                                    -- (while you play: every five minutes, and what you put off for later once more after half an hour)
     local now = os.clock();
-    if U.state ~= 'idle' or now < (U.next or 0) or now < (U.again or 0) then return; end
-    U.next, U.again = now + 300, nil;
+    if U.state == 'checking' and now - (U.asked or now) > 45 then U.state, U.turn, U.next = 'idle', nil, now; end   -- (an answer that never came: asked again)
+    if U.state ~= 'idle' or now < (U.next or 0) then return; end
+    U.next = now + 300;
     U.check();
 end
 return U;

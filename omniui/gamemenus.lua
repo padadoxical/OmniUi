@@ -112,6 +112,27 @@ local function adopt(name, w)
     rewatch();
     if hidden then pcall(api().hide, name); end
 end
+-- A linkshell's Link List and Unequip, whatever the game calls that window: known by what is in it, and by name from then on
+local function adopt_cmds(name, w)
+    local menu = List.menus[name];
+    if (menu and menu.cmds) or (menu and menu.title ~= 'LINKSHELL') or not w or w.closing or List.typed(name) or not name:match('^[%w_]+$') then return; end
+    local function words(n) local o, t = api().window(n), {}; for _, l in ipairs(o and o.lines or {}) do t[#t + 1] = E.clean(l.text or ''); end return table.concat(t, ' '); end
+    if not Read.shell_cmds(name, w, words('titlewin'), words('helpwind')) then return; end
+    refused[name], blank[name] = nil, nil;
+    if not menu then List.add(name, { group = 'm', title = 'LINKSHELL', deep = true }); rewatch(); end
+    List.menus[name].cmds = true;
+    w.info, up[name] = nil, w;
+    if hidden then pcall(api().hide, name); end
+end
+-- As a window opens its words can come after its frame, and nothing tells when: read again until they're there
+local again = {};
+local function look_again(name, w)
+    local now = os.clock();
+    if again[name] and now - again[name] < 0.08 and now >= again[name] then return; end
+    again[name] = now;
+    local n = api().window(name);
+    if n and not n.closing and up[name] == w then n.shell, n.info, n.over = w.shell, nil, nil; up[name] = n; end
+end
 -- For yunaui-menus.txt: the colours a window's words, buttons and pictures have had since it was first seen (what the game greys)
 local seen, seen_order = {}, {};
 local function remember(name, w)
@@ -150,6 +171,7 @@ local function focus()
     if name == '' or List.HUD[name] then return nil; end
     local w = api().window(name);
     if not w or w.closing then return nil; end
+    adopt_cmds(name, w);
     adopt(name, w);
     adopt_over(name, w);
     if not List.menus[name] and not over[name] and not List.typed(name) and w.drawn and not w.noted then w.noted = true; pcall(remember, name, w); end
@@ -198,13 +220,13 @@ local function show(name, w, opt)
     local info = w.info;
     if menu.deep and Read.unreadable(info) then
         blank[name] = blank[name] or os.clock();
-        if os.clock() - blank[name] > M.patience then give_back(name); end
+        if os.clock() - blank[name] > M.patience then give_back(name); else look_again(name, w); end
         return false;
     end
     blank[name] = nil;
-    if Read.empty(info) then return false; end
+    if Read.empty(info) then if menu.deep then look_again(name, w); end return false; end
     local title, total, at = menu.title, nil, nil;
-    if name == 'link4' then w.shell = opt.shell or w.shell; title = w.shell or title; end   -- (whose: Link List, Unequip)
+    if info.cmds then w.shell = opt.shell or w.shell; title = w.shell or title; end   -- (whose: Link List, Unequip)
     if info.people then                                              -- (a linkshell's members: its own name over them, and how many there are in all)
         w.shell = opt.shell or w.shell;                              -- (kept as it closes)
         title = w.shell or title;
@@ -261,6 +283,7 @@ local function show_overs()                                          -- (-> was 
             end
             if (name == 'magic' or name == 'ability' or name == 'mount') and not w.closing then pcall(function() E.hud().hud.list_seen(w); end); end
             if w.over == nil then w.over = Over.read(w) or false; pcall(remember, name, w); end
+            if w.over == false and not w.closing then look_again(name, w); end
             local ow, info = w, w.over;
             local q = kept[name];
             if info then kept[name] = { w = w, info = info, t = now };
@@ -277,18 +300,19 @@ local function show_overs()                                          -- (-> was 
 end
 -- The linkshell's windows come one on another: the small one with its name, then its members. Only the last is drawn, with the name
 local function shells()
-    local list, name, where = nil, nil, nil;
+    local list, name, where, cmds = nil, nil, nil, nil;
     for _, n in ipairs(List.order) do
         local menu, w = List.menus[n], up[n];
         if menu and menu.title == 'LINKSHELL' and w and not w.closing then
             if w.info == nil then w.info = Read.read(n, w, menu, E.clean, List.word); end
             if w.info.people then list = n;
+            elseif w.info.cmds then cmds = n;
             elseif #w.info.rows == 0 then
                 for _, l in ipairs(w.info.lines) do if l.text:find('%w') and l.text ~= 'Linkshell' then name, where = l.text, n; break; end end
             end
         end
     end
-    return list, name, where;
+    return list, name, where, cmds;
 end
 function M.shell_over(which, w)                                      -- (is one of them open over this list? Ours can be taller than the game's: also where ours stands)
     local ok, _, _, now = pcall(E.menu_ptrs);
@@ -304,11 +328,11 @@ end
 local function show_open(shown)                                      -- (-> false: one couldn't be drawn)
     local cfg = E.cfg();
     local fname, fw = focus();
-    local members, shell, small = shells();
+    local members, shell, small, cmds = shells();
     for _, name in ipairs(List.order) do
         local menu, w = List.menus[name], up[name];
-        if menu and w and not covered(name, w, fname, fw) and not (name == small and (members or (up.link4 and not up.link4.closing and List.menus.link4))) then   -- (its name is on the one that opened from it)
-            local ok, r = pcall(show, name, w, { main = not shown[menu.group], shell = (name == members or name == 'link4') and shell or nil });
+        if menu and w and not covered(name, w, fname, fw) and not (name == small and (members or cmds)) then   -- (its name is on the one that opened from it)
+            local ok, r = pcall(show, name, w, { main = not shown[menu.group], shell = (name == members or name == cmds) and shell or nil });
             if not ok then return false, r; end
             if r then
                 shown[menu.group], ready[name] = true, true;
