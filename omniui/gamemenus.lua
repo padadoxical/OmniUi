@@ -489,4 +489,5 @@ function M.dump()
     f:write(table.concat(out, '\n') .. '\n'); f:close();
     return 'Windows up: ' .. table.concat(names, ', ') .. '. Details saved in omniui-menus.txt, in the OmniUI folder.';
 end
+function M.books() return Names and Names.books() or nil; end           -- (the macro books' names, for Edit buttons)
 return M;

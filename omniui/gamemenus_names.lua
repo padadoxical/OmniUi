@@ -77,6 +77,11 @@ local function pages_of(L)
     return out;
 end
 
+function N.books()                                                   -- (the 40 macro books' names, as the game last wrote them)
+    local P, out = pages_of(LISTS.mcrselec), {};
+    for _, p in ipairs(P or {}) do for _, s in ipairs(p.names) do out[#out + 1] = s; end end
+    return out;
+end
 ---------------------------------------------------------------------------------------------------- the letters it draws
 local function on_draw(e)
     if not collect or e.primitive_type ~= 5 or e.primitive_count ~= 2 or e.vertex_stream_zero_stride ~= 28 or #quads >= 6000 then return; end

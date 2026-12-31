@@ -2068,7 +2068,7 @@ end
 -- { 'on', words, setting }, { 'num', words, setting, least, most, step, how it's written }.
 H.STEPS = {
     { 'Pick your theme', nil, "Welcome to OmniUI. Three quick picks and you are ready. First, your theme: frames, menus, bars, chat, zone names and the away screen all follow it.", {}, 'Themes', "Three looks for everything: frames, menus, bars, chat, zone names and the away screen. Click one and all of it changes at once. You can switch any time.", look = 'themes', wide = 980 },
-    { 'Pick your bars', nil, "How do you play? Pick a layout and the others hide. The macros on it are your own Ctrl and Alt macros, the same on all three, so you can change your mind any time. To pick keys for the Hotbar later, type /omni keys.", {}, look = 'bars', wide = 980 },
+    { 'Pick your bars', nil, "How do you play? Pick a layout and the others hide. The macros on it are your own Ctrl and Alt macros, the same on all three, so you can change your mind any time. To pick keys for the HotBar later, type /omni keys.", {}, look = 'bars', wide = 980 },
     { 'Extend your theme', nil, "Your theme can reach the game's own windows and your VanaCore apps too. It is up to you: only what you pick here changes. The pictures show how each one looks now. Click one to change it, and click again to go back.", {}, 'Menus and apps', "How far your theme goes: the game's own windows, and the VanaCore apps that can wear it. The pictures show how each one looks now. Click one to change it.", look = 'reach', wide = 980 },
     { 'Ready', nil, "You are set. Press Done and play. Or fine-tune: every piece lights up on your screen in turn, so you can move it, size it and choose what it shows. You can run this again any time with Run installer, at the top of /omni.",
         { { 'pick', 'Start from', 'os_places', { { 'OmniUI layout', 'omni' }, { 'As it is now', 'mine' } }, function(v) local cg = cfg(); if v == 'mine' then for _, q in ipairs(KEEP) do if H.old then cg[q] = H.old[q]; end end else H.arrange(cg.os_all or 1.0); end end },
@@ -2247,8 +2247,7 @@ local function set_of(t) local o = {}; for _, v in ipairs(t or {}) do o[v] = tru
 local function old(tab, show, only, drop) return { old = tab, show = show and set_of(show) or nil, only = only and set_of(only) or nil, drop = drop and set_of(drop) or nil }; end
 H.GROUPS = {
     { 'General', { { 'Themes', 'Pick your theme' }, { 'Menus and apps', 'Extend your theme' }, { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Updates', 'updates' }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
-    { 'Action bars', { { 'Your bars', 'bars' }, { 'Edit buttons', 'pictures' }, { 'Ctrl and Alt', 'Action bars' }, { 'Buttons', 'Action buttons' },
-        { 'Controller', old(12, { 'ACTION BARS' }, { 'yui_mbon', 'yui_mbbt', 'yui_mblearn', 'yui_mbforget', 'yui_mbsw', 'yui_mbpd', 'yui_mbarw' }) } } },
+    { 'Action bars', { { 'Layout', 'bars' }, { 'Edit buttons', 'pictures' }, { 'Configuration', 'barconf' } } },
     { 'You', { { 'Health', 'Moving things' }, { 'TP and MP', 'Your TP' }, { 'Effects', 'Your effects' }, { 'Cast bar', 'Cast bar' }, { 'Gear', 'Gear strip' }, { 'Pet', 'Pet' } } },
     { 'Target', { { 'Target', 'Target' }, { 'Its target', "Target's target" }, { 'Monster card', 'Monster card' }, { 'Skillchains', 'Skillchains' }, { 'Enemy list', 'Enemy list' }, { 'Over monsters', old(2, { 'ENEMY PLATES' }) } } },
     { 'Party', { { 'Party', 'Party' }, { 'Alliance', 'Alliance' }, { 'Over their heads', old(3, { 'BARS OVER HEADS' }) }, { 'Alerts and more', old(3, { 'PARTY LIST' }, { 'yui_pfish', 'yui_ptrd', 'yui_pinv', 'yui_pbord', 'yui_pfar' }) }, { 'Hide effects', old(13) } } },
@@ -2261,11 +2260,14 @@ H.GROUPS = {
     { 'My setups', { { 'My setups', 'setups' } } },
     { 'Keys', { { 'Keys', old(14, { 'OPEN / CLOSE THE PANEL' }) } } },
 };
+H.BARCONF = { 'Bars', 'Buttons', 'Controller' };                      -- (Action bars > Configuration: its three parts)
+local PADS = old(12, { 'ACTION BARS' }, { 'yui_mbon', 'yui_mbbt', 'yui_mblearn', 'yui_mbforget', 'yui_mbsw', 'yui_mbpd', 'yui_mbarw' });
 function H.page_at(g, p)                                             -- (-> its group, its page, what is on it)
     local G = H.GROUPS[max(1, min(#H.GROUPS, g or 1))];
     local P = G[2][max(1, min(#G[2], p or 1))];
     local w = P[2];
-    if type(w) == 'string' and w ~= 'pictures' and w ~= 'bars' and w ~= 'setups' and w ~= 'updates' then for _, st in ipairs(H.STEPS) do if st[1] == w then w = st; break; end end end
+    if w == 'barconf' then local t = H.bct or 1; if t == 2 then w = 'Action buttons'; elseif t == 3 then w = PADS; elseif cfg().ox_layout == 'classic' then w = 'Action bars'; end end
+    if type(w) == 'string' and w ~= 'barconf' and w ~= 'pictures' and w ~= 'bars' and w ~= 'setups' and w ~= 'updates' then for _, st in ipairs(H.STEPS) do if st[1] == w then w = st; break; end end end
     return G, P, w;
 end
 function H.show(name)                                                -- (open at the page of that name)
@@ -2302,6 +2304,7 @@ function H.panel()
         end
         local rx, rw = x + 228 * k, W - 252 * k;
         local ry = y + 82 * k;
+        if G[1] == 'Action bars' then local tw = O.words(dl, 'omnihead', 38 * k, 'ACTION ', rx, ry - 8 * k, WH, 1, 0); O.words(dl, 'omnihead', 38 * k, 'BARS', rx + tw, ry - 8 * k, lite, 1, 0); ry = ry + 34 * k; end
         if #G[2] > 1 then                                            -- (this group's pages)
             local cx = rx;
             for i, p in ipairs(G[2]) do
@@ -2316,10 +2319,15 @@ function H.panel()
             end
             ry = ry + 46 * k;
         end
+        if P[2] == 'barconf' then
+            for i, t in ipairs(H.BARCONF) do if tag(dl, 'bct' .. i, rx + (i - 1) * 110 * k, ry, 104 * k, 28 * k, t, 1.05 * k, (H.bct or 1) == i) then H.bct = i; end end
+            ry = ry + 44 * k;
+        end
         local rh_ = y + HH - 26 * k - ry;
         if O.pad and O.pad.active then O.words(dl, 'omni', 12 * k, 'D-pad: move, change a slider     Confirm: press     L1 / R1: pages     Cancel: back, then close', x + W - 26 * k, y + HH - 23 * k, GREY, 1, 1); end
         if w == 'pictures' then O.pictures(dl, rx, ry, rw, rh_, k);
         elseif w == 'bars' then O.X.page(dl, rx, ry, rw, rh_, k);
+        elseif w == 'barconf' then O.X.conf(dl, rx, ry, rw, rh_, k);
         elseif w == 'updates' then if E.C.UPD and E.C.UPD.D then E.C.UPD.panel(E.C.UPD.D, dl, rx, ry, rw, k); else O.words(dl, 'omni', 14 * k, 'Updates are not available here.', rx, ry, WH, 1, 0); end
         elseif w == 'setups' then H.setups(false, { dl = dl, x = rx - 26 * k, y = ry - 60 * k, W = min(rw + 52 * k, 760 * k) });
         elseif w.old then
@@ -2375,7 +2383,7 @@ function pieces()
             local on = b == 0 and 'ox_cross' or 'ox' .. b;
             if cfg()[on] == true then
                 H.oxp = H.oxp or {};
-                H.oxp[b] = H.oxp[b] or { 'ox' .. b .. '_x', b == 0 and 'Cross bar' or 'Bar ' .. b, { { 'num', 'Size', 'ox' .. b .. '_size', 0.4, 2.5, 0.05, '%.2fx' }, b > 0 and { 'num', 'Buttons', 'ox' .. b .. '_n', 1, 12, 1, '%.0f' } or { 'num', 'Sets', 'ox0_sets', 1, 3, 1, '%.0f' } }, { 'on', 'Show', on, true } };
+                H.oxp[b] = H.oxp[b] or { 'ox' .. b .. '_x', b == 0 and 'Cross bar' or 'Bar ' .. b, { { 'num', 'Size', 'ox' .. b .. '_size', 0.4, 2.5, 0.05, '%.2fx' }, b > 0 and { 'num', 'Buttons', 'ox' .. b .. '_n', 1, b == 1 and 20 or 12, 1, '%.0f' } or { 'num', 'Sets', 'ox0_sets', 1, 3, 1, '%.0f' } }, { 'on', 'Show', on, true } };
                 t[#t + 1] = H.oxp[b];
             end
         end

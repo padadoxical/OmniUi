@@ -368,7 +368,8 @@ local function button(dl, g, k, x, y, s, a, cd, o)                   -- (one but
         end
         if et < 0.16 then local q = floor(s * 0.08); x, y, s = x + q, y + q, s - 2 * q; end
     end
-    local rr = o.round and s / 2 or 0;                               -- (the cross bar's are round)
+    local rr = o.round and s / 2 or 0;
+    local lift = s * (o.low and 0 or 0.08);
     for i = 3, 1, -1 do DL.RF(dl, x - i, y - i + 2, x + s + i, y + s + i + 2, U4(0, 0, 0, 0.16 * a), rr > 0 and rr + i or 2); end   -- (a soft shadow)
     DL.RF(dl, x, y, x + s, y + s, U4(0.035, 0.082, 0.157, (w.kind == 'empty' and 0.60 or 0.95) * a), rr);
     if w.kind ~= 'empty' then
@@ -380,12 +381,12 @@ local function button(dl, g, k, x, y, s, a, cd, o)                   -- (one but
         local lum = off and 0.38 or 1;
         local d = floor(s * (rr > 0 and 0.17 or 0.13));
         local t = picture(id, w, s - 2 * d);
-        if t then DL.I(dl, t.ptr, x + d, y + d - s * 0.08, x + s - d, y + s - d - s * 0.08, 0, 0, 1, 1, U4(lum, lum, lum, a)); end
+        if t then DL.I(dl, t.ptr, x + d, y + d - lift, x + s - d, y + s - d - lift, 0, 0, 1, 1, U4(lum, lum, lum, a)); end
     end
     if w.kind == 'empty' and O.icon(id) then                         -- (a picture on a button with no macro yet: there, but dim)
         local d = floor(s * (rr > 0 and 0.17 or 0.13));
         local t = picture(id, w, s - 2 * d);
-        if t then DL.I(dl, t.ptr, x + d, y + d - s * 0.08, x + s - d, y + s - d - s * 0.08, 0, 0, 1, 1, U4(0.6, 0.6, 0.6, a)); end
+        if t then DL.I(dl, t.ptr, x + d, y + d - lift, x + s - d, y + s - d - lift, 0, 0, 1, 1, U4(0.6, 0.6, 0.6, a)); end
     end
     if secs then pie(dl, x, y, s, left, U4(0, 0, 0, 0.55 * a), rr > 0); end
     if et and et < 0.35 then local f = 1 - et / 0.35; DL.RF(dl, x, y, x + s, y + s, bad and U4(1, 0.15, 0.10, 0.75 * f * a) or U4(1, 0.90, 0.70, 0.88 * f * a), rr); end
@@ -405,9 +406,10 @@ local function button(dl, g, k, x, y, s, a, cd, o)                   -- (one but
         DL.RF(dl, x, y - th - 5, x + s, y - 4, U4(0, 0, 0, 0.85 * a), 0);
         DL.RF(dl, x + 1, y - th - 4, x + 1 + (s - 2) * (1 - ef), y - 5, U4(EC[1], EC[2], EC[3], a), 0);
     end
-    if (cfg().ob_keys ~= false or o.edit) and not o.bare then words(dl, 'omni', s * 0.19, o.key or tostring((k + 1) % 10), x + s - s * 0.07, y + s * 0.04, off and GREY or WH, a, 1, o.key and s * 0.8 or nil); end
+    if (cfg().ob_keys ~= false or o.edit) and not o.bare and o.low then words(dl, 'omni', s * 0.21, o.key or '', x + s - s * 0.06, y + s * 0.72, off and GREY or lite, a, 1, s * 0.86);   -- (the HotBar's: the key low in the corner)
+    elseif (cfg().ob_keys ~= false or o.edit) and not o.bare then words(dl, 'omni', s * 0.19, o.key or tostring((k + 1) % 10), x + s - s * 0.07, y + s * 0.04, off and GREY or WH, a, 1, o.key and s * 0.8 or nil); end
     if secs then words(dl, 'omni', s * 0.36, O.time(secs), x + s / 2, y + s * 0.27, O.CYAN, a, 0.5, s * 0.92); end
-    if cfg().ob_names ~= false and not o.bare and name ~= '' then words(dl, 'omni', s * 0.165, name, x + s / 2, y + s * 0.745, off and GREY or WH, a, 0.5, s * 0.94); end
+    if cfg().ob_names ~= false and not o.bare and name ~= '' then words(dl, 'omni', s * 0.165, name, x + s / 2, y + s * (o.low and 0.03 or 0.745), off and GREY or WH, a, 0.5, s * 0.94); end
 end
 O.button = button;
 
@@ -601,7 +603,8 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
     local d = draft(id, bk, pg);
     if not d then words(dl, 'omni', 14 * k, 'Macros can only be edited once you are in the game.', x, y + 44 * k, GREY, 1, 0, W); return; end
     local px = 14.5 * k;
-    local lw, rh = floor(58 * k), floor(33 * k);
+    local lw, rh = floor(58 * k), floor(max(24 * k, min(33 * k, (H - 146 * k) / 7)));   -- (closer together when the bars above take more room)
+    local fh = min(27 * k, rh - 2);
     local yy = y + floor(40 * k);
     local p = E.sized('omni', px);
     local n = 0;
@@ -611,12 +614,12 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
     end
     local typing, live = false, nil;
     local function field(tag_, buf, most, fx, fy, fw, l)
-        if l and O.fill and O.fill.under(id, fx, fy, fw, 27 * k) and not O.fill.open_on(id, l) then   -- (under Tab's list: shown, not clicked)
-            DL.RF(dl, fx, fy, fx + fw, fy + 27 * k, U4(0.040, 0.100, 0.180, 1), 0);
+        if l and O.fill and O.fill.under(id, fx, fy, fw, fh) and not O.fill.open_on(id, l) then   -- (under Tab's list: shown, not clicked)
+            DL.RF(dl, fx, fy, fx + fw, fy + fh, U4(0.040, 0.100, 0.180, 1), 0);
             words(dl, 'omni', px, buf[1], fx + 4 * k, fy + 4 * k, WH, 1, 0, fw - 8 * k);
             return;
         end
-        if O.pad and O.pad.item('mf_' .. tag_, 'button', fx, fy, fw, 27 * k) then pcall(imgui.SetKeyboardFocusHere); end   -- (confirm: ready to type in)
+        if O.pad and O.pad.item('mf_' .. tag_, 'button', fx, fy, fw, fh) then pcall(imgui.SetKeyboardFocusHere); end   -- (confirm: ready to type in)
         imgui.SetCursorScreenPos({ fx, fy });
         imgui.PushItemWidth(fw);
         if l and O.fill then O.fill.box('##omni_mf_' .. tag_ .. '_' .. id, buf, most, id, l, own); if imgui.IsItemActive() then live = l; end
@@ -717,10 +720,12 @@ function O.pictures(dl, x, y, W, H, k)
     local id = O.sel;
     local gap = floor(6 * k);
     local lab = floor(52 * k);
-    local s = floor(min(60 * k, (W - lab - 9 * gap) / 10));
+    local s = floor(min(50 * k, (W - lab - 9 * gap) / 10));
     do local h = O.X.header(dl, x, y, W, k); y, H = y + h, H - h; end
+    if O.X.pick_book then O.X.book_list(dl, x, y, W, H, k); return; end
+    local high = 2 * (s + gap);
     local bars = id >= 100;
-    if bars then O.X.buttons(dl, x, y, W, k, s, gap, lab); end
+    if bars then high = O.X.buttons(dl, x, y, W, k, gap); end
     for g = 1, bars and 0 or 2 do
         local yy = y + (g - 1) * (s + gap);
         words(dl, 'omnihead', 24 * k, g == 1 and 'CTRL' or 'ALT', x + lab - 10 * k, yy + s / 2 - 13 * k, g == floor(id / 10) + 1 and lite or GREY, 1, 1);
@@ -737,22 +742,9 @@ function O.pictures(dl, x, y, W, H, k)
     end
     local tag = O.hud.tools.tag;
     id = O.X.real(O.sel);                                            -- (from here on: the macro it plays)
-    local own = id >= 100;
-    -- the book and the page, at the right of the bars
     local bk, pg = nil, nil; pcall(function() bk, pg = C.mb_bookpage(); end);
-    local rx = x + lab + 10 * (s + gap) + floor(14 * k);
-    local rw = x + W - rx;
-    if own then bk, pg = 'own', O.X.now;
-    elseif bk and rw > 100 * k then
-        words(dl, 'omnihead', 24 * k, 'BOOK ' .. bk, rx, y + 2 * k, WH, 1, 0, rw);
-        words(dl, 'omnihead', 24 * k, 'PAGE ' .. (pg or '?'), rx, y + 32 * k, lite, 1, 0, rw);
-        if C.mb_pageturn then
-            local tw = floor((rw - 6 * k) / 2);
-            if tag(dl, 'mac_prev', rx, y + 66 * k, tw, 28 * k, 'Page before', 1.0 * k) then pcall(C.mb_pageturn, 'up'); end
-            if tag(dl, 'mac_next', rx + tw + 6 * k, y + 66 * k, tw, 28 * k, 'Next page', 1.0 * k) then pcall(C.mb_pageturn, 'down'); end
-        end
-    end
-    local yy = y + 2 * (s + gap) + floor(12 * k);
+    if id >= 100 then bk, pg = 'own', O.X.now; end
+    local yy = y + high + floor(10 * k);
     O.macro_form(dl, x, yy, floor(W * 0.46), y + H - yy, k, id, bk, pg);
     -- its picture, at the right
     x, W = x + floor(W * 0.46) + floor(26 * k), W - floor(W * 0.46) - floor(26 * k);

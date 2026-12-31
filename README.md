@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.37
+## New in 0.9.38
 
+- **Action Bars, laid out new:** Three tabs: Layout, Edit buttons and Configuration. Pick Standard, HotBar or CrossBar, then Edit buttons shows that layout for you to set.
+- **Pick your macro book:** Choose any of your 40 macro books by name, and any of its 10 pages, right on Edit buttons. The buttons follow.
+- **HotBar:** A grid of your macros with each key in the corner of its button. It starts with 15 buttons and goes up to 20, your whole macro page.
+- **CrossBar:** Two big fours at the sides and two small ones in the middle. Hold a trigger and that bar comes forward, lit and framed, so you always see which one is active. The small ones show the other trigger.
 - **New installer:** Three picks: your theme, your bars, and how far the theme goes. Fine-tuning every piece is optional at the end. Run it again any time with Run installer, at the top of /omni.
 - **You decide what changes:** Game menus, menu help, game letters, zone screens, effect icons and the Party Finder app, each with a picture in your theme. On a new install nothing there changes unless you pick it.
 - **Pick your layout:** Ctrl and Alt, Hotbar or Cross bar, each shown with your own macros on it. Click one and the others hide.
 - **Your macros on every layout:** Your Ctrl and Alt macros show on the Hotbar and the Cross bar by themselves, and follow your macro book and page. Change one anywhere and it changes everywhere.
-- **One cross that swaps:** Hold L2, R2 or both and the Cross bar changes in place. L1 and R1 turn your macro page while you hold. The older look is still there as Side by side.
-- **New Party Finder buttons:** Chad and Pearl have new drawings on their Party Finder buttons. They change over by themselves after you update.
-- **One macro, both bars:** Add a macro to a key bar or the controller cross bar and it works on both. Macros you already had stay. If both bars already had different ones, they stay separate until you turn on Shared macros under Action bars.
-- **Dark is now called Chad:** The black and lime theme goes by its real name.
 
 ## In the game
 
