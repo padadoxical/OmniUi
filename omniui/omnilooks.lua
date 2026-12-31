@@ -40,7 +40,7 @@ end
 function PF.icon_of(here)                                            -- (and its button's picture: who lives in that theme)
     local id = cfg().omni_theme;
     local tail = (id == 'dark' or id == 'pearl') and '-' .. id or '';
-    return here and 'partyfinder-icon' .. tail .. '.png' or 'omniui' .. tail .. '.png';
+    return here and 'partyfinder-icon' .. tail .. '.png' or 'omniui' .. tail .. (tail ~= '' and '-2' or '') .. '.png';   -- (2: the second drawing. A new name, so the first is never shown from memory)
 end
 function PF.saved()                                                  -- (the look it has right now, from its own settings: theme, icon)
     local theme, icon = nil, nil;

@@ -10,8 +10,9 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.35
+## New in 0.9.36
 
+- **New Party Finder buttons:** Chad and Pearl have new drawings on their Party Finder buttons. They change over by themselves after you update.
 - **One macro, both bars:** Add a macro to a key bar or the controller cross bar and it works on both. Macros you already had stay. If both bars already had different ones, they stay separate until you turn on Shared macros under Action bars.
 - **Dark is now called Chad:** The black and lime theme goes by its real name.
 - **Pick how you play:** Mouse and keyboard, controller, or both: one click under Action bars, Your bars turns on the right bars. It is in the guided setup too.
@@ -19,7 +20,6 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 - **Party Finder follows your theme:** Its colors and its button change with OmniUI's theme, with Chad and Pearl on the button.
 - **Zone names for Chad and Pearl:** Glowing crystals behind the name on Chad, a mushroom forest on Pearl.
 - **Three themes:** Omni is the blue and orange you know. Chad is black with bright white letters and lime. Pearl is light green with red, and black letters in the chat. Everything changes together: frames, menus, bars, chat, zone names, the loading screen, the target arrow and your face on the map. Pick one under General, Themes, or in the guided setup.
-- **An away screen for each:** Mandy throws a jar, meets a black sheep and naps with it. Chad drops in and plays his guitar by the magicite. Pearl grows out of a lotus in the forest and spends her day with Precious.
 
 ## In the game
 
