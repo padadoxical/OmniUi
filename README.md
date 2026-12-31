@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.38
+## New in 0.9.39
 
+- **CrossBar shows everything:** L2 on the left, R2 on the right, with R1 and L2 + R2 between them. A whole macro page is always in view, and the one you hold lights up with a frame.
+- **R1 has its own four:** Hold R1 with a face button for four more macros. R1 still does its own job in the game. You can turn the row off in Configuration.
+- **The game keeps its controller commands:** The CrossBar only takes a press when you have a macro on that button. L1 and R1 stay the game's, and an empty button does what it always did.
+- **Turn the page like in the game:** Hold a trigger and press up or down on the D-pad when those have no macro. Or let L1 and R1 do it, in Configuration.
+- **Every button follows your macro page:** New extra buttons change with both your macro book and its page.
+- **PlayStation controllers:** A DualSense or DualShock 4 works button for button. The two macro buttons follow the game's own controller setup, so if you moved them there, OmniUI moves with you.
+- **Trade and delivery windows:** Their labels no longer run into each other. Those windows are back to the game's own letters.
 - **Action Bars, laid out new:** Three tabs: Layout, Edit buttons and Configuration. Pick Standard, HotBar or CrossBar, then Edit buttons shows that layout for you to set.
-- **Pick your macro book:** Choose any of your 40 macro books by name, and any of its 10 pages, right on Edit buttons. The buttons follow.
-- **HotBar:** A grid of your macros with each key in the corner of its button. It starts with 15 buttons and goes up to 20, your whole macro page.
-- **CrossBar:** Two big fours at the sides and two small ones in the middle. Hold a trigger and that bar comes forward, lit and framed, so you always see which one is active. The small ones show the other trigger.
-- **New installer:** Three picks: your theme, your bars, and how far the theme goes. Fine-tuning every piece is optional at the end. Run it again any time with Run installer, at the top of /omni.
-- **You decide what changes:** Game menus, menu help, game letters, zone screens, effect icons and the Party Finder app, each with a picture in your theme. On a new install nothing there changes unless you pick it.
-- **Pick your layout:** Ctrl and Alt, Hotbar or Cross bar, each shown with your own macros on it. Click one and the others hide.
-- **Your macros on every layout:** Your Ctrl and Alt macros show on the Hotbar and the Cross bar by themselves, and follow your macro book and page. Change one anywhere and it changes everywhere.
 
 ## In the game
 

@@ -10,15 +10,16 @@ local WH, GREY, SOFT, RED = { 1, 1, 1 }, { 0.62, 0.66, 0.74 }, { 0.80, 0.85, 0.9
 local BARS, MOST, SIZE = 6, 12, 68;
 local function most(b) return b == 1 and 20 or MOST; end              -- (bar 1 is your macro page: Ctrl's ten, then Alt's ten)
 X.SHAPES = { { 12, '12 wide' }, { 10, '10 wide' }, { 6, '6 wide' }, { 5, '5 wide' }, { 4, '4 wide' }, { 3, '3 wide' }, { 2, '2 wide' }, { 1, '1 wide' } };
-X.DEFAULTS = { ob_use = true, ox_cross = false, ox_by = 'book', ox0_size = 1.0, ox0_sets = 1, ox0_show = 'always', ox0_pad = 'ps', ox0_set = 1, ox0_look = 'one' };
+X.DEFAULTS = { ob_use = true, ox_cross = false, ox0_size = 1.0, ox0_sets = 1, ox0_show = 'always', ox0_pad = 'ps', ox0_set = 1, ox0_look = 'one', ox0_lr = 'game', ox0_r1 = true };
 for b = 1, BARS do X.DEFAULTS['ox' .. b], X.DEFAULTS['ox' .. b .. '_n'], X.DEFAULTS['ox' .. b .. '_shape'], X.DEFAULTS['ox' .. b .. '_size'], X.DEFAULTS['ox' .. b .. '_show'] = false, 12, (b == 2 or b == 3) and 6 or 12, 1.0, 'always'; end
 
 ------------------------------------------------------------------ the buttons: bar b (1 to 6) button k (0 to 11) is 100 b + k; the cross
--- bar's set s, hold h (1 L2, 2 R2, 3 both), button k (0 to 7) is 1000 + 100 (s - 1) + 10 (h - 1) + k
+-- bar's set s, hold h (1 L2, 2 R2, 3 both), button k (0 to 7) is 1000 + 100 (s - 1) + 10 (h - 1) + k; R1's four are 1030 to 1033
 function X.own(id) return (tonumber(id) or 0) >= 100; end
 local function each(f)
     for b = 1, BARS do for k = 0, most(b) - 1 do f(100 * b + k); end end
     for s = 0, 2 do for h = 0, 2 do for k = 0, 7 do f(1000 + 100 * s + 10 * h + k); end end end
+    for k = 0, 3 do f(1030 + k); end
 end
 function X.key_of_set()                                              -- (whose buttons these are: this macro book's, this book and page's, or always the same)
     local by, M = cfg().ox_by, C.MB;
@@ -35,10 +36,27 @@ local function shelf(make)
     if type(c.ox_sets[k]) ~= 'table' then if not make then return nil; end c.ox_sets[k] = {}; end
     return c.ox_sets[k];
 end
--- One macro, every layout. The cross bar's set 1: L2 is your Ctrl 1 to 8, R2 your Alt 1 to 8, both held Ctrl 9, 0 and Alt 9, 0 on the first two
--- of each four, the other four being bar 2's first. Its sets 2 and 3 are bars 3 to 6. (ox_link; off: each has its own)
-local FOUR = { [0] = 1022, 1023, 1026, 1027 };
+-- One macro, every layout. The cross bar's set 1 is a whole macro page: L2 your Ctrl 1 to 8, R2 your Alt 1 to 8, R1 Ctrl 9, 0 and Alt 9, 0;
+-- L2 and R2 together are eight more, bar 2's first eight. Its sets 2 and 3 are bars 3 to 6. (ox_link; off: each has its own)
 local function twin(id)                                              -- (a cross bar's button -> its bar's, and the other way; nil: it has none)
+    if id >= 1000 then
+        local n = id - 1000;
+        local s, h, k = floor(n / 100), floor(n / 10) % 10, n % 10;
+        if s == 0 then
+            if h < 2 then return 100 + 10 * h + k; elseif h == 2 then return 200 + k; end
+            return (k < 2 and 108 or 116) + k;
+        end
+        if h < 2 then return 100 * (2 * s + 1 + h) + k; end
+        return k < 4 and 100 * (2 * s + 1) + 8 + k or 100 * (2 * s + 2) + 4 + k;
+    end
+    local b, k = floor(id / 100), id % 100;
+    if b == 1 then local n, r = k % 10, floor(k / 10); return n < 8 and 1000 + 10 * r + n or 1022 + n + 2 * r; end
+    if b == 2 then return k < 8 and 1020 + k or nil; end
+    local s, two = floor((b - 1) / 2), (b - 1) % 2;
+    return 1000 + 100 * s + (k < 8 and 10 * two + k or 20 + 4 * two + k - 8);
+end
+local FOUR3 = { [0] = 1022, 1023, 1026, 1027 };
+local function twin3(id)                                             -- (as 0.9.38 had it)
     if id >= 1000 then
         local n = id - 1000;
         local s, h, k = floor(n / 100), floor(n / 10) % 10, n % 10;
@@ -52,7 +70,7 @@ local function twin(id)                                              -- (a cross
     end
     local b, k = floor(id / 100), id % 100;
     if b == 1 then local n = k % 10; return (n < 8 and 1000 + 10 * floor(k / 10) + n) or 1012 + n + 4 * floor(k / 10); end
-    if b == 2 then return FOUR[k]; end
+    if b == 2 then return FOUR3[k]; end
     local s, two = floor((b - 1) / 2), (b - 1) % 2;
     return 1000 + 100 * s + (k < 8 and 10 * two + k or 20 + 4 * two + k - 8);
 end
@@ -67,7 +85,7 @@ function X.to_three(c, sets)                                         -- (bar 1 g
     for _, t in pairs(sets) do if type(t) == 'table' then
         if c.ox_cross == true and c.ox_link == true then             -- (played on the cross bar: every macro stays under its button)
             local new = {};
-            for s = 0, 2 do for h = 0, 2 do for q = 0, 7 do local id = 1000 + 100 * s + 10 * h + q; new['m' .. twin(id)] = t['m' .. twin2(id)]; end end end
+            for s = 0, 2 do for h = 0, 2 do for q = 0, 7 do local id = 1000 + 100 * s + 10 * h + q; new['m' .. twin3(id)] = t['m' .. twin2(id)]; end end end
             for b = 1, BARS do for q = 0, most(b) - 1 do t['m' .. (100 * b + q)] = new['m' .. (100 * b + q)]; end end
         else
             for _, m in ipairs({ 'm110', 'm111' }) do
@@ -87,10 +105,25 @@ function X.to_three(c, sets)                                         -- (bar 1 g
     X.now = nil;
     E.save();
 end
+function X.to_four(c, sets)                                          -- (R1 has a row of its own now, and both held is eight more)
+    c.ox_twin = 4;
+    local any = false;
+    for _, t in pairs(sets) do if type(t) == 'table' then
+        any = any or next(t) ~= nil;
+        if c.ox_cross == true and c.ox_link == true then             -- (an extra one stays under its button)
+            local a, b, d, e = t.m200, t.m201, t.m202, t.m203;
+            if (a or b or d or e) and not (t.m204 or t.m205 or t.m206 or t.m207) then t.m200, t.m201, t.m202, t.m203, t.m206, t.m207 = nil, nil, a, b, d, e; end
+        end
+    end end
+    if not any and (c.ox_by == nil or c.ox_by == 'book') then c.ox_by = 'page'; end   -- (every button goes with your macro page)
+    if c.ox0_look ~= 'two' then c.ox0_x = -1; end
+    X.now = nil;
+    E.save();
+end
 function X.link_step()                                               -- (sharing turned on or off: nobody's macros are lost by it)
     local c = cfg();
     local sets = type(c.ox_sets) == 'table' and c.ox_sets or {};
-    if c.ox_twin ~= 2 and c.ox_twin ~= 3 then                                           -- (someone who plays on the cross bar alone: every macro stays under the button it was on)
+    if c.ox_twin ~= 2 and c.ox_twin ~= 3 and c.ox_twin ~= 4 then                                           -- (someone who plays on the cross bar alone: every macro stays under the button it was on)
         c.ox_twin = 2;
         local keys = false; for b = 1, BARS do keys = keys or c['ox' .. b] == true; end
         if c.ox_link == true and c.ox_was == true and c.ox_cross == true and not keys then
@@ -103,6 +136,7 @@ function X.link_step()                                               -- (sharing
         end
     end
     if c.ox_twin == 2 then X.to_three(c, sets); end
+    if c.ox_twin == 3 then X.to_four(c, sets); end
     if c.ox_link == nil then                                         -- (never asked: shared, unless both already have a different macro on one button)
         c.ox_link = true;
         for _, t in pairs(sets) do for m, s in pairs(type(t) == 'table' and t or {}) do
@@ -116,7 +150,7 @@ function X.link_step()                                               -- (sharing
     c.ox_was = c.ox_link;
     if c.ox_link or not first then                                   -- (an empty button takes the other bar's; one that has a macro keeps it)
         for _, t in pairs(sets) do if type(t) == 'table' then
-            for s = 0, 2 do for h = 0, 2 do for k = 0, 7 do
+            for s = 0, 2 do for h = 0, s == 0 and 3 or 2 do for k = 0, h == 3 and 3 or 7 do
                 local pad = 1000 + 100 * s + 10 * h + k;
                 local to, from = 'm' .. twin(pad), 'm' .. pad;
                 if not c.ox_link then to, from = from, to; end
@@ -242,8 +276,9 @@ local function say(t, bad) X.said, X.bad, X.said_at = t, bad, os.clock(); end
 function X.name(id)                                                  -- (-> 'BAR 1 ', '5')
     if id < 20 then return id < 10 and 'CTRL ' or 'ALT ', tostring((id % 10 + 1) % 10); end
     if id < 1000 then return 'BAR ' .. floor(id / 100) .. ' BUTTON ', tostring(id % 100 + 1); end
-    local h = floor(id / 10) % 10;
-    return ({ 'L2 + ', 'R2 + ', 'L2 + R2 + ' })[h + 1], X.pad_word(id % 10);
+    local h, g = floor(id / 10) % 10, X.grips();
+    if h == 3 then return g[3] .. ' + ', X.pad_word(X.ROW1[id % 10]); end
+    return ({ g[1], g[2], g[1] .. ' + ' .. g[2] })[h + 1] .. ' + ', X.pad_word(id % 10);
 end
 function X.set_key(id, spec)                                         -- (nil: none) -> did it, and what to say
     if type(cfg().ox_keys) ~= 'table' then cfg().ox_keys = {}; end
@@ -276,10 +311,10 @@ function X.fill_keys()
     say(put > 0 and ('Bar 1: %d keys set.%s'):format(put, busy > 0 and (' %d were in use already.'):format(busy) or '') or 'Nothing to fill: those keys or buttons are taken.', put == 0);
 end
 -- The layouts: one is on the screen, the others are put away
-X.LAYOUTS = {
-    { 'classic', 'STAN', 'DARD', 'The way the game has it', 'Your two macro rows, always in view. Hold Ctrl or Alt and press 1 to 0, or click a button. Best if you know your macros by heart.' },
-    { 'keys', 'HOT', 'BAR', 'Mouse and keyboard', 'Your macros in a grid, each on any key you like: numbers, letters, numpad or side mouse buttons. One press, nothing to hold. Pick the keys with Set keys.' },
-    { 'cross', 'CROSS', 'BAR', 'Controller', 'Hold {1}, {2} or both, then press the D-pad or a face button. The bar you hold lights up, so you always see which one is active.' },
+X.LAYOUTS = {                                                        -- (its words: 1, 2, 3 the triggers' own names)
+    { 'classic', 'STAN', 'DARD', { 'Standard macro triggers, Ctrl and Alt, from the base game.', 'Create up to 10 macros per trigger.', '', '2 bars total per macro book page.' } },
+    { 'keys', 'HOT', 'BAR', { 'Set custom triggers that work with mouse and keyboard.', 'Bind a key of your own to a button and map the macro.', '', '3 bars total per macro book page.' } },
+    { 'cross', 'CROSS', 'BAR', { '{1} trigger with controller buttons', '{2} trigger with controller buttons', '{1} and {2} together with controller buttons', '{3} with the four face buttons', 'Highlights when you hold the trigger', 'All buttons map to your macro pages', 'Every other game command on the controller still works' } },
 };
 function X.layout(how)
     local c = cfg();
@@ -371,6 +406,7 @@ end
 
 ------------------------------------------------------------------ the controller
 X.PAD = { [0] = { 0, 'Up' }, { 2, 'Left' }, { 3, 'Right' }, { 1, 'Down' }, { 15, 'Triangle', 'Y' }, { 14, 'Square', 'X' }, { 13, 'Circle', 'B' }, { 12, 'Cross', 'A' } };   -- (button k: the control's number, its name)
+X.ROW1 = { [0] = 5, 4, 6, 7 };                                       -- (R1's four, left to right: the face buttons)
 local AT = {}; for k = 0, 7 do AT[X.PAD[k][1]] = k; end
 function X.pad_word(k) local q = X.PAD[k]; return cfg().ox0_pad == 'xbox' and q[3] or q[2]; end
 local P = { l = 0, r = 0, held = {}, lock = {}, run_at = {} };
@@ -396,11 +432,22 @@ local function control(n, down)                                      -- (one con
     if not down then local l = P.lock[n]; P.lock[n] = nil; return l == true; end
     if was then return P.lock[n] == true; end
     local h = X.hold();
-    if h == 0 or C.mb_free() then return false; end
+    if C.mb_free() then return false; end
+    if h == 0 then                                                   -- (no trigger: the controller is the game's, but for R1 held with a face button that has a macro)
+        if cfg().ox0_r1 == false or not (P.held[9] and AT[n] and AT[n] > 3) then return false; end
+        for q = 0, 3 do if X.ROW1[q] == AT[n] and X.press(1030 + q) then P.lock[n] = true; return true; end end
+        return false;
+    end
+    -- Only what is yours is taken: a button with a macro on it. An empty one, and L1 / R1 unless you gave them a job, are the game's as ever
     if n == 8 or n == 9 then
         if (tonumber(cfg().ox0_sets) or 1) > 1 then X.turn(n == 8 and -1 or 1);
-        else X.page_turn(n == 8 and 'up' or 'down'); end             -- (one set: they turn your macro page, as the D-pad does on the game's own rows)
-    elseif AT[n] then X.press(1000 + 100 * (X.set_now() - 1) + 10 * (h - 1) + AT[n]);
+        elseif cfg().ox0_lr == 'page' then X.page_turn(n == 8 and 'up' or 'down');
+        else return false; end
+    elseif AT[n] then
+        if not X.press(1000 + 100 * (X.set_now() - 1) + 10 * (h - 1) + AT[n]) then
+            if n > 1 then return false; end
+            X.page_turn(n == 0 and 'up' or 'down');                  -- (up and down with nothing on them: your macro page, as the game's own macro buttons do it)
+        end
     else return false; end
     P.lock[n] = true;                                                -- (its release is the bar's too)
     return true;
@@ -427,7 +474,7 @@ function X.pad_state(e)                                              -- (an Xbox
             local w = ffi.cast('YUI_XSTATE*', e.state_modified).Gamepad;
             local keep = 0xFFFF;
             for n, m in pairs(BIT) do
-                if P.lock[n] or (h ~= 0 and AT[n] and not C.mb_free()) or (l1 and (n == 8 or n == 9)) then keep = bit.band(keep, bit.bnot(m)); end
+                if P.lock[n] or (l1 and (n == 8 or n == 9)) then keep = bit.band(keep, bit.bnot(m)); end
             end
             w.wButtons = bit.band(tonumber(w.wButtons) or 0, keep);
             if not l1 or P.lock[8] or P.lock[9] then w.bLeftTrigger, w.bRightTrigger = 0, 0; end   -- (the game never sees them: its own macro row stays shut)
@@ -447,7 +494,6 @@ function X.pad_x(e, b, st)                                           -- (an Xbox
     end
     if l1 and (b == 16 or b == 17) then b, st = b - 8, st > 60 and 1 or 0; end
     if control(b, st ~= 0) then e.blocked = true; return true; end
-    if AT[b] and X.hold() ~= 0 and not C.mb_free() then e.blocked = true; return true; end
     return false;
 end
 local POV = { [0] = 0, [9000] = 3, [18000] = 1, [27000] = 2 };
@@ -463,13 +509,12 @@ function X.pad_d(e, b, st, bl, br)                                   -- (a PlayS
         local n, hit = POV[st], false;
         for d = 0, 3 do if d ~= n and P.held[d] and not (st > 0 and st < 36000 and n == nil) then hit = control(d, false) or hit; end end
         if n then hit = control(n, true) or hit; end
-        if hit or (X.hold() ~= 0 and not C.mb_free()) then e.blocked = true; return true; end
+        if hit then e.blocked = true; return true; end
         return false;
     end
-    local n = FACE[cfg().ox0_pad == 'xbox' and 'xbox' or 'ps'][b] or (b == 52 and bl ~= 52 and 8) or (b == 53 and br ~= 53 and 9) or (b == 54 and bl == 52 and 8) or (b == 55 and br == 53 and 9) or nil;
+    local n = FACE[cfg().ox0_pad == 'xbox' and not (C.pad_game and C.pad_game().ps) and 'xbox' or 'ps'][b] or (b == 52 and bl ~= 52 and 8) or (b == 53 and br ~= 53 and 9) or (b == 54 and bl == 52 and 8) or (b == 55 and br == 53 and 9) or nil;
     if not n then return false; end
     if control(n, st >= 128) then e.blocked = true; return true; end
-    if AT[n] and X.hold() ~= 0 and not C.mb_free() then e.blocked = true; return true; end
     return false;
 end
 
@@ -485,6 +530,7 @@ local function chain() if os.clock() - fight_at > 0.1 or os.clock() < fight_at t
 local function fighting() local r = false; pcall(function() local mm = AshitaCore:GetMemoryManager(); r = mm:GetEntity():GetStatus(mm:GetParty():GetMemberTargetIndex(0)) == 1; end); return r; end
 local FC = { [4] = { 0.36, 0.86, 0.72 }, [5] = { 0.95, 0.56, 0.82 }, [6] = { 1, 0.42, 0.42 }, [7] = { 0.52, 0.72, 1 } };
 local FX = { [4] = { 1, 0.84, 0.25 }, [5] = { 0.40, 0.66, 1 }, [6] = { 1, 0.36, 0.32 }, [7] = { 0.45, 0.88, 0.42 } };
+function X.sign(id) return floor(id / 10) % 10 == 3 and X.ROW1[id % 10] or id % 10; end   -- (which control's sign a cross bar button wears)
 function X.glyph(dl, k, cx, cy, r, a)                                -- (the control's own sign in a dark disc)
     local K = YUI_U4K or U4;                                         -- (dark in every theme: its signs are bright)
     DL.CF(dl, cx, cy, r + 1, K(0, 0, 0, 0.9 * a), 20); DL.CF(dl, cx, cy, r, K(0.10, 0.14, 0.20, a), 20);
@@ -510,7 +556,7 @@ local function draw_one(dl, id, x, y, s, a, edit)                    -- (one of 
     local mx, my = imgui.GetMousePos();
     local on = mx >= x and mx < x + s and my >= y and my < y + s;
     O.button(dl, floor(rid / 10) + 1, rid % 10, x, y, s, a, recast(rid), { key = key, fight = chain(), edit = edit, low = own });
-    if not own then local r = max(6, s * 0.15); X.glyph(dl, id % 10, x + s - r - 1, y + r + 1, r, a); end
+    if not own then local r = max(6, s * 0.15); X.glyph(dl, X.sign(id), x + s - r - 1, y + r + 1, r, a); end
     if X.keying and own then
         local lite = O.ORANGE[1];
         DL.RF(dl, x, y, x + s, y + s, U4(0.027, 0.062, 0.119, on and 0.35 or 0.62), 0);
@@ -591,17 +637,30 @@ local function bar(b)
         if edit then O.words(dl, 'omnihead', 22 * sc, 'BAR ' .. b, x, y - 24 * sc, WH, 0.95, 0); end
     end);
 end
-function X.grips()                                                   -- (what the two triggers are called on your controller)
+function X.grips()                                                   -- (what the two triggers are called on your controller, and the one with a row of its own)
     local xb = cfg().ox0_pad == 'xbox';
-    if C.mb_l1() then return xb and { 'LB', 'RB' } or { 'L1', 'R1' }; end
-    return xb and { 'LT', 'RT' } or { 'L2', 'R2' };
+    if C.mb_l1() then return xb and { 'LB', 'RB', 'RT' } or { 'L1', 'R1', 'R2' }; end
+    return xb and { 'LT', 'RT', 'RB' } or { 'L2', 'R2', 'R1' };
 end
 local SPOT = { [0] = { 1, 0 }, { 0, 0.5 }, { 2, 0.5 }, { 1, 1 } };   -- (four in a diamond: up, left, right, down)
-local function spots(step)                                           -- (the cross: two big fours outside, two small ones low in the middle) -> W, H, big(k), small(k), the small one's size
-    local ss = floor(0.64 * step);
-    local x0, y0 = floor((9 * step - 6.3 * ss) / 2), 2 * step + floor(0.10 * step);
-    local function at(k, u, wide) local q = SPOT[k % 4]; return floor((k > 3 and wide or 0) + q[1] * u), floor(q[2] * u); end
-    return 9 * step, y0 + 2 * ss, function(k) return at(k, step, 6 * step); end, function(k) local a, b = at(k, ss, 3.3 * ss); return x0 + a, y0 + b; end, ss;
+-- Where everything on the cross is, for buttons `st` apart: L2's eight at the left, R2's at the right, between them R1's row of four over the
+-- eight for both held -> W, H, at(h, k) x, y and how far apart those are, word(h) the middle of its name, frame(h) round all of it
+local function plan(st)
+    local ss = 0.62 * st;
+    local mid, y0 = 6.1 * st, 0.50 * st;                             -- (where the middle begins; the big ones' top)
+    local W = 16.1 * st;
+    local sx, sy, rx, ry = mid + (3.9 * st - 6.15 * ss) / 2, 1.62 * st, W / 2 - 2.2 * ss, 0.42 * st;
+    local function at(h, k)
+        if h == 3 then return floor(rx + k * 1.1 * ss), floor(ry), ss; end
+        local q, wide, u = SPOT[k % 4], h == 2 and 3.15 * ss or 3.05 * st, h == 2 and ss or st;
+        return floor((h == 0 and 0 or h == 1 and 10 * st or sx) + (k > 3 and wide or 0) + q[1] * u), floor((h == 2 and sy or y0) + q[2] * u), u;
+    end
+    local function word(h) return (h == 0 and 3.02 or h == 1 and 13.02 or 8.02) * st, h < 2 and 0.42 * st or h == 3 and 0 or 1.20 * st; end
+    local function frame(h)
+        if h == 3 then return rx, ry, rx + 4.4 * ss - 0.1 * ss, ry + ss; elseif h == 2 then return sx, sy, sx + 6.15 * ss, sy + 2 * ss; end
+        return h * 10 * st, y0, h * 10 * st + 6.05 * st, y0 + 2 * st;
+    end
+    return W, 2.95 * st, at, word, frame;
 end
 local function cross()
     X.drawn = os.clock();
@@ -615,7 +674,8 @@ local function cross()
     local four, mid = 3 * step, floor(0.95 * s);                     -- (four buttons; the middle, with the sets' marks)
     local one = cg.ox0_look ~= 'two';                                -- (one cross that changes in place while you hold; or L2's and R2's side by side)
     local half, top = 2 * four + floor(0.25 * s), one and 6 or floor(30 * sc);
-    local CW, CH, big, small, ss = spots(step);
+    local CW, CH, at, word, frame = plan(step);
+    CW, CH = floor(CW), floor(CH);
     local W, HH = one and CW or 2 * half + mid, one and top + CH or top + 2 * step;
     if X.mid then cg.ox0_x = floor(X.mid - W / 2); X.mid = nil; end
     X.cross_w = W;
@@ -655,38 +715,37 @@ local function cross()
             O.words(dl, 'omnihead', 15 * sc, 'PAGE ' .. (M.page or '?'), cx, by + 15 * sc, new and lite or SOFT, a, 0.5);
         end
         if one then
-            if h ~= 0 then X.last = h; end
-            local cur = X.last or 1;
-            local nxt = cur == 1 and 2 or 1;
-            local mx, my = imgui.GetMousePos();
-            local u = s / step;
-            local al = (h ~= 0 or edit) and a or 0.80 * a;
-            if h ~= 0 then                                           -- (the bar you have active: lit, framed in the theme's colour)
-                local pulse = 0.80 + 0.20 * math.sin(os.clock() * 5);
-                for i = 0, 1 do
-                    local x0 = x + i * 6 * step;
-                    DL.RF(dl, x0 - 5, y + top - 5, x0 + 3 * step - (step - s) + 5, y + top + 2 * step - (step - s) + 5, U4(0.02, 0.07, 0.13, 0.80 * a), 0);
-                    DL.R(dl, x0 - 7, y + top - 7, x0 + 3 * step - (step - s) + 7, y + top + 2 * step - (step - s) + 7, U4(lite[1], lite[2], lite[3], 0.35 * pulse * a), 0, 0, 5);
-                    DL.R(dl, x0 - 5, y + top - 5, x0 + 3 * step - (step - s) + 5, y + top + 2 * step - (step - s) + 5, U4(lite[1], lite[2], lite[3], a), 0, 0, 2);
+            local ex = step - s;                                     -- (the space between two)
+            local live = h ~= 0 and h or (cg.ox0_r1 ~= false and mine() and P.held[9] and not C.mb_free()) and 4 or 0;   -- (the bar you have active: 1 L2, 2 R2, 3 both, 4 R1)
+            X.live = live;
+            for i = 0, cg.ox0_r1 == false and 2 or 3 do
+                local on = live == i + 1;
+                local al = a * ((on or edit) and 1 or live ~= 0 and 0.40 or 0.85);
+                if on then                                           -- (lit, and framed in the theme's colour)
+                    local x0, y0, x1, y1 = frame(i);
+                    x0, y0, x1, y1 = floor(x + x0) - 5, floor(y + top + y0) - 5, floor(x + x1 - ex) + 5, floor(y + top + y1 - ex) + 5;
+                    DL.RF(dl, x0, y0, x1, y1, U4(0.02, 0.07, 0.13, 0.80 * a), 0);
+                    DL.R(dl, x0 - 2, y0 - 2, x1 + 2, y1 + 2, U4(lite[1], lite[2], lite[3], (0.28 + 0.08 * math.sin(os.clock() * 5)) * a), 0, 0, 5);
+                    DL.R(dl, x0, y0, x1, y1, U4(lite[1], lite[2], lite[3], a), 0, 0, 2);
                 end
+                for k = 0, i == 3 and 3 or 7 do
+                    local bx, by, u = at(i, k);
+                    draw_one(dl, (i == 3 and 1030 or 1000 + 100 * (set - 1) + 10 * i) + k, x + bx, y + top + by, floor(u * s / step), al, edit);
+                end
+                local wx, wy = word(i);
+                local px = (i < 2 and 26 or 19) * sc;
+                local t = i == 3 and xb[3] or i == 2 and xb[1] .. ' + ' .. xb[2] or xb[i + 1];
+                local tw = O.width('omnihead', px, t);
+                wx, wy = x + wx - ex / 2, y + top + wy;
+                if on then local g = O.ORANGE[2]; DL.RF(dl, wx - tw / 2 - 7 * sc, wy, wx + tw / 2 + 7 * sc, wy + px * 1.12, U4(g[1], g[2], g[3], a), 0); end
+                O.words(dl, 'omnihead', px, t, wx, wy, on and WH or lite, on and a or al, 0.5);
             end
-            local base = 1000 + 100 * (set - 1);
-            for k = 0, 7 do local bx, by = small(k); draw_one(dl, base + 10 * (nxt - 1) + k, x + bx, y + top + by, floor(ss * u), (h ~= 0 and 0.45 or 0.65) * a, edit); end
-            for k = 0, 7 do local bx, by = big(k); draw_one(dl, base + 10 * (cur - 1) + k, x + bx, y + top + by, s, al, edit); end
-            local cx, room = x + (W - (step - s)) / 2, 3 * step - (step - s) - 14 * sc;
-            local tw, th, ty = floor((room - 2 * 4 * sc) / 3), floor(24 * sc), y + top;
-            for i, q in ipairs({ { 1, xb[1] }, { 3, xb[1] .. '+' .. xb[2] }, { 2, xb[2] } }) do   -- (which one: the lit one is active; the mouse can look too)
-                local tx = floor(cx - room / 2 + (i - 1) * (tw + 4 * sc));
-                local on, over = q[1] == h, mx >= tx and mx < tx + tw and my >= ty and my < ty + th;
-                local g = O.ORANGE[2];
-                DL.RF(dl, tx, ty, tx + tw, ty + th, on and U4(g[1], g[2], g[3], a) or U4(0.035, 0.082, 0.157, (over and 0.95 or 0.80) * a), 0);
-                DL.R(dl, tx, ty, tx + tw, ty + th, (on or q[1] == cur) and U4(lite[1], lite[2], lite[3], a) or U4(0, 0, 0, a), 0, 0, on and 2 or 1);
-                O.words(dl, 'omni', 13 * sc, q[2], tx + tw / 2, ty + 4 * sc, (on or q[1] == cur) and WH or GREY, a, 0.5, tw - 4);
-                if over and h == 0 and not edit and imgui.IsWindowHovered() and imgui.IsMouseClicked(0) then X.last = q[1]; end
+            local M = C.MB;
+            if M.book then
+                local new = X.paged and os.clock() - X.paged < 1.5;
+                O.words(dl, 'omnihead', 16 * sc, 'BOOK ' .. M.book .. '   PAGE ' .. (M.page or '?'), x, y + top + 2.55 * step, new and lite or SOFT, a * (live ~= 0 and 0.6 or 0.9), 0);
             end
-            book(cx, ty + th + 5 * sc);
-            marks(cx, ty + th + 50 * sc, 23 * sc, 0);
-            O.words(dl, 'omnihead', 17 * sc, xb[nxt], cx, y + top + 2 * step + floor(0.10 * step) - 2 * sc, GREY, a, 0.5);
+            marks(x + W - 30 * sc, y + top + 2.72 * step, 23 * sc, 0);
         elseif h == 3 then                                           -- (both held: their own eight, in the middle)
             eight(3, x + floor((W - half) / 2), a, true); name(xb[1] .. ' + ' .. xb[2], x + W / 2, true, a);
         else
@@ -715,10 +774,11 @@ end
 function X.cards_h(k) return floor(412 * k); end                      -- (in the installer)
 function X.cards(dl, x, y, W, k, HH)                                 -- (the three layouts, each with your own macros on it; click one to have it)
     local gap = floor(12 * k);
-    local w, h = floor((W - 2 * gap) / 3), floor(HH or 400 * k);
+    local w0, h = floor((W - 2 * gap) * 0.265), floor(HH or 400 * k);   -- (the cross is a wide one)
     local lite, deep, now = O.ORANGE[1], O.ORANGE[2], cfg().ox_layout;
     for i, q in ipairs(X.LAYOUTS) do
-        local px, how = floor(x + (i - 1) * (w + gap)), q[1];
+        local px, how = floor(x + (i - 1) * (w0 + gap)), q[1];
+        local w = i == 3 and floor(W - 2 * (w0 + gap)) or w0;
         imgui.SetCursorScreenPos({ px, y });
         local hit = imgui.InvisibleButton('##oh_lay_' .. how, { w, h });
         local hov, on = imgui.IsItemHovered(), now == how;
@@ -732,20 +792,20 @@ function X.cards(dl, x, y, W, k, HH)                                 -- (the thr
             local r = X.real(id);
             O.button(dl, floor(r / 10) + 1, r % 10, floor(bx), floor(by), floor(z), (on or hov) and 1 or 0.80, nil, { bare = true, edit = true });
         end
-        local top, foot = y + 66 * k, y + 218 * k;                -- (the picture's place)
-        if how == 'classic' then
-            local g = 3 * k;
-            local z = floor((w - 62 * k) / 10 - g);
-            local x0, y0 = px + 46 * k, (top + foot) / 2 - z - 7 * k;
+        local top, foot = y + 66 * k, y + 210 * k;                -- (the picture's place)
+        if how == 'classic' then                                     -- (the first five of each)
+            local g = 4 * k;
+            local z = floor(min(40 * k, (w - 72 * k) / 5 - g));
+            local x0, y0 = px + (w - 40 * k - 5 * (z + g) + g) / 2 + 40 * k, y + 78 * k;
             for r = 0, 1 do
-                local ry = y0 + r * (z + 14 * k);
-                O.words(dl, 'omnihead', 16 * k, r == 0 and 'CTRL' or 'ALT', x0 - 8 * k, ry + z / 2 - 9 * k, lite, 1, 1);
-                for n = 0, 9 do mini(10 * r + n, x0 + n * (z + g), ry, z); end
+                local ry = y0 + r * (z + 10 * k);
+                O.words(dl, 'omnihead', 19 * k, r == 0 and 'CTRL' or 'ALT', x0 - 9 * k, ry + z / 2 - 10 * k, lite, 1, 1);
+                for n = 0, 4 do mini(10 * r + n, x0 + n * (z + g), ry, z); end
             end
         elseif how == 'keys' then
             local g = 5 * k;
             local z = floor(min(44 * k, (foot - top + g) / 3 - g, (w - 30 * k) / 5 - g));
-            local x0, y0 = mid - (5 * (z + g) - g) / 2, (top + foot) / 2 - (3 * (z + g) - g) / 2;
+            local x0, y0 = mid - (5 * (z + g) - g) / 2, y + 72 * k;
             for n = 0, 14 do
                 local bx, by = x0 + (n % 5) * (z + g), y0 + floor(n / 5) * (z + g);
                 mini(100 + n, bx, by, z);
@@ -753,24 +813,30 @@ function X.cards(dl, x, y, W, k, HH)                                 -- (the thr
                 O.words(dl, 'omni', 12 * k, key and X.says(key, true) or (n < 10 and 'C-' or 'A-') .. (n + 1) % 10, bx + z - 3 * k, by + z - 17 * k, lite, 1, 1, z - 4 * k);
             end
         else
-            local st = floor(min((w - 24 * k) / 9, (foot - top) / 3.4));
-            local CW, CH, big, small, ss = spots(st);
-            local z = st - 3 * k;
-            local x0, y0 = mid - (CW - 3 * k) / 2, (top + foot) / 2 - CH / 2;
-            local gr = X.grips();
-            for n = 0, 7 do
-                local bx, by = small(n); mini(1010 + n, x0 + bx, y0 + by, ss - 2 * k);
-                bx, by = big(n); mini(1000 + n, x0 + bx, y0 + by, z);
-                X.glyph(dl, n, x0 + bx + z - 4 * k, y0 + by + 4 * k, 6 * k, 1);
+            local st = (w - 26 * k) / 16.1;
+            local CW, CH, at, word = plan(st);
+            local x0, y0 = mid - (CW - 3 * k) / 2, y + 88 * k;
+            local g = X.grips();
+            for h_ = 0, 3 do
+                for n = 0, h_ == 3 and 3 or 7 do
+                    local bx, by, u = at(h_, n);
+                    local z = floor(u - 2.5 * k);
+                    mini(1000 + 10 * h_ + n, x0 + bx, y0 + by, z);
+                    if h_ < 2 then X.glyph(dl, n, x0 + bx + z - 3 * k, y0 + by + 3 * k, 5 * k, 1); end
+                end
+                local wx, wy = word(h_);
+                O.words(dl, 'omnihead', (h_ < 2 and 17 or 13) * k, h_ == 3 and g[3] or h_ == 2 and g[1] .. '+' .. g[2] or g[h_ + 1], x0 + wx, y0 + wy - (h_ < 2 and 4 or 2) * k, lite, 1, 0.5);
             end
-            for i_ = 0, 1 do local a = x0 + i_ * 6 * st; DL.R(dl, a - 4 * k, y0 - 5 * k, a + 3 * st + 1 * k, y0 + 2 * st + 1 * k, U4(lite[1], lite[2], lite[3], 0.9), 0, 0, 1.5); end
-            DL.RF(dl, mid - 15 * k, y0 + 2 * k, mid + 15 * k, y0 + 19 * k, U4(deep[1], deep[2], deep[3], 1), 0);
-            O.words(dl, 'omni', 11 * k, gr[1], mid, y0 + 3.5 * k, WH, 1, 0.5);
-            O.words(dl, 'omnihead', 13 * k, gr[2], mid, y0 + 2 * st, GREY, 1, 0.5);
         end
-        O.words(dl, 'omni', 14 * k, q[4], px + 16 * k, y + 234 * k, on and lite or WH, 1, 0, w - 32 * k);
-        local gr, ly = X.grips(), y + 257 * k;                       -- (what it is and how it is played)
-        for _, t in ipairs(H.wrap(12.5 * k, (q[5]:gsub('{1}', gr[1]):gsub('{2}', gr[2])), w - 36 * k)) do O.words(dl, 'omni', 12.5 * k, t, px + 16 * k, ly, SOFT, 1, 0, w - 28 * k); ly = ly + 17 * k; end
+        local gr = X.grips();                                        -- (what it is, in a box of its own)
+        local bx0, by0, bx1, by1 = px + 14 * k, y + (how == 'classic' and 186 or 214) * k, px + w - 14 * k, y + h - 54 * k;
+        DL.RF(dl, bx0, by0, bx1, by1, U4(0.028, 0.068, 0.138, 0.90), 0);
+        DL.R(dl, bx0, by0, bx1, by1, U4(0.14, 0.31, 0.44, 0.9), 0, 0, 1);
+        local ly = by0 + 9 * k;
+        for _, t in ipairs(q[4]) do
+            if t == '' then ly = ly + 9 * k;
+            else for _, s_ in ipairs(H.wrap(12.5 * k, (t:gsub('{(%d)}', function(n) return gr[tonumber(n)]; end)), bx1 - bx0 - 22 * k)) do if ly + 15 * k < by1 then O.words(dl, 'omni', 12.5 * k, s_, bx0 + 11 * k, ly, on and WH or SOFT, 1, 0, bx1 - bx0 - 16 * k); end ly = ly + 17 * k; end ly = ly + 3 * k; end
+        end
         local by = y + h - 42 * k;
         DL.RF(dl, px + 12 * k, by, px + w - 12 * k, by + 30 * k, (on or hov) and U4(deep[1], deep[2], deep[3], 1) or U4(0.075, 0.170, 0.290, 0.92), 0);
         DL.R(dl, px + 12 * k, by, px + w - 12 * k, by + 30 * k, U4(0, 0, 0, 1), 0, 0, 1);
@@ -835,13 +901,19 @@ function X.conf(dl, x, y, W, HH, k)                                  -- (Configu
         end
     elseif how == 'cross' then
         choose('bkc_p', 'Controller', 'ox0_pad', { { 'ps', 'PlayStation' }, { 'xbox', 'Xbox' } }, 128, 'ps');
-        choose('bkc_k', 'Look', 'ox0_look', { { 'one', 'Big and small' }, { 'two', 'Side by side' } }, 128, 'one', function() if X.cross_w and (tonumber(cg.ox0_x) or -1) >= 0 then X.mid = cg.ox0_x + X.cross_w / 2; end end);
+        choose('bkc_k', 'Look', 'ox0_look', { { 'one', 'Everything' }, { 'two', 'Triggers only' } }, 128, 'one', function() if X.cross_w and (tonumber(cg.ox0_x) or -1) >= 0 then X.mid = cg.ox0_x + X.cross_w / 2; end end);
         choose('bkc_h', 'Show it', 'ox0_show', { { 'always', 'Always' }, { 'hold', 'While held' } }, 128, 'always');
+        do
+            local o = C.mb_l1() and (cg.ox0_pad == 'xbox' and { 'LT', 'RT' } or { 'L2', 'R2' }) or (cg.ox0_pad == 'xbox' and { 'LB', 'RB' } or { 'L1', 'R1' });
+            O.words(dl, 'omni', 13 * k, 'While a trigger is held. ' .. ((tonumber(cg.ox0_sets) or 1) > 1 and 'With more sets they change the set.' or 'Up and down with no macro turn the page too.'), x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
+            choose('bkc_l', o[1] .. ' and ' .. o[2], 'ox0_lr', { { 'game', "Stay the game's" }, { 'page', 'Turn the page' } }, 128, 'game');
+            O.words(dl, 'omni', 13 * k, o[2] .. ' still does its own job in the game.', x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
+            choose('bkc_r', o[2] .. ' row', 'ox0_r1', { { true, 'On' }, { false, 'Off' } }, 128, true);
+        end
         line('Size and sets');
         step('bkc_z', 'ox0_size', x + 150 * k, 128 * k, 0.4, 2.5, 0.05, '%.2fx', 1);
         step('bkc_n', 'ox0_sets', x + 284 * k, 128 * k, 1, 3, 1, (tonumber(cg.ox0_sets) or 1) == 1 and '%d set' or '%d sets', 1);
-        local o = C.mb_l1() and (cg.ox0_pad == 'xbox' and 'LT and RT' or 'L2 and R2') or (cg.ox0_pad == 'xbox' and 'LB and RB' or 'L1 and R1');
-        O.words(dl, 'omni', 13 * k, 'While you hold: ' .. o .. ((tonumber(cg.ox0_sets) or 1) > 1 and ' change the set.' or ' turn your macro page.'), x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
+        O.words(dl, 'omni', 13 * k, 'Each set after the first is 24 more buttons.', x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
         yy = yy + rh;
     end
     if how == 'keys' or how == 'cross' then
@@ -852,7 +924,7 @@ function X.conf(dl, x, y, W, HH, k)                                  -- (Configu
             yy = yy + rh;
         end
         O.words(dl, 'omni', 13 * k, 'Buttons past your 20 macros.', x + 614 * k, yy + 6 * k, GREY, 1, 0, W - 616 * k);
-        choose('bk_by', 'Extra buttons', 'ox_by', { { 'book', 'Change with book' }, { 'page', 'With book and page' }, { 'none', 'Never change' } }, 146, 'book');
+        choose('bk_by', 'Extra buttons', 'ox_by', { { 'page', 'With book and page' }, { 'book', 'With the book only' }, { 'none', 'Never change' } }, 146, 'page');
     end
     if dirty then H.dirty = os.clock(); end
 end
@@ -912,7 +984,7 @@ function X.buttons(dl, x, y, W, k, gap)                              -- (one of 
         local r_ = X.real(n);
         local key = n < 1000 and (X.key(n) and X.says(X.key(n), true) or r_ < 20 and (r_ < 10 and 'C-' or 'A-') .. (r_ % 10 + 1) % 10) or '';
         O.button(dl, floor(r_ / 10) + 1, r_ % 10, bx, by, z, 1, nil, { edit = true, key = key, low = n < 1000 });
-        if n >= 1000 then local r = max(6, z * 0.15); X.glyph(dl, n % 10, bx + z - r - 1, by + r + 1, r, 1); end
+        if n >= 1000 then local r = max(6, z * 0.15); X.glyph(dl, X.sign(n), bx + z - r - 1, by + r + 1, r, 1); end
         if n == id then DL.R(dl, bx - 2, by - 2, bx + z + 2, by + z + 2, U4(1, 1, 1, 1), 0, 0, 3); elseif hov then DL.R(dl, bx - 1, by - 1, bx + z + 1, by + z + 1, U4(lite[1], lite[2], lite[3], 1), 0, 0, 2); end
     end
     local tx, high;                                                  -- (the words beside it)
@@ -926,16 +998,16 @@ function X.buttons(dl, x, y, W, k, gap)                              -- (one of 
         tx, high = x + cols * (z + gap) + 18 * k, rows * (z + gap);
     else
         local set = floor((id - 1000) / 100);
-        local z = 36 * k;
-        local st = z + 3 * k;
+        local st = 45 * k;
+        local CW, CH, at, word = plan(st);
         local g = X.grips();
-        for h = 0, 2 do
-            local x0 = x + h * (6 * st + 34 * k);
+        for h = 0, 3 do
             local on = floor(id / 10) % 10 == h;
-            O.words(dl, 'omnihead', 19 * k, 'HOLD ' .. (h < 2 and g[h + 1] or g[1] .. ' + ' .. g[2]), x0 + 3 * st + 4 * k, y - 2 * k, on and lite or GREY, 1, 0.5);
-            for n = 0, 7 do local q = SPOT[n % 4]; put(1000 + 100 * set + 10 * h + n, x0 + (n > 3 and 3 * st + 8 * k or 0) + q[1] * st, y + 20 * k + q[2] * st, z); end
+            local wx, wy = word(h);
+            O.words(dl, 'omnihead', (h < 2 and 24 or 18) * k, h == 3 and g[3] or h == 2 and g[1] .. ' + ' .. g[2] or g[h + 1], x + wx, y + wy - (h < 2 and 3 or 1) * k, on and lite or GREY, 1, 0.5);
+            for n = 0, h == 3 and 3 or 7 do local bx, by, u = at(h, n); put((h == 3 and 1030 or 1000 + 100 * set + 10 * h) + n, x + bx, y + by, u - 3 * k); end
         end
-        tx, high = x + 3 * (6 * st + 34 * k), 20 * k + 2 * st + 4 * k;
+        tx, high = x + CW + 10 * k, CH - 8 * k;
         local sets = tonumber(cfg().ox0_sets) or 1;
         if sets > 1 then for i = 1, sets do if tag(dl, 'src_set' .. i, tx, y + 18 * k + (i - 1) * 27 * k, min(70 * k, x + W - tx), 25 * k, 'Set ' .. i, 1.05 * k, set == i - 1) then O.sel = 1000 + 100 * (i - 1) + (id - 1000) % 100; cfg().ox0_set = i; end end end
     end
@@ -954,7 +1026,7 @@ function X.buttons(dl, x, y, W, k, gap)                              -- (one of 
             end
         end
         if X.real(id) >= 100 then
-            local by = cfg().ox_by or 'book';
+            local by = cfg().ox_by or 'page';
             for i, t in ipairs(H.wrap(12.5 * k, by == 'none' and 'An extra button. It stays the same in every macro book.' or by == 'page' and 'An extra button. It changes with your macro book and page.' or 'An extra button. It changes with your macro book.', x + W - tx)) do O.words(dl, 'omni', 12.5 * k, t, tx, y + (66 + (i - 1) * 17) * k, GREY, 1, 0); end
         end
     end

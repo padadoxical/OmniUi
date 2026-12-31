@@ -497,10 +497,11 @@ function H.native()
     pcall(H.list_want, want);
     local same = true;
     if cfg().omni_letters ~= false and H.lend() then                 -- (the game's own windows in OmniUI's letters)
-        for a, px in pairs({ menu = '12.5', lists = '12.5', help = '12.5', tips = '12.5', buttons = '10', titles = '10', mainmenu = '10', status = '10', trade = '10', gil = '10', profile = '10', equip = '9', ['equip.stats'] = '10' }) do
+        for a, px in pairs({ menu = '12.5', lists = '12.5', help = '12.5', tips = '12.5', buttons = '10', titles = '10', mainmenu = '10', status = '10', gil = '10', profile = '10', equip = '9', ['equip.stats'] = '10' }) do
             want[a .. '.font'], want[a .. '.font.family'], want[a .. '.font.size'] = 'sharp', 'Montserrat', px;
         end
-        if cfg().game_windows == false then want['items.font'], want['items.font.family'], want['items.font.size'] = 'sharp', 'Montserrat', '12.5'; else want['items.font'] = 'game'; end   -- (OmniUI writes the names in item lists itself, and reads how faint the game's own letters are to know what is already in a trade: they have to be the game's)
+        want['trade.font'] = 'game';                                 -- (a trade, the delivery box: left as the game's, letters too. Its words are set close, by its own letters' widths: wider ones ran into each other)
+        if cfg().game_windows == false or not (E.C.GM and E.C.GM.on and E.C.GM.on()) then want['items.font'], want['items.font.family'], want['items.font.size'] = 'sharp', 'Montserrat', '12.5'; else want['items.font'] = 'game'; end   -- (OmniUI writes the names in item lists itself, and reads how faint the game's own letters are to know what is already in a trade: they have to be the game's)
     end
     for k_, v in pairs(want) do if held[k_] ~= v then same = false; end end
     for k_ in pairs(held) do if want[k_] == nil then same = false; end end

@@ -1495,7 +1495,7 @@ local function draw_window(host)                                     -- (host: o
                 row_switch, row_slider = C.OB.rows(row_switch, row_slider, row_pick, hint, accent_button);
                 row_switch('##yui_mbboth', 'Both rows', 'mb_both', 'On: Ctrl and Alt rows one over the other, the row you hold bright. Off: only the row you hold.');
                 row_slider('##yui_mbtx', 'Text size', 'mb_text', 0.6, 2.5, 0.05, '%.2fx');
-                row_pick('##yui_mbbt', 'Macro buttons (controller)', 'mb_btn', { { 'l2', 'L2 / R2' }, { 'l1', 'L1 / R1' } });   -- (as the player set the game's pad)
+                row_pick('##yui_mbbt', 'Macro buttons (controller)', 'mb_btn', { { 'l2', 'As the game has it' }, { 'l1', 'L1 / R1' } });   -- (as the player set the game's pad)
                 do                                                   -- (Set my buttons: for a pad that numbers its shoulders its own way - the two pressed next)
                     local L_ = C.MBL;
                     if L_ and os.clock() - L_.at > 20 then C.MBL, L_ = nil, nil; end
@@ -2492,7 +2492,37 @@ function C.mb_tick()                                                -- (the play
     end
 end
 function C.mb_l1()                                                  -- (ACTION BARS > Macro buttons: L1 / R1 in place of L2 / R2 - as the player set the game's pad)
-    return cfg.mb_btn == 'l1';
+    return cfg.mb_btn == 'l1' or C.pad_game().l1 == true;            -- (picked here, or that is how the game's own pad settings have it)
+end
+-- The controller as the game has it set up: which buttons bring up its Ctrl and Alt macros (the 2nd and 4th of its button map), and
+-- whether it is a PlayStation one. A DualSense or DualShock 4 numbers its shoulders 4 L1, 5 R1, 6 L2, 7 R2, the same as the game sees them
+C.PADG = { at = -9 };
+function C.pad_game()
+    local P = C.PADG;
+    local now = os.clock();
+    if now - P.at < 3 and now >= P.at then return P; end
+    P.at, P.ps, P.l1, P.bl, P.br = now, false, false, 54, 55;
+    pcall(function()
+        for _, p in ipairs((vana.gamepad.list(false))) do
+            local n = tostring(p.name or ''):lower() .. ' ' .. tostring(p.product or ''):lower();
+            if n:find('dualsense', 1, true) or n:find('dualshock', 1, true) or n:find('wireless controller', 1, true) then P.ps = true; end
+        end
+    end);
+    pcall(function()
+        local x = (vana.gamepad.bindings() or {}).xinput == true;
+        local t = {};
+        for v in tostring(vana.config.get('ffxi', 'gamepad.buttons') or ''):gmatch('[^,]+') do t[#t + 1] = tonumber(v) or -1; end
+        local a, b = t[2], t[4];
+        if not (a and b) or a < 0 or b < 0 or a == b then return; end
+        if x then P.l1 = (a == 8 and b == 11) or (a == 11 and b == 8);   -- (the launcher's numbers: 8 LB, 9 LT, 11 RB, 12 RT)
+        elseif P.ps then
+            if a >= 4 and a <= 7 and b >= 4 and b <= 7 and a % 2 ~= b % 2 then
+                if a % 2 == 1 then a, b = b, a; end                  -- (the left one, the right one)
+                P.bl, P.br, P.l1 = 48 + a, 48 + b, a == 4 and b == 5;
+            end
+        elseif not (a == 9 and b == 12) and a < 32 and b < 32 then P.bl, P.br = 48 + a, 48 + b; end   -- (another make: the buttons you gave the game; 9 and 12 are only what a fresh install says)
+    end);
+    return P;
 end
 function C.mb_bn()                                                  -- (the macro buttons' names, for the words)
     return C.mb_l1() and 'L1 / R1' or 'L2 / R2';

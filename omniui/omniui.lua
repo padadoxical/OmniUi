@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.38';
+addon.version = '0.9.39';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -3167,8 +3167,9 @@ ashita.events.register('dinput_button', 'yui_pad_d', function(e)    -- PlayStati
         e.blocked = true; return;
     end
     do local okp_, blk_ = pcall(C.pad_event, 'd', b, st); if okp_ and blk_ then e.blocked = true; return; end end   -- (CONTROLS: the panel's)
-    local bl_, br_ = 54, 55;                                         -- (MACRO BAR: L2 / R2 held - or L1 / R1, as the player picked)
-    if C.mb_l1() then bl_, br_ = 52, 53; end
+    local pg_ = C.pad_game();
+    local bl_, br_ = pg_.bl, pg_.br;                                         -- (MACRO BAR: L2 / R2 held - or L1 / R1, as the player picked)
+    if cfg.mb_btn == 'l1' then bl_, br_ = 52, 53; end
     if tonumber(cfg.mb_dl) and tonumber(cfg.mb_dr) then bl_, br_ = tonumber(cfg.mb_dl), tonumber(cfg.mb_dr); end
     if C.OB.X then local okx_, tk_ = pcall(C.OB.X.pad_d, e, b, st, bl_, br_); if okx_ and tk_ then return; end end
    -- (the player's own, learned: they win)
