@@ -204,6 +204,7 @@ local function show(name, w, opt)
     blank[name] = nil;
     if Read.empty(info) then return false; end
     local title, total, at = menu.title, nil, nil;
+    if name == 'link4' then w.shell = opt.shell or w.shell; title = w.shell or title; end   -- (whose: Link List, Unequip)
     if info.people then                                              -- (a linkshell's members: its own name over them, and how many there are in all)
         w.shell = opt.shell or w.shell;                              -- (kept as it closes)
         title = w.shell or title;
@@ -247,7 +248,7 @@ local function show_overs()                                          -- (-> was 
     if look then blocked_at = now; end
     for _, name in ipairs(over_order) do
         local w = up[name];
-        if w and not List.menus[name] and not w.focused and M.shell_over(w) then   -- (the pearls' list under its own shell's window: put away, not left showing through)
+        if w and not List.menus[name] and M.shell_over(name, w) then   -- (the pearls' list under its own shell's window: put away, not left showing through)
             if not tucked[name] then tucked[name] = true; pcall(api().hide, name); end
         elseif tucked[name] then untuck(name); end
         if not w then blocked[name] = nil;
@@ -282,15 +283,21 @@ local function shells()
         if menu and menu.title == 'LINKSHELL' and w and not w.closing then
             if w.info == nil then w.info = Read.read(n, w, menu, E.clean, List.word); end
             if w.info.people then list = n;
-            elseif #w.info.rows == 0 and #w.info.lines == 1 then name, where = w.info.lines[1].text, n; end
+            elseif #w.info.rows == 0 then
+                for _, l in ipairs(w.info.lines) do if l.text:find('%w') and l.text ~= 'Linkshell' then name, where = l.text, n; break; end end
+            end
         end
     end
     return list, name, where;
 end
-function M.shell_over(w)                                             -- (does one of them lie on this list?)
+function M.shell_over(which, w)                                      -- (is one of them open over this list? Ours can be taller than the game's: also where ours stands)
+    local ok, _, _, now = pcall(E.menu_ptrs);
+    now = ok and type(now) == 'string' and now:gsub('^menu%s+', ''):gsub('%s+$', '') or '';
+    if now == which then return false; end                           -- (the keys are on the list itself)
+    if List.menus[now] and List.menus[now].title == 'LINKSHELL' then return true; end
     for _, n in ipairs(List.order) do
         local menu, o = List.menus[n], up[n];
-        if menu and menu.title == 'LINKSHELL' and o and not o.closing and ready[n] and meet(w, o) then return true; end
+        if menu and menu.title == 'LINKSHELL' and o and not o.closing and ready[n] and (meet(w, o) or (o.box and meet(w, o.box))) then return true; end
     end
     return false;
 end
@@ -300,8 +307,8 @@ local function show_open(shown)                                      -- (-> fals
     local members, shell, small = shells();
     for _, name in ipairs(List.order) do
         local menu, w = List.menus[name], up[name];
-        if menu and w and not covered(name, w, fname, fw) and not (members and name == small) then
-            local ok, r = pcall(show, name, w, { main = not shown[menu.group], shell = name == members and shell or nil });
+        if menu and w and not covered(name, w, fname, fw) and not (name == small and (members or (up.link4 and not up.link4.closing and List.menus.link4))) then   -- (its name is on the one that opened from it)
+            local ok, r = pcall(show, name, w, { main = not shown[menu.group], shell = (name == members or name == 'link4') and shell or nil });
             if not ok then return false, r; end
             if r then
                 shown[menu.group], ready[name] = true, true;

@@ -1085,23 +1085,72 @@ local function spell_name(id)
     if id then pcall(function() n = AshitaCore:GetResourceManager():GetSpellById(id).Name[1]; end); end
     return type(n) == 'string' and n or '';
 end
+local seen = { packet = 0, line = 0 };
+local function same_name(a, b) return a:gsub('[^%w]', ''):lower() == b:gsub('[^%w]', ''):lower(); end
+local function my_burst() local n = ''; pcall(function() n = AshitaCore:GetMemoryManager():GetParty():GetMemberName(0) or ''; end); return n; end
+-- It is told twice: by the battle message, and by its line in the chat (whoever writes it: the game or SimpleLog). Whichever comes first shows it
+local function burst_add(name, me, spell, amount, what, via)
+    local now, n = os.clock(), tonumber(amount) or 0;
+    if n <= 0 then return; end
+    seen[via] = seen[via] + 1;
+    if not me and bu and bu.me and now - bu.t < 1.5 then return; end   -- (yours is not pushed off by another's)
+    if bu and same_name(bu.by, name) and now - bu.t < 1.5 and now >= bu.t and bu.via ~= via then
+        if via == 'line' then return; end                            -- (shown already)
+        bu.n, bu.via, bu.what = n, via, what;                        -- (the line came first: the message's own number, the others it hit are added to it)
+        if spell ~= '' then bu.name = spell; end
+        return;
+    end
+    if bu and same_name(bu.by, name) and bu.name == spell and bu.via == via and now - bu.t < 0.25 then bu.n = bu.n + n; return; end   -- (one spell on several of them: all of it together)
+    bu = { t = now, by = name, name = spell, n = n, what = what, me = me, who = me and '' or name, via = via };
+end
 function H.burst_hit(actor, spell, amount, what)
-    local now, me, who = os.clock(), false, '';
     local party = AshitaCore:GetMemoryManager():GetParty();
-    me = actor == party:GetMemberServerId(0);
+    local me, who = actor == party:GetMemberServerId(0), '';
     if not me then pcall(function()                                  -- (your avatar's or wyvern's is yours)
         local ent = AshitaCore:GetMemoryManager():GetEntity();
         local pet = ent:GetPetTargetIndex(party:GetMemberTargetIndex(0));
         me = pet ~= nil and pet ~= 0 and ent:GetServerId(pet) == actor;
     end); end
-    if not me then
+    if me then who = my_burst();
+    else
         if cfg().bu_who ~= 'party' then return; end
         for i = 1, 17 do if party:GetMemberIsActive(i) == 1 and party:GetMemberServerId(i) == actor then who = party:GetMemberName(i) or ''; end end
         if who == '' then return; end
-        if bu and bu.me and now - bu.t < 1.5 then return; end        -- (yours is not pushed off by another's)
     end
-    if bu and bu.actor == actor and bu.spell == spell and now - bu.t < 0.25 then bu.n = bu.n + (tonumber(amount) or 0);   -- (one spell on several of them: all of it together)
-    else bu = { t = now, actor = actor, spell = spell, name = spell_name(spell), n = tonumber(amount) or 0, what = what, me = me, who = who }; end
+    burst_add(who, me, spell_name(spell), amount, what, 'packet');
+end
+local cast = { t = -9 };
+local WHAT = { HP = 'HP drained', MP = 'MP drained', TP = 'TP drained' };
+function H.burst_line(line)
+    local said_ = tostring(line or ''):gsub('[\1\2]', ''):gsub('\7', '\n');
+    for part in said_:gmatch('[^\n]+') do
+        part = H.bare(part);
+        local by, sp = part:match('^(.-) casts (.-)%.');
+        if by then cast = { t = os.clock(), by = by, spell = sp }; end
+        if part:find('Magic Burst!', 1, true) then
+            local who, n, kind, spell = part:match('^%[(%D.-)%] (%d+) ?([HMT]?P?) ?Magic Burst! (.-) > ');   -- "[Paradoxical] 188 Magic Burst! Fire > DeathJacket"
+            if not who then who, n, kind, spell = part:match('^%[%d+%] %[(.-)%] (%d+) ?([HMT]?P?) ?Magic Burst! (.-) > '); end
+            if not who and os.clock() - cast.t < 3 then              -- "Magic Burst! The Death Jacket takes 188 points of damage."
+                n = part:match('Magic Burst!.- takes (%d+) points? of damage');
+                if not n then n, kind = part:match('Magic Burst! (%d+) ([HMT]P) drained'); end
+                if n then who, spell = cast.by, cast.spell; end
+            end
+            if who and n then
+                local mine, owner = my_burst(), who:match('%((.-)%)');
+                local me = mine ~= '' and (same_name(who, mine) or (owner ~= nil and same_name(owner, mine)));
+                local ok = me;
+                if not me and cfg().bu_who == 'party' then
+                    local party = AshitaCore:GetMemoryManager():GetParty();
+                    for i = 1, 17 do if party:GetMemberIsActive(i) == 1 and same_name(party:GetMemberName(i) or '', who) then ok = true; end end
+                end
+                if ok then burst_add(me and mine or who, me, spell or '', n, WHAT[kind or ''] or 'damage', 'line'); end
+            end
+        end
+    end
+end
+function H.burst_test()                                              -- (/omni burst: a sample, and whether any have been seen)
+    bu = { t = os.clock(), by = '', name = 'Blizzard III', n = 1284, what = 'damage', me = true, who = '', via = 'packet' };
+    return ('OmniUI %s. Magic bursts on screen: %s. Seen since it loaded: %d in the battle messages, %d in the chat.'):format(tostring(addon and addon.version or ''), cfg().omni_burst == false and 'off (/omni edit)' or 'on', seen.packet, seen.line);
 end
 function H.burst()
     local edit = E.editing();

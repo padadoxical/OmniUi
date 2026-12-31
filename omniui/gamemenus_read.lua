@@ -132,8 +132,19 @@ function R.people(w, info, clean, word)
 end
 
 -- menu: its entry in the list; clean, word: how its words are tidied (yunaui.lua's, the list's)
+-- Buttons whose word the game draws as a picture, by their number (nothing in the window says it)
+local DRAWN = { link4 = { 'Link List', 'Unequip' } };
 function R.read(name, w, menu, clean, word)
     local info = menu.text and read_text(w) or read_rows(w, menu.group, name == 'query' or name == 'gmtell');
+    if DRAWN[name] and #(w.rows or {}) > 0 then
+        local has = {};
+        for _, r in ipairs(info.rows) do has[r.id] = true; if DRAWN[name][r.id] then r.text = DRAWN[name][r.id]; end end
+        for _, r in ipairs(buttons(w, false)) do
+            if not has[r.id] and DRAWN[name][r.id] then info.rows[#info.rows + 1] = row_of(w, r, DRAWN[name][r.id]); info.blank = math.max(0, info.blank - 1); end
+        end
+        table.sort(info.rows, function(a, b) return a.id < b.id; end);
+        info.lines, info.list = {}, true;                            -- (its own small title on top: ours is there)
+    end
     if menu.title == 'LINKSHELL' then R.people(w, info, clean, word); end
     local words = {};
     for _, r in ipairs(info.rows) do
