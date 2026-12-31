@@ -6,7 +6,7 @@ local H = {};
 local E, O, C, cfg, imgui, DL, U4 = nil, nil, nil, nil, nil, nil, nil;
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs;
 H.DEFAULTS = { omni_you = true, oy_size = 1.0, ot_size = 1.0, omni_party = true, op_buffs = true, omni_enemy = true, omni_loot = true,
-    omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
+    omni_valor = true, vf_size = 1.0, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
 local WH, GREY, SOFT = { 1, 1, 1 }, { 0.82, 0.82, 0.85 }, { 0.93, 0.93, 0.95 };
 local RED, REDD, GOLD, GOLDD = { 0.93, 0.27, 0.25 }, { 0.50, 0.07, 0.07 }, { 1.0, 0.88, 0.41 }, { 0.85, 0.45, 0.10 };
 local BLUE, BLUED, BLACK = { 0.21, 0.64, 1.0 }, { 0.0, 0.25, 0.70 }, 4;
@@ -110,34 +110,37 @@ function H.you(member)
     if mh > 0 then m.hpp = (m.hp or 0) / mh; end
     if E.editing() and mm == 0 then mm, m.mp, m.mpp = 100, 78, 0.78; end   -- (Edit Mode: the MP bar's place)
     local W, bh = floor(360 * k), floor(46 * k);
-    local mph = (mm > 0) and floor(11 * k) or 0;
-    window('OmniUI You##omni_you', 'oy_x', 'oy_y', W, floor(32 * k) + bh + mph + floor(24 * k), function(SW, SH) return SW / 2 - 540 * k, SH * 0.60; end, function(dl, x, y)
+    window('OmniUI You##omni_you', 'oy_x', 'oy_y', W, floor(32 * k) + bh + floor(24 * k), function(SW, SH) return SW / 2 - 540 * k, SH * 0.60; end, function(dl, x, y)
         local lite, deep = O.job();
         local by = y + floor(32 * k);
         local low = clamp(m.hpp) < 0.25;
-        shadow(dl, x, by, W, bh + mph);
+        shadow(dl, x, by, W, bh);
         bar(dl, x, by, W, bh, m.hpp, low and REDD or deep, low and RED or lite);
-        if mph > 0 then
-            bar(dl, x, by + bh, W, mph, m.mpp, BLUED, BLUE);
-            O.words(dl, 'omni', 12 * k, 'MP ' .. (m.mp or 0), x + W - 7 * k, by + bh + mph + 5 * k, SOFT, 1, 1);
-        end
         two(dl, 34 * k, m.name, x + 7 * k, y + 4 * k, lite, 1, 235 * k);
         O.words(dl, 'omni', 40 * k, tostring(floor(clamp(m.hpp) * 100 + 0.5)), x + W - 7 * k, y - 3 * k, low and { 1, 0.6, 0.55 } or WH, 1, 1);
         O.words(dl, 'omni', 15 * k, (m.hp or 0) .. (mh > 0 and (' / ' .. mh) or ''), x + 9 * k, by + bh - 22 * k, WH, 1, 0);
         local js = (E.jobs[m.job or 0] or '?') .. ' ' .. (m.lvl or 0);
         if (m.sub or 0) > 0 and E.jobs[m.sub] then js = js .. ' / ' .. E.jobs[m.sub] .. ' ' .. (m.sublvl or 0); end
-        O.words(dl, 'omni', 13 * k, js, x + 2 * k, by + bh + mph + 5 * k, SOFT, 1, 0);
+        O.words(dl, 'omni', 13 * k, js, x + 2 * k, by + bh + 5 * k, SOFT, 1, 0);
     end);
-    -- TP, on its own: gold from 1000 on, a line at each thousand
+    -- TP, on its own: gold from 1000 on, a line at each thousand; your MP right under it when your job has any
     local t = size('ot_size');
     local tw = floor(300 * t);
-    window('OmniUI TP##omni_tp', 'ot_x', 'ot_y', tw, floor(44 * t), function(SW, SH) return SW / 2 - 150 * t, SH * 0.60 + 34 * t; end, function(dl, x, y)
+    local mph = (mm > 0) and floor(15 * t) or 0;
+    window('OmniUI TP##omni_tp', 'ot_x', 'ot_y', tw, floor(44 * t) + (mph > 0 and mph + floor(3 * t) or 0), function(SW, SH) return SW / 2 - 150 * t, SH * 0.60 + 34 * t; end, function(dl, x, y)
         local tp = tonumber(m.tp) or 0;
         local by, h = y + floor(24 * t), floor(16 * t);
         local ready = tp >= 1000;
         shadow(dl, x, by, tw, h);
         bar(dl, x, by, tw, h, tp / 3000, ready and GOLDD or { 0.30, 0.30, 0.34 }, ready and GOLD or { 0.62, 0.62, 0.68 });
         for i = 1, 2 do DL.RF(dl, x + floor(tw * i / 3), by, x + floor(tw * i / 3) + 1, by + h, U4(0, 0, 0, 0.8), 0); end
+        if mph > 0 then
+            local my = by + h + floor(3 * t);
+            local dry = clamp(m.mpp) < 0.20;
+            shadow(dl, x, my, tw, mph);
+            bar(dl, x, my, tw, mph, m.mpp, BLUED, BLUE);
+            O.words(dl, 'omni', 12.5 * t, 'MP ' .. (m.mp or 0), x + tw / 2, my + mph / 2 - 8 * t, dry and { 1, 0.70, 0.62 } or WH, 1, 0.5);
+        end
         O.words(dl, 'omni', 28 * t, tostring(tp), x + tw / 2, y - 2 * t, ready and WH or GREY, 1, 0.5);
     end);
 end
@@ -932,6 +935,69 @@ function H.note_line(mode, s)
     end
 end
 function H.told() return TOLD; end
+-- Fields and Grounds of Valor in the chat: how far along you are, always in All and in a colour of its own (\3 orange, \4 blue, \5 back)
+local vl = { t = -9, a = 0, b = 0, at = -9 };
+local function regime_line(a, b)
+    vl.a, vl.b, vl.at = a, b, os.clock();
+    H.vf = { t = vl.at, a = a, b = b };
+    return ('\3Training regime  %d / %d\5  %s'):format(a, b, a >= b and 'All of them defeated!' or (b - a) .. ' to go');
+end
+local function told_now(a, b) return vl.a == a and vl.b == b and os.clock() - vl.at < 3; end
+function H.valor_msg(m, a, b)                                        -- (the server's own message: 558 one more defeated, a of b)
+    a, b = tonumber(a) or 0, tonumber(b) or 0;
+    if m ~= 558 or a < 1 or b < 1 or a > b or b > 60 or told_now(a, b) then return nil; end
+    return regime_line(a, b);
+end
+function H.valor(line)                                               -- (a line of the chat -> how it is written; '': said already; nil: nothing to do with it)
+    local s = line:gsub('[\1\2]', '');
+    local low = s:lower();
+    local now = os.clock();
+    local a, b = low:match('progress:%s*(%d+)%s*/%s*(%d+)');
+    local mark = low:find('designated target', 1, true) ~= nil;
+    if mark then vl.t = now; end
+    if a and (mark or now - vl.t < 1.5) then
+        a, b = tonumber(a), tonumber(b);
+        if told_now(a, b) then return ''; end
+        return regime_line(a, b);
+    end
+    if mark then return ''; end                                      -- (its count comes right after)
+    if low:find('completed the training regime', 1, true) or low:find('completed your training regime', 1, true) then H.vf = { t = now, a = vl.b, b = vl.b, done = true }; return '\3Training regime complete!\5'; end
+    if low:find('training regime', 1, true) then return (s:gsub('([Tt]raining regime)', '\3%1\5')); end
+    if low:find('%d+ tabs?%f[%A]') and (low:find('obtain') or low:find('total')) then return (s:gsub('(%d[%d,]*)', '\3%1\5')); end
+    if H.is_regime(low) then return (s:gsub('(%d+[~%-]?%d*)', '\3%1\5')); end
+    return nil;
+end
+-- ... and big on the screen for a moment: how many are down, and when it is finished
+function H.valor_flash()
+    local edit = E.editing();
+    local f = edit and { t = os.clock() - 0.6, a = 3, b = 6 } or H.vf;
+    if not f or cfg().omni_valor == false then return; end
+    local age, stay = os.clock() - f.t, f.done and 5 or 3.2;
+    if age > stay or age < 0 then H.vf = nil; return; end
+    local a = min(1, age / 0.18) * min(1, (stay - age) / 0.6);
+    local k = size('vf_size');
+    local pop = 1 + 0.35 * (1 - min(1, age / 0.22)) ^ 2;             -- (it lands: a little too big, then its size)
+    local W, HH = floor(420 * k), floor(96 * k);
+    window('OmniUI Training regime##omni_valor', 'vf_x', 'vf_y', W, HH, function(SW, SH) return (SW - W) / 2, SH * 0.22; end, function(dl, x, y)
+        local cx, full = x + W / 2, f.done or f.a >= f.b;
+        local c = full and { 0.45, 0.95, 0.50 } or O.ORANGE[1];
+        local e0, e1 = U4(0.02, 0.07, 0.13, 0), U4(0.02, 0.07, 0.13, 0.80 * a);
+        DL.RFM(dl, x, y, cx, y + HH, e0, e1, e1, e0); DL.RFM(dl, cx, y, x + W, y + HH, e1, e0, e0, e1);
+        O.words(dl, 'omnihead', 22 * k, 'TRAINING REGIME', cx, y + 8 * k, WH, a, 0.5);
+        local px = 44 * k * pop;
+        O.words(dl, 'omnihead', px, f.done and 'COMPLETE' or ('%d / %d'):format(f.a, f.b), cx, y + 54 * k - px / 2, c, a, 0.5);
+        local bx, bw, by = cx - 130 * k, 260 * k, y + 82 * k;        -- (one piece of the line for each to defeat)
+        local n = max(1, f.b); local g = n > 1 and 3 * k or 0; local w = (bw - g * (n - 1)) / n;
+        for i = 1, n do
+            local x0 = bx + (i - 1) * (w + g);
+            local on = f.done or i <= f.a;
+            local new = i == f.a and not f.done and max(0, 1 - age / 0.7) or 0;
+            DL.RF(dl, x0 - 1, by - 1, x0 + w + 1, by + 6 * k + 1, U4(0, 0, 0, 0.9 * a), 0);
+            DL.RF(dl, x0, by, x0 + w, by + 6 * k, on and U4(c[1] + (1 - c[1]) * new, c[2] + (1 - c[2]) * new, c[3] + (1 - c[3]) * new, a) or U4(0.13, 0.24, 0.36, a), 0);
+        end
+        return W, HH;
+    end);
+end
 local rg = {};
 function H.regime(said_)                                             -- (a question -> the lines that came with it, or nil: not one about a regime)
     if type(said_) ~= 'string' or not said_:lower():find('regime') then return nil; end
@@ -1714,15 +1780,15 @@ function H.arrange(k)                                                -- (every p
     local SW, SH = E.screen();
     cg.scale = floor(k * max(0.8, SH / 1080) * 100 + 0.5) / 100;
     cg.tip_at = 'menu';
-    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
-    for _, key in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size' }) do cg[key] = 1.0; end
+    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
+    for _, key in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size' }) do cg[key] = 1.0; end
     cg.target_w = 520;
     cg.om_x, cg.om_y = floor(SW - 440 * cg.scale), floor(SH - 320 * cg.scale);
     cg.party_up, cg.ally_anchor = false, false;
 end
 local KEEP = { 'scale', 'party_up', 'ally_anchor', 'tip_at', 'tip_size' };                  -- (what the OmniUI layout changes: kept, so "Keep my places" puts it back)
-for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
-for _, q in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size', 'target_w' }) do KEEP[#KEEP + 1] = q; end
+for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
+for _, q in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size', 'target_w' }) do KEEP[#KEEP + 1] = q; end
 local function base() local _, SH = E.screen(); return max(0.8, SH / 1080); end
 local function overall(v)                                            -- (Small / Normal / Large, for this screen)
     local cg = cfg();
@@ -1736,8 +1802,8 @@ H.STEPS = {
           { 'pick', 'Overall size', 'os_all', { { 'Small', 0.85 }, { 'Normal', 1.0 }, { 'Large', 1.2 } }, overall },
           { 'pick', 'Highlights', 'ob_tint', { { 'Orange', 'orange' }, { 'My job color', 'job' } } } } },
     { 'Moving things', { 'oy_x' }, "Try it on your health bar. Drag it anywhere: lines show when it lines up with another piece, and it snaps to them. To resize it, drag the three little lines at its bottom right corner. This works the same way for every piece.",
-        { { 'on', 'Show your bars', 'omni_you' }, { 'num', 'Size', 'oy_size', 0.5, 2.5, 0.05, '%.2fx' } }, 'Health and MP', "Your health bar, with your name and jobs. Your MP is the thin blue line under it, and it hides on jobs with no MP." },
-    { 'Your TP', { 'ot_x' }, "TP has its own bar so you can put it where your eyes are in a fight. It turns gold at 1000, when a weapon skill is ready. Your MP is the thin blue line under your health, and it hides on jobs with no MP.",
+        { { 'on', 'Show your bars', 'omni_you' }, { 'num', 'Size', 'oy_size', 0.5, 2.5, 0.05, '%.2fx' } }, 'Health', "Your health bar, with your name and jobs." },
+    { 'Your TP', { 'ot_x' }, "TP has its own bar so you can put it where your eyes are in a fight. It turns gold at 1000, when a weapon skill is ready. Your MP is the blue bar right under it, and it hides on jobs with no MP.",
         { { 'num', 'Size', 'ot_size', 0.5, 2.5, 0.05, '%.2fx' } } },
     { 'Your effects', { 'fx_x' }, "Everything on you, good and bad, with the time left under each one. It takes the place of the game's own icons. One that is nearly gone fades in and out. Point at one for its name.",
         { { 'on', 'Show', 'omni_effects' }, { 'num', 'Size', 'fx_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'num', 'Icons in a row', 'fx_cols', 2, 32, 1, '%.0f' } }, look = 'fx' },
@@ -1895,7 +1961,7 @@ local function kept() if H.dirty and os.clock() - H.dirty > 1 then H.dirty = nil
 -- /omni: every piece on the left, its settings on the right. The rest of the old settings are one button away.
 local GENERAL = { 'General', nil, "The whole look at once. Changes show right away and are saved by themselves.",
     { { 'num', 'Size of everything', 'scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'pick', 'Highlights', 'ob_tint', { { 'Orange', 'orange' }, { 'My job color', 'job' } } }, { 'on', 'OmniUI effect icons', 'omni_fx' },
-      { 'on', 'Loading screen', 'omni_load' }, { 'on', 'Zone name when you arrive', 'omni_zone' },
+      { 'on', 'Loading screen', 'omni_load' }, { 'on', 'Zone name when you arrive', 'omni_zone' }, { 'on', 'Training regime on screen', 'omni_valor' },
       { 'on', 'Party health in job color', 'omni_jobhp' }, { 'on', 'Menus in OmniUI style', 'game_menus' }, { 'num', 'Menu size', 'gm_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'on', "The game's own top bar", 'omni_helpbar', true }, { 'on', "OmniUI's letters in the game's windows", 'omni_letters' }, { 'on', 'Lock everything in place', 'locked', true } } };
 function H.zone_failed() H.nozone = true; end
 front = function(what) if H.infront ~= what then H.infront = what; pcall(imgui.SetNextWindowFocus); end end   -- (a card comes up over the rest, once)
@@ -1908,7 +1974,7 @@ H.GROUPS = {
     { 'General', { { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
     { 'Action bars', { { 'Your bars', 'bars' }, { 'Edit buttons', 'pictures' }, { 'Ctrl and Alt', 'Action bars' }, { 'Buttons', 'Action buttons' },
         { 'Controller', old(12, { 'ACTION BARS' }, { 'yui_mbon', 'yui_mbbt', 'yui_mblearn', 'yui_mbforget', 'yui_mbsw', 'yui_mbpd', 'yui_mbarw' }) } } },
-    { 'You', { { 'Health and MP', 'Moving things' }, { 'TP', 'Your TP' }, { 'Effects', 'Your effects' }, { 'Cast bar', 'Cast bar' }, { 'Gear', 'Gear strip' }, { 'Pet', 'Pet' } } },
+    { 'You', { { 'Health', 'Moving things' }, { 'TP and MP', 'Your TP' }, { 'Effects', 'Your effects' }, { 'Cast bar', 'Cast bar' }, { 'Gear', 'Gear strip' }, { 'Pet', 'Pet' } } },
     { 'Target', { { 'Target', 'Target' }, { 'Its target', "Target's target" }, { 'Monster card', 'Monster card' }, { 'Skillchains', 'Skillchains' }, { 'Enemy list', 'Enemy list' }, { 'Over monsters', old(2, { 'ENEMY PLATES' }) } } },
     { 'Party', { { 'Party', 'Party' }, { 'Alliance', 'Alliance' }, { 'Over their heads', old(3, { 'BARS OVER HEADS' }) }, { 'Alerts and more', old(3, { 'PARTY LIST' }, { 'yui_pfish', 'yui_ptrd', 'yui_pinv', 'yui_pbord', 'yui_pfar' }) }, { 'Hide effects', old(13) } } },
     { 'Map', { { 'Minimap', 'Minimap' }, { 'On the map', 'On the map' }, { 'Compass', 'Compass' } } },
@@ -2018,6 +2084,8 @@ function pieces()
     if PIECES then                                                   -- (and the bars of yours that are on)
         local t = {};
         for _, p in ipairs(PIECES) do t[#t + 1] = p; end
+        H.vfp = H.vfp or { 'vf_x', 'Training regime', { { 'num', 'Size', 'vf_size', 0.5, 2.5, 0.05, '%.2fx' } }, { 'on', 'Show', 'omni_valor' } };
+        t[#t + 1] = H.vfp;
         for b = 0, O.X and 6 or -1 do
             local on = b == 0 and 'ox_cross' or 'ox' .. b;
             if cfg()[on] == true then
@@ -2029,7 +2097,7 @@ function pieces()
         return t;
     end
     PIECES = {};
-    local cut = { alliance_x = { 'Alliance 1', 2 }, ally2_x = { 'Alliance 2', 3 }, ob1_x = { 'Ctrl bar', 2 }, ob2_x = { 'Alt bar', 3 }, map_x = { 'Minimap' }, oy_x = { 'You' }, ot_x = { 'TP' }, chat2_x = { 'Combat log' }, tipi_x = { 'Item card' }, got_x = { 'Items you got' } };
+    local cut = { alliance_x = { 'Alliance 1', 2 }, ally2_x = { 'Alliance 2', 3 }, ob1_x = { 'Ctrl bar', 2 }, ob2_x = { 'Alt bar', 3 }, map_x = { 'Minimap' }, oy_x = { 'You' }, ot_x = { 'TP and MP' }, chat2_x = { 'Combat log' }, tipi_x = { 'Item card' }, got_x = { 'Items you got' } };
     local seen = {};
     for _, st in ipairs(H.STEPS) do
         for _, kx in ipairs(st[2] or {}) do
@@ -2290,6 +2358,7 @@ function H.frame()                                                   -- (each fr
         end
         if me ~= 0 then H.fresh = nil; local ok, err = pcall(H.start); if not ok then H.walk_on = false; cfg().omni_setup = true; E.err('omnihud setup', err); end end
     end
+    do local ok, err = pcall(H.valor_flash); if not ok then H.vf = nil; E.err('omnihud regime', err); end end
     if on then local ok, err = pcall(H.compass); if not ok then E.err('omnihud compass', err); end end
 end
 function H.late()                                                    -- (after everything else)
@@ -2335,14 +2404,15 @@ end
 function H.init(env, bars)
     E, O, C, cfg, imgui, DL, U4 = env, bars, env.C, env.cfg, env.imgui, env.DL, env.U4;
     local N, Z = env.EDIT.NAMES, env.EDIT.SIZE;
-    N.oy_x, N.ot_x, N.oc_x = 'You', 'TP', 'Compass';
+    N.oy_x, N.ot_x, N.oc_x = 'You', 'TP and MP', 'Compass';
     N.fx_x, Z.fx_x = 'Your effects', { 'fx_size', 0.5, 2.5 };
     if cfg().omni_map ~= false then Z.map_x = { 'ow_size', 0.5, 2.5 }; end
     Z.oy_x, Z.ot_x, Z.oc_x = { 'oy_size', 0.5, 2.5 }, { 'ot_size', 0.5, 2.5 }, { 'oc_size', 0.5, 2.5 };
     N.tip_x, Z.tip_x, N.tipi_x, Z.tipi_x = 'Menu tooltip', { 'tip_size', 0.5, 2.5 }, 'Item card', { 'tip_size', 0.5, 2.5 };
+    N.vf_x, Z.vf_x = 'Training regime', { 'vf_size', 0.5, 2.5 };
     N.sc_x, Z.sc_x = 'Skillchain', { 'sc_size', 0.5, 2.0 };
     N.strip_x, Z.strip_x = 'Gear', { 'strip_icon', 16, 48 };
-    H.KEYS = { tip_x = 'omni_tip', tipi_x = 'omni_tip', mobc_x = 'omni_mob', fx_x = 'omni_effects', sc_x = 'omni_chain', oy_x = 'omni_you', ot_x = 'omni_you', oc_x = 'omni_compass' };
+    H.KEYS = { vf_x = 'omni_valor', tip_x = 'omni_tip', tipi_x = 'omni_tip', mobc_x = 'omni_mob', fx_x = 'omni_effects', sc_x = 'omni_chain', oy_x = 'omni_you', ot_x = 'omni_you', oc_x = 'omni_compass' };
     local pool, where, hide = C.loot_win, C.head_where, YUI_HIDE_STATBARS;
     C.loot_win = function(...) if H.on('omni_loot') and cfg().loot_win ~= false then return H.loot(); end return pool(...); end;
     C.head_where = function(...) if H.on('omni_you') then return 'fixed'; end return where(...); end;   -- (yours are drawn here: none over your head)

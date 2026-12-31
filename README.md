@@ -10,10 +10,11 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.15
+## New in 0.9.16
 
 - **Key bars:** up to six bars of twelve buttons. Type `/omni keys`, point at a button and press its key.
 - **Controller cross bar:** hold L2, R2 or both, then press the D-pad or a face button.
+- **Training regime progress** on screen and in color in the chat.
 - **Mandy marks your place** on the minimap. You can switch back to an arrow.
 - **Home points show on the map** while you go down the list.
 - **Items already in a trade turn gray** in the list.

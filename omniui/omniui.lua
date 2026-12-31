@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.15';
+addon.version = '0.9.16';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -3510,6 +3510,7 @@ local function read_message(e)
     if FIGHT.BREAK[mid] then pcall(FIGHT.broke, sender); end         -- a monster's cast broke (XIUI's cleanest signal)
     local param = struct.unpack('I4', e.data, 0x0C + 1);
     local m = struct.unpack('H', e.data, 0x18 + 1);
+    if m == 558 and C.valor_add and C.OB and C.OB.hud and C.OB.hud.valor_msg then pcall(function() local v_ = C.OB.hud.valor_msg(m, param, struct.unpack('I4', e.data, 0x10 + 1)); if v_ then C.valor_add(v_); end end); end   -- (Fields and Grounds of Valor: one more down)
     if MSG_OFF[m] then enemy_off(target, param);
     elseif MSG_DEATH[m] then enemies[target] = nil; end
 end
@@ -9098,6 +9099,7 @@ local function cat_of(m)
     return 'other';
 end
 local function chat_col(cat)
+    if cat == 'valor' then return { 1.0, 0.88, 0.50 }; end           -- (Fields and Grounds of Valor)
     local c = cfg['col_' .. (cat or 'other')];
     if type(c) == 'table' and tonumber(c[1]) then return c; end
     return CHAT_DEF[cat or 'other'] or CHAT_DEF.other;
@@ -12814,6 +12816,12 @@ function C.trust_line(s)
     end
     return C.TRN[nm];
 end
+function C.valor_add(text, raw)
+    local pre = cfg.chat_time and C.ts_text(os.time()) or '';
+    CHATLOG.add(logs[1], { text = pre .. text, raw = raw or (text:gsub('[\3-\5]', '')), cat = 'valor', t = os.clock(), t0 = os.clock(), ts = os.time(), mode = 151, tslen = #pre });
+    chat_seen_new(151);
+    if cw[1].scroll > 0 then cw[1].scroll = cw[1].scroll + 1; end
+end
 local function chat_add(mode, raw)
     local ok, s = pcall(function()
         local m = raw;
@@ -12841,6 +12849,10 @@ local function chat_add(mode, raw)
             if is_combat(mode) then pcall(FIGHT.readies_name, line); end   -- ("The Golem readies Ice Break.": the name a move's number didn't give)
             if C.npc_dup(mode, line, is_combat(mode)) then goto skip_line; end         -- (an NPC's line sent again by its menu)                  --  YunaUI already has is left out)
             local raw_line = line;
+            if mode > 15 and mode ~= 213 and mode ~= 214 and C.OB and C.OB.hud and C.OB.hud.valor then   -- (Fields and Grounds of Valor: in All, never lost among the battle)
+                local okv_, v_ = pcall(C.OB.hud.valor, raw_line);
+                if okv_ and v_ then if v_ ~= '' then C.valor_add(v_, raw_line); end goto skip_line; end
+            end
             if C.is_roe(raw_line) then                               -- (Records of Eminence: to their own tab, RoE)
                 local pre_ = cfg.chat_time and C.ts_text(os.time()) or '';
                 CHATLOG.add(logs[1], { text = pre_ .. line, raw = raw_line, cat = 'roe', t = os.clock(), t0 = os.clock(), ts = os.time(), mode = C.ROE_MODE, tslen = #pre_ });
