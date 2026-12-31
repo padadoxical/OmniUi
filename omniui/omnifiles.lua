@@ -318,6 +318,8 @@ equip/images/logo_hilt.png
 equip/images/sumi_ring_l.png
 equip/images/sumi_ring_r.png
 exits.lua
+extras/partyfinder-icon-dark.png
+extras/partyfinder-icon-pearl.png
 extras/partyfinder-icon.png
 extras/partyfinder-theme-dark.txt
 extras/partyfinder-theme-pearl.txt

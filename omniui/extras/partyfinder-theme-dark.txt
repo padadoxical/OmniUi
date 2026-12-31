@@ -1,6 +1,6 @@
--- OmniUI: Black, white and lime, to go with OmniUI's Dark theme.
+-- OmniUI: Black, white and lime, to go with OmniUI's Chad theme.
 return {
-    name = 'OmniUI Dark',
+    name = 'OmniUI Chad',
     art = 'none',
     focus = 0.5,
     palette = {

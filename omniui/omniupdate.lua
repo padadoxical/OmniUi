@@ -303,6 +303,7 @@ function U.back()
     end
     for _, n in ipairs(m.files) do write_all(root .. '\\' .. win(n), read_all(bdir .. '\\' .. win(n))); end
     for _, n in ipairs(m.added or {}) do pcall(vana.fs.remove, root .. '\\' .. win(n)); end
+    for _, n in ipairs(m.added or {}) do local d = dir_of(root .. '\\' .. win(n)); while d and #d > #root do pcall(vana.fs.remove, d); d = dir_of(d); end end   -- (and the folders they left empty)
     E.cfg.upd_skip = m.to;                                           -- (that version isn't offered again by itself; Check now still finds it)
     E.cfg.upd_done = nil;
     pcall(E.save);

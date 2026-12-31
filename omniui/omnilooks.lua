@@ -37,22 +37,31 @@ function PF.look_of(name)                                            -- (OmniUI'
     if id ~= 'dark' and id ~= 'pearl' then return name and 'omniui' or 'theme'; end
     return name and 'omniui-' .. id or 'theme-' .. id;
 end
+function PF.icon_of(here)                                            -- (and its button's picture: who lives in that theme)
+    local id = cfg().omni_theme;
+    local tail = (id == 'dark' or id == 'pearl') and '-' .. id or '';
+    return here and 'partyfinder-icon' .. tail .. '.png' or 'omniui' .. tail .. '.png';
+end
+function PF.saved()                                                  -- (the look it has right now, from its own settings: theme, icon)
+    local theme, icon = nil, nil;
+    pcall(function()
+        local me = AshitaCore:GetMemoryManager():GetParty():GetMemberName(0);
+        local s = whole(vana.paths.install .. '\\config\\addons\\' .. PF.name .. '\\' .. me .. '.lua') or '';
+        theme, icon = s:match('%["theme"%] = "([^"]+)"'), s:match('%["icon"%] = "([^"]+)"');
+    end);
+    return theme, icon;
+end
 function PF.set(on)
     local c = cfg();
     if not PF.look() then return; end
     if on then
         if type(c.pf_was) ~= 'table' then                            -- (its look now, to go back to)
-            local theme, icon = nil, nil;
-            pcall(function()
-                local me = AshitaCore:GetMemoryManager():GetParty():GetMemberName(0);
-                local s = whole(vana.paths.install .. '\\config\\addons\\' .. PF.name .. '\\' .. me .. '.lua') or '';
-                theme, icon = s:match('%["theme"%] = "([^"]+)"'), s:match('%["icon"%] = "([^"]+)"');
-            end);
-            c.pf_was = { theme = theme and not theme:find('^omniui') and theme or 'aurora', icon = icon ~= 'file:omniui.png' and icon or 'beacon' };
+            local theme, icon = PF.saved();
+            c.pf_was = { theme = theme and not theme:find('^omniui') and theme or 'aurora', icon = icon and not icon:find('^file:omniui') and icon or 'beacon' };
         end
         local new = false;
         if PF.dir then
-            for _, q in ipairs({ { '\\extras\\partyfinder-' .. PF.look_of() .. '.txt', '\\themes\\' .. PF.look_of(true) .. '.lua' }, { '\\extras\\partyfinder-icon.png', '\\images\\icons\\omniui.png' } }) do
+            for _, q in ipairs({ { '\\extras\\partyfinder-' .. PF.look_of() .. '.txt', '\\themes\\' .. PF.look_of(true) .. '.lua' }, { '\\extras\\' .. PF.icon_of(true), '\\images\\icons\\' .. PF.icon_of() } }) do
                 if not there(PF.dir .. q[2]) then
                     local s = whole(slash(E.root) .. q[1]);
                     pcall(vana.fs.create_dir, (PF.dir .. q[2]):match('^(.*)\\'));
@@ -61,7 +70,8 @@ function PF.set(on)
             end
         end
         if new then say('/addon reload ' .. PF.name); end            -- (it only looks for new themes as it starts)
-        PF.todo = { t = os.clock() + (new and 3 or 0), '/pf theme ' .. PF.look_of(true), '/pf icon file:omniui.png' };
+        PF.todo = { t = os.clock() + (new and 3 or 0), '/pf theme ' .. PF.look_of(true), '/pf icon file:' .. PF.icon_of(), theme = PF.look_of(true), icon = 'file:' .. PF.icon_of(), n = (PF.again or 0) };
+        PF.again, PF.id = nil, cfg().omni_theme or 'omni';
     else
         local w = type(c.pf_was) == 'table' and c.pf_was or { theme = 'aurora', icon = 'beacon' };
         PF.todo = { t = 0, '/pf theme ' .. tostring(w.theme), '/pf icon ' .. tostring(w.icon) };
@@ -69,7 +79,37 @@ function PF.set(on)
     end
     c.pf_look = on;
 end
-function L.tick() local q = PF.todo; if q and os.clock() >= q.t then PF.todo = nil; for _, s in ipairs(q) do say(s); end end end
+function L.tick()
+    local now = os.clock();
+    local q = PF.todo;
+    if q then
+        if now >= q.t then
+            PF.todo = nil;
+            for _, s in ipairs(q) do say(s); end
+            if q.theme then PF.check = { t = now + 2.5, theme = q.theme, icon = q.icon, n = q.n }; end
+        end
+        return;
+    end
+    local w = PF.check;                                              -- (did it take? it may still have been starting: told again, four times at most)
+    if w then
+        if now < w.t then return; end
+        PF.check = nil;
+        local theme, icon = PF.saved();
+        if theme and (theme ~= w.theme or icon ~= w.icon) and w.n < 4 and cfg().pf_look == true then PF.again = w.n + 1; PF.set(true); end
+        return;
+    end
+    if now - (PF.seen or -9) < 2 and now >= (PF.seen or 0) then return; end   -- (every two seconds: is it on the look of the theme that is on?)
+    PF.seen = now;
+    local id = cfg().omni_theme or 'omni';
+    if PF.id == id or not PF.look() then return; end
+    local live = PF.id ~= nil;                                       -- (you changed the theme just now; or it is the first look since loading)
+    PF.id = id;
+    local theme, icon = PF.saved();
+    if not theme then return; end
+    if cfg().pf_look ~= true and theme:find('^omniui') then cfg().pf_look = true; end   -- (in our colours already, however it got them)
+    local ours = theme:find('^omniui') ~= nil;                       -- (a theme or a picture you picked there yourself is left alone at loading)
+    if cfg().pf_look == true and (live or ours) and (theme ~= PF.look_of(true) or (icon or ''):find('^file:omniui') and icon ~= 'file:' .. PF.icon_of()) then PF.set(true); end
+end
 
 ------------------------------------------------------------------ the looks: is it OmniUI's now, and the change
 local function flag(...)
@@ -110,7 +150,7 @@ local function one(dl, id, x, y, W, HH, k, on, hov)
     local ww, wh = ({ omni = 178 / 240, dark = 178 / 300, pearl = 252 / 300 })[id], 122 * k;
     if t then DL.I(dl, t.ptr, floor(x + W - 10 * k - wh * ww), floor(y + 8 * k), floor(x + W - 10 * k), floor(y + 8 * k + wh), 0, 0, 1, 1, U4(1, 1, 1, 1)); end
     two(dl, 46 * k, OMNI_THEME.NAME[id]:upper(), x + 14 * k, y + 8 * k, q.t, q.hi);
-    text(dl, 'omni', 12 * k, 'With ' .. OMNI_THEME.WHO[id] .. (id == 'pearl' and ' and Precious' or ''), x + 14 * k, y + 58 * k, q.hi, 0, W - 40 * k - wh * ww);
+    text(dl, 'omni', 12 * k, 'With ' .. OMNI_THEME.WHO[id], x + 14 * k, y + 58 * k, q.hi, 0, W - 40 * k - wh * ww);
     local ly = y + 78 * k;                                           -- (what it is, on as many lines as it takes)
     for _, s in ipairs(H.wrap(11.5 * k, SAY[id], W - 34 * k - wh * ww)) do text(dl, 'omni', 11.5 * k, s, x + 14 * k, ly, q.t2); ly = ly + 15 * k; end
     -- a small screen of it
@@ -173,7 +213,6 @@ function L.themes(dl, x, y, W, k)
         if hit and now ~= id then
             cfg().omni_theme = id;
             H.dirty = os.clock();
-            if cfg().pf_look == true then pcall(PF.set, true); end   -- (the Party Finder add-on in it too)
         end
     end
 end

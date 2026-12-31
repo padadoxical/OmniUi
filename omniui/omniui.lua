@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.34';
+addon.version = '0.9.35';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -3576,7 +3576,7 @@ ashita.events.register('command', 'yui_command', function(e)
     e.blocked = true;
     local sub = (args[2] or ''):lower();
     if JP.command(sub, args, msg) then return; end   -- [JP]
-    if sub == '' then C.OB.hud.toggle(); elseif sub == '' then ui.open = not ui.open; elseif sub == 'zone' then if C.OB.zone then C.OB.zone.demo = os.clock(); end elseif sub == 'setups' or sub == 'export' or sub == 'import' or sub == 'share' then C.OB.hud.setups_open = true; ui.open = false; elseif sub == 'press' then if C.OB.X and not C.mb_typing() then pcall(C.OB.X.press, args[3]); end elseif sub == 'keys' or sub == 'kb' then if C.OB.X then if C.OB.X.keying then C.OB.X.stop_keys(); else C.OB.X.start_keys(); end end elseif sub == 'icons' or sub == 'icon' then C.OB.hud.show('Edit buttons'); elseif sub == 'update' or sub == 'updates' then if C.UPD then C.OB.hud.show('Updates'); C.UPD.check(true); else msg('Updates are not available here.'); end elseif sub == 'burst' then msg(C.OB.hud.burst_test()); elseif sub == 'edit' then EDIT.on = not EDIT.on; if EDIT.on then ui.open = false; end elseif sub == 'gearcol' then local ok, err = pcall(function()
+    if sub == '' then C.OB.hud.toggle(); elseif sub == '' then ui.open = not ui.open; elseif sub == 'zone' then if C.OB.zone then C.OB.zone.demo = os.clock(); end elseif sub == 'setups' or sub == 'export' or sub == 'import' or sub == 'share' then C.OB.hud.setups_open = true; ui.open = false; elseif sub == 'press' then if C.OB.X and not C.mb_typing() then pcall(C.OB.X.press, args[3]); end elseif sub == 'keys' or sub == 'kb' or sub == 'keybind' or sub == 'keybinds' or sub == 'bind' or sub == 'binds' then if C.OB.X then if C.OB.X.keying then C.OB.X.stop_keys(); else C.OB.X.start_keys(); end end elseif sub == 'icons' or sub == 'icon' then C.OB.hud.show('Edit buttons'); elseif sub == 'update' or sub == 'updates' then if C.UPD then C.OB.hud.show('Updates'); C.UPD.check(true); else msg('Updates are not available here.'); end elseif sub == 'burst' then msg(C.OB.hud.burst_test()); elseif sub == 'edit' then EDIT.on = not EDIT.on; if EDIT.on then ui.open = false; end elseif sub == 'gearcol' then local ok, err = pcall(function()
             local inv = AshitaCore:GetMemoryManager():GetInventory();
             for _, slot in ipairs({ 5, 4, 7 }) do
                 local e = inv:GetEquippedItem(slot);

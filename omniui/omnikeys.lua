@@ -34,7 +34,45 @@ local function shelf(make)
     if type(c.ox_sets[k]) ~= 'table' then if not make then return nil; end c.ox_sets[k] = {}; end
     return c.ox_sets[k];
 end
-function X.slot(id) local t = shelf(); local s = t and t['m' .. id]; return type(s) == 'table' and s or nil; end
+-- One macro, both bars: the cross bar's 72 buttons are the six key bars' 72 (its set 1 is bars 1 and 2, L2 first, then R2, then both held),
+-- so a macro added to either is on the other too. (ox_link; off: each has its own)
+local function twin(id)                                              -- (a cross bar's button -> its key bar's, and the other way)
+    if id >= 1000 then local n = id - 1000; local i = 24 * floor(n / 100) + 8 * (floor(n / 10) % 10) + n % 10; return 100 * (floor(i / 12) + 1) + i % 12; end
+    local i = 12 * (floor(id / 100) - 1) + id % 100;
+    return 1000 + 100 * floor(i / 24) + 10 * (floor(i / 8) % 3) + i % 8;
+end
+X.twin = twin;
+function X.linked() return cfg().ox_link == true; end
+local function kept(id) return id >= 1000 and X.linked() and twin(id) or id; end   -- (where its macro is kept)
+function X.link_step()                                               -- (sharing turned on or off: nobody's macros are lost by it)
+    local c = cfg();
+    local sets = type(c.ox_sets) == 'table' and c.ox_sets or {};
+    if c.ox_link == nil then                                         -- (never asked: shared, unless both already have a different macro on one button)
+        c.ox_link = true;
+        for _, t in pairs(sets) do for m, s in pairs(type(t) == 'table' and t or {}) do
+            local id = tonumber(m:sub(2));
+            local o = id and id >= 1000 and t['m' .. twin(id)];
+            if o and type(s) == 'table' and (o.n ~= s.n or table.concat(o.l or {}, '\n') ~= table.concat(s.l or {}, '\n')) then c.ox_link = false; end
+        end end
+    end
+    if c.ox_link == c.ox_was then return; end
+    local first = c.ox_was == nil;
+    c.ox_was = c.ox_link;
+    if c.ox_link or not first then                                   -- (an empty button takes the other bar's; one that has a macro keeps it)
+        for _, t in pairs(sets) do if type(t) == 'table' then
+            for s = 0, 2 do for h = 0, 2 do for k = 0, 7 do
+                local pad = 1000 + 100 * s + 10 * h + k;
+                local to, from = 'm' .. twin(pad), 'm' .. pad;
+                if not c.ox_link then to, from = from, to; end
+                local q = t[from];
+                if type(q) == 'table' and t[to] == nil then local l = {}; for i = 1, 6 do l[i] = q.l and q.l[i] or ''; end t[to] = { n = q.n, l = l, p = q.p }; end
+            end end end
+        end end
+    end
+    X.now = nil;                                                     -- (every button read again)
+    E.save();
+end
+function X.slot(id) local t = shelf(); local s = t and t['m' .. kept(id)]; return type(s) == 'table' and s or nil; end
 local function forget(id)                                            -- (read again: what it does, its recast, its name)
     local M = C.MB;
     local s = X.slot(id);
@@ -50,12 +88,14 @@ function X.put(id, name, lines, pic)                                 -- (its mac
     local l, any = {}, false;
     for i = 1, 6 do l[i] = tostring(lines and lines[i] or ''); any = any or l[i]:find('%S') ~= nil; end
     name = tostring(name or '');
-    t['m' .. id] = (any or name ~= '' or pic) and { n = name, l = l, p = pic } or nil;
+    t['m' .. kept(id)] = (any or name ~= '' or pic) and { n = name, l = l, p = pic } or nil;
     forget(id);
+    if X.linked() then local o = twin(id); forget(o); if O.MF and O.MF.drafts then O.MF.drafts[o] = nil; end end
     E.save();
     return true;
 end
 function X.sync()
+    X.link_step();
     local k = X.key_of_set();
     if k ~= X.now or X.names ~= C.MB.names then X.now, X.names = k, C.MB.names; each(forget); if O.MF then O.MF.drafts = {}; end end
 end
@@ -68,6 +108,7 @@ function X.press(id)
     if not s or O.what(id).kind == 'empty' then return false; end
     local M, g, k = C.MB, floor(id / 10) + 1, id % 10;
     M.flash[id] = os.clock();
+    if X.linked() then M.flash[twin(id)] = os.clock(); end
     pcall(C.mb_run, g, k);
     local ok, st = pcall(C.mb_hasst, g, k);
     if ok and st then M.free_until = os.clock() + 0.8; end           -- (it asks for a target: the controller is the game's meanwhile)
@@ -137,6 +178,36 @@ function X.set_key(id, spec)                                         -- (nil: no
     say(who .. ' is ' .. X.says(spec) .. '.' .. (from and ' It was on another button, which has no key now.' or ''));
     return true;
 end
+-- The top row, as most games have it: 1 to 0, - and = on the first key bar's twelve. Buttons that have a key keep it
+local ROW = { '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=' };
+function X.fill_keys()
+    if type(cfg().ox_keys) ~= 'table' then cfg().ox_keys = {}; end
+    local t, used, put, busy = cfg().ox_keys, {}, 0, 0;
+    for _, s in pairs(t) do used[s] = true; end
+    for k = 0, X.count(1) - 1 do
+        local s = ROW[k + 1];
+        if not t['m' .. (100 + k)] and not used[s] then if taken(s) then busy = busy + 1; else t['m' .. (100 + k)] = s; put = put + 1; end end
+    end
+    E.save();
+    say(put > 0 and ('Bar 1: %d keys set.%s'):format(put, busy > 0 and (' %d were in use already.'):format(busy) or '') or 'Nothing to fill: those keys or buttons are taken.', put == 0);
+end
+function X.play(how)                                                 -- (mouse and keyboard, a controller, or both: which bars are up)
+    local c, any = cfg(), false;
+    for b = 1, BARS do any = any or c['ox' .. b] == true; end
+    if how == 'pad' then
+        if any then c.ox_had = {}; for b = 1, BARS do c.ox_had[b] = c['ox' .. b] == true; c['ox' .. b] = false; end end
+    elseif not any then
+        for b = 1, BARS do if type(c.ox_had) == 'table' and c.ox_had[b] then c['ox' .. b], any = true, true; end end
+        if not any then c.ox1 = true; end
+    end
+    c.ox_cross = how ~= 'keys';
+    c.ox_play = how;
+end
+function X.playing()
+    local any = false;
+    for b = 1, BARS do any = any or cfg()['ox' .. b] == true; end
+    return cfg().ox_cross == true and (any and 'both' or 'pad') or any and 'keys' or nil;
+end
 function X.start_keys()
     if not (vana and vana.binds and vana.binds.capture_begin) then print('OmniUI: this VanaCore is too old to set keys. Update it with the launcher.'); return; end
     local any = false;
@@ -188,6 +259,7 @@ local function key_card()
         if X.said and os.clock() - X.said_at < 6 then t, col = X.said, X.bad and RED or O.ORANGE[1];
         elseif id then local a, b = X.name(id); t = (a:gsub('BAR', 'Bar'):gsub('BUTTON', 'button')) .. b .. ': ' .. (X.key(id) and X.says(X.key(id)) or 'no key'); end
         O.words(dl, 'omni', 14.5 * k, t, x + 20 * k, y + 112 * k, col, 1, 0, W - 40 * k);
+        if cfg().ox1 == true and H.tools.tag(dl, 'k_fill', x + W - 262 * k, y + 16 * k, 124 * k, 34 * k, 'Bar 1: 1 to =', 1.0 * k) then X.fill_keys(); end
         if H.tools.tag(dl, 'k_done', x + W - 130 * k, y + 16 * k, 110 * k, 34 * k, 'Done', 1.15 * k, true) then go = true; end
         local mx, my = imgui.GetMousePos();
         X.over_card = mx >= x and mx <= x + W and my >= y and my <= y + HH;
@@ -466,7 +538,12 @@ function X.page(dl, x, y, W, HH, k)
     O.words(dl, 'omnihead', 36 * k, 'BARS', x + tw, y - 4 * k, lite, 1, 0);
     O.words(dl, 'omni', 13.5 * k, 'Turn on the ones you want. Move them with Edit layout, at the top.', x, y + 38 * k, SOFT, 1, 0);
     if tag(dl, 'bk_set', x + W - 150 * k, y, 150 * k, 36 * k, 'Set keys', 1.15 * k, true) then X.start_keys(); end
-    local yy, rh = y + 74 * k, 44 * k;
+    local yy, rh = y + 66 * k, 38 * k;
+    O.words(dl, 'omni', 14.5 * k, 'How you play', x, yy + 5 * k, WH, 1, 0);
+    for i, q in ipairs({ { 'keys', 'Mouse and keyboard', 158 }, { 'pad', 'Controller', 110 }, { 'both', 'Both', 80 } }) do
+        if tag(dl, 'bk_pl' .. i, x + ({ 150, 314, 430 })[i] * k, yy, q[3] * k, 28 * k, q[2], 1.05 * k, X.playing() == q[1]) then X.play(q[1]); dirty = true; end
+    end
+    yy = yy + rh;
     local function onoff(id, key, def, label)
         local on = cg[key]; if on == nil then on = def; end
         DL.RF(dl, x, yy - 6 * k, x + W, yy - 5 * k, U4(0.75, 0.80, 0.88, 0.12), 0);
@@ -509,12 +586,15 @@ function X.page(dl, x, y, W, HH, k)
         turn('bkc_h', 'ox0_show', bx + 360 * k, 128 * k, { { 'always', 'Always shown' }, { 'hold', 'While held' } }, 'always');
         edit('bkc_e', 1000);
     end
-    yy = yy + rh + 6 * k;
+    yy = yy + rh;
+    onoff('bkl', 'ox_link', true, 'Shared macros');
+    O.words(dl, 'omni', 13 * k, cg.ox_link ~= false and 'Add a macro to a key bar or the cross bar and it works on both.' or 'The key bars and the cross bar each have their own macros.', x + 258 * k, yy + 6 * k, GREY, 1, 0, W - 262 * k);
+    yy = yy + rh + 4 * k;
     O.words(dl, 'omni', 14.5 * k, 'Buttons change with', x, yy + 5 * k, WH, 1, 0);
     for i, q in ipairs({ { 'book', 'Macro book' }, { 'page', 'Book and page' }, { 'none', 'Never' } }) do
         if tag(dl, 'bk_by' .. i, x + (258 + (i - 1) * 130) * k, yy, 124 * k, 28 * k, q[2], 1.05 * k, (cg.ox_by or 'book') == q[1]) then put('ox_by', q[1]); end
     end
-    O.words(dl, 'omni', 13 * k, 'Cross bar: hold ' .. (C.mb_l1() and 'L1, R1' or 'L2, R2') .. ' or both, then press the D-pad or a face button.' .. ((tonumber(cg.ox0_sets) or 1) > 1 and not C.mb_l1() and ' L1 and R1 change the set while you hold.' or ''), x, yy + 44 * k, GREY, 1, 0, W);
+    O.words(dl, 'omni', 13 * k, 'Cross bar: hold ' .. (C.mb_l1() and 'L1, R1' or 'L2, R2') .. ' or both, then press the D-pad or a face button.' .. ((tonumber(cg.ox0_sets) or 1) > 1 and not C.mb_l1() and ' L1 and R1 change the set while you hold.' or ''), x, yy + 38 * k, GREY, 1, 0, W);
     if dirty then H.dirty = os.clock(); end
 end
 
@@ -567,6 +647,7 @@ function X.buttons(dl, x, y, W, k, s, gap, lab)                      -- (one of 
         local set = floor((id - 1000) / 100);
         local z = floor(min(s, (rx - x - 60 * k - 15 * gap * 0.6) / 16));
         local g = gap * 0.6;
+        if X.linked() then local o = twin(id); O.words(dl, 'omni', 12 * k, ('Also key bar %d, button %d'):format(floor(o / 100), o % 100 + 1), x + 8 * (z + g) + 22 * k, y + 78 * k + z, SOFT, 1, 0); end
         for h = 0, 1 do for n = 0, 7 do put(1000 + 100 * set + 10 * h + n, x + (h * 8 + n) * (z + g) + h * 22 * k + (n > 3 and 6 * k or 0), y + 18 * k, z); end O.words(dl, 'omni', 12 * k, h == 0 and 'Hold L2' or 'Hold R2', x + h * (8 * (z + g) + 22 * k), y, SOFT, 1, 0); end
         O.words(dl, 'omni', 12 * k, 'Hold both', x, y + 24 * k + z, SOFT, 1, 0);
         for n = 0, 7 do put(1020 + 100 * set + n, x + n * (z + g) + (n > 3 and 6 * k or 0), y + 42 * k + z, z); end

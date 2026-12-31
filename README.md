@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.34
+## New in 0.9.35
 
-- **Three themes:** Omni is the blue and orange you know. Dark is black with bright white letters and lime. Pearl is light green with red, and black letters in the chat. Everything changes together: frames, menus, bars, chat, zone names, the loading screen, the target arrow and your face on the map. Pick one under General, Themes, or in the guided setup.
+- **One macro, both bars:** Add a macro to a key bar or the controller cross bar and it works on both. Macros you already had stay. If both bars already had different ones, they stay separate until you turn on Shared macros under Action bars.
+- **Dark is now called Chad:** The black and lime theme goes by its real name.
+- **Pick how you play:** Mouse and keyboard, controller, or both: one click under Action bars, Your bars turns on the right bars. It is in the guided setup too.
+- **Set your keys faster:** Type `/omni keys`, point at a button and press a key. A new button there gives the first bar 1 to = at once, and leaves keys already in use alone.
+- **Party Finder follows your theme:** Its colors and its button change with OmniUI's theme, with Chad and Pearl on the button.
+- **Zone names for Chad and Pearl:** Glowing crystals behind the name on Chad, a mushroom forest on Pearl.
+- **Three themes:** Omni is the blue and orange you know. Chad is black with bright white letters and lime. Pearl is light green with red, and black letters in the chat. Everything changes together: frames, menus, bars, chat, zone names, the loading screen, the target arrow and your face on the map. Pick one under General, Themes, or in the guided setup.
 - **An away screen for each:** Mandy throws a jar, meets a black sheep and naps with it. Chad drops in and plays his guitar by the magicite. Pearl grows out of a lotus in the forest and spends her day with Precious.
-- **Party Finder to match:** If you use OmniUI's look for the Party Finder add-on, it changes with your theme.
-- **Scrolls in color:** In shops and other item lists, a scroll's line is green if you know the spell, yellow if you can learn it now, white if your level is too low, and grey if your job can't learn it.
-- **Long names in the list of what is near:** Names the game splits over two lines, such as Goblin Brawler, show on one line instead of on top of each other.
-- **The controller works in /omni:** The D-pad moves, confirm presses, left and right change a slider, L1 and R1 turn the pages, and cancel goes back, then closes. It works in the guided setup too. Pick a button that opens it under Keys.
-- **Tab in the macro editor:** Tab fills in what you started typing, as in the game: skills, spells, phrases and items you carry. Tab again, the arrow keys or a click picks another. A macro you change also keeps its {phrases} now.
-- **Two looks for the minimap:** Painted or in game. The wire lines are gone, also while a map loads and in zones without one.
 
 ## In the game
 
@@ -31,9 +31,9 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ## Three themes
 
-Omni, Dark or Pearl. One click changes the frames, menus, bars, chat, zone names and the away screen.
+Omni, Chad or Pearl. One click changes the frames, menus, bars, chat, zone names and the away screen.
 
-![Omni, Dark and Pearl](docs/img/themes.jpg)
+![Omni, Chad and Pearl](docs/img/themes.jpg)
 
 Each has its own away screen: Mandy and her black sheep, Chad and his guitar, Pearl and Precious.
 

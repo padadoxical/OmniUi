@@ -1,4 +1,4 @@
--- omnitheme.lua : OmniUI's three themes. Omni: Fathom blue and orange. Dark (Chad): black frames, bright white letters, lime. Pearl:
+-- omnitheme.lua : OmniUI's three themes. Omni: Fathom blue and orange. Chad ('dark' in here): black frames, bright white letters, lime. Pearl:
 -- light green, red, and black letters in the chat.
 -- Every colour OmniUI draws goes through U4 / u32 (YUI_TINT turns it into the theme's) and every shape and word through the DL table
 -- (T.wrap: letters over a light ground are written dark, without their black edge). With Omni on nothing here runs.
@@ -6,8 +6,8 @@ local T = { id = 'omni', LIST = { 'omni', 'dark', 'pearl' }, chat = false };
 local bit = require('bit');
 local floor, max, min = math.floor, math.max, math.min;
 local imgui = nil;
-T.NAME = { omni = 'Omni', dark = 'Dark', pearl = 'Pearl' };
-T.WHO = { omni = 'Mandy', dark = 'Chad', pearl = 'Pearl' };
+T.NAME = { omni = 'Omni', dark = 'Chad', pearl = 'Pearl' };
+T.WHO = { omni = 'Mandy', dark = 'his guitar', pearl = 'Precious' };
 -- what a card of it is painted with (never changed by the theme that is on): the ground's top and foot, the outline, the highlight and its
 -- deeper shade, words, softer words, the letters on a picked row, the chat's ground
 T.LOOK = {
