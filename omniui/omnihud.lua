@@ -2070,7 +2070,8 @@ H.STEPS = {
     { 'Welcome', nil, "This walks you through every piece of OmniUI, one at a time. Each one lights up on your screen so you can move it, size it and choose what it shows. You see every change as you make it. Start by choosing where things go and how big they are.",
         { { 'pick', 'Start from', 'os_places', { { 'OmniUI layout', 'omni' }, { 'As it is now', 'mine' } }, function(v) local cg = cfg(); if v == 'mine' then for _, q in ipairs(KEEP) do if H.old then cg[q] = H.old[q]; end end else H.arrange(cg.os_all or 1.0); end end },
           { 'pick', 'Overall size', 'os_all', { { 'Small', 0.85 }, { 'Normal', 1.0 }, { 'Large', 1.2 } }, overall },
-          { 'pick', 'Highlights', 'ob_tint', { { 'Orange', 'orange' }, { 'My job color', 'job' } } } } },
+          { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' } } } } },
+    { 'Themes', nil, "Three looks for everything: frames, menus, bars, chat, zone names and the away screen. Click one and all of it changes at once. You can switch any time.", {}, look = 'themes', wide = 980 },
     { 'Moving things', { 'oy_x' }, "Try it on your health bar. Drag it anywhere: lines show when it lines up with another piece, and it snaps to them. To resize it, drag the three little lines at its bottom right corner. This works the same way for every piece.",
         { { 'on', 'Show your bars', 'omni_you' }, { 'num', 'Size', 'oy_size', 0.5, 2.5, 0.05, '%.2fx' } }, 'Health', "Your health bar, with your name and jobs." },
     { 'Your TP', { 'ot_x' }, "TP has its own bar so you can put it where your eyes are in a fight. It turns gold at 1000, when a weapon skill is ready. Your MP is the blue bar right under it, and it hides on jobs with no MP.",
@@ -2233,7 +2234,7 @@ end
 local function kept() if H.dirty and os.clock() - H.dirty > 1 then H.dirty = nil; E.save(); end end
 -- /omni: every piece on the left, its settings on the right. The rest of the old settings are one button away.
 local GENERAL = { 'General', nil, "The whole look at once. Changes show right away and are saved by themselves.",
-    { { 'num', 'Size of everything', 'scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'pick', 'Highlights', 'ob_tint', { { 'Orange', 'orange' }, { 'My job color', 'job' } } }, { 'on', 'OmniUI effect icons', 'omni_fx' },
+    { { 'num', 'Size of everything', 'scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' } } }, { 'on', 'OmniUI effect icons', 'omni_fx' },
       { 'on', 'Loading screen', 'omni_load' }, { 'on', 'Zone name when you arrive', 'omni_zone' }, { 'on', 'Training regime on screen', 'omni_valor' }, { 'on', 'Magic bursts on screen', 'omni_burst' },
       { 'on', 'Party health in job color', 'omni_jobhp' }, { 'on', 'Menus in OmniUI style', 'game_menus' }, { 'num', 'Menu size', 'gm_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'on', "The game's own top bar", 'omni_helpbar', true }, { 'on', "OmniUI's letters in the game's windows", 'omni_letters' }, { 'on', 'Lock everything in place', 'locked', true } } };
 function H.zone_failed() H.nozone = true; end
@@ -2244,7 +2245,7 @@ function H.toggle() H.open = not H.open; H.infront = nil; end
 local function set_of(t) local o = {}; for _, v in ipairs(t or {}) do o[v] = true; end return o; end
 local function old(tab, show, only, drop) return { old = tab, show = show and set_of(show) or nil, only = only and set_of(only) or nil, drop = drop and set_of(drop) or nil }; end
 H.GROUPS = {
-    { 'General', { { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Updates', 'updates' }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
+    { 'General', { { 'Themes', 'Themes' }, { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Updates', 'updates' }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
     { 'Action bars', { { 'Your bars', 'bars' }, { 'Edit buttons', 'pictures' }, { 'Ctrl and Alt', 'Action bars' }, { 'Buttons', 'Action buttons' },
         { 'Controller', old(12, { 'ACTION BARS' }, { 'yui_mbon', 'yui_mbbt', 'yui_mblearn', 'yui_mbforget', 'yui_mbsw', 'yui_mbpd', 'yui_mbarw' }) } } },
     { 'You', { { 'Health', 'Moving things' }, { 'TP and MP', 'Your TP' }, { 'Effects', 'Your effects' }, { 'Cast bar', 'Cast bar' }, { 'Gear', 'Gear strip' }, { 'Pet', 'Pet' } } },
@@ -2328,7 +2329,8 @@ function H.panel()
             local lines = wrap(13.5 * k, w[6] or w[3], min(rw, 760 * k));
             for i, t in ipairs(lines) do O.words(dl, 'omni', 13.5 * k, t, rx, ry + 42 * k + (i - 1) * 19 * k, SOFT, 1, 0); end
             local ly = ry + 58 * k + #lines * 19 * k;
-            if w.look and O.looks then O.looks.draw(dl, w.look, rx, ly, min(rw, 620 * k), k); ly = ly + O.looks.height(min(rw, 620 * k), k); end
+            local lw = w.look == 'themes' and rw or min(rw, 620 * k);
+            if w.look and O.looks then O.looks.draw(dl, w.look, rx, ly, lw, k); ly = ly + O.looks.height(lw, k, w.look); end
             H.pitch = (y + HH - 32 * k - ly) / max(1, #w[4]);         -- (many rows: closer together, never off the window)
             H.setrows(dl, w[4], 'p' .. H.grp .. '_' .. (H.pgs[H.grp] or 1) .. '_', rx, ly, min(rw, 720 * k), k, 250);
             H.pitch = nil;
@@ -2527,13 +2529,13 @@ function H.walk()                                                    -- (drawn l
     local n = max(1, min(#H.STEPS, tonumber(cg.os_step) or 1));
     local st = H.STEPS[n];
     local lite, deep = O.job();
-    local W = floor((n == 1 and 640 or 540) * k);
+    local W = floor((n == 1 and 640 or st.wide or 540) * k);
     local ban = n == 1 and floor((W - 28) * 474 / 1024) or 0;        -- (the logo, over the first step)
     H.lines = H.lines or {};
     local lk = n .. ':' .. floor(W);
     local lines = H.lines[lk] or { '', '', '', '' };                 -- (measured inside the card the first time: words can't be measured outside a window)
     local top = ban + floor(92 * k) + #lines * floor(20 * k) + floor(12 * k);
-    local lh = st.look and O.looks and O.looks.height(W - 52 * k, k) or 0;   -- (the pictures of before and after)
+    local lh = st.look and O.looks and O.looks.height(W - 52 * k, k, st.look) or 0;   -- (the pictures of before and after)
     local HH = top + #st[4] * floor(40 * k) + lh + floor(76 * k);
     -- the piece, lit; the card where it isn't in its way
     local holes, boxes, gone = {}, {}, st[2] ~= nil;

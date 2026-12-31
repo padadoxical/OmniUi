@@ -1,0 +1,10 @@
+-- OmniUI: Black, white and lime, to go with OmniUI's Dark theme.
+return {
+    name = 'OmniUI Dark',
+    art = 'none',
+    focus = 0.5,
+    palette = {
+        bg = '#080908', glass = '#101211', card = '#191C1A', card_hi = '#242925', line = '#3A3F3A', well = '#050605',
+        accent = '#B6FF3C', accent2 = '#D2FF86', cyan = '#B6FF3C',
+    },
+}

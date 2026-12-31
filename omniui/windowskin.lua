@@ -139,7 +139,8 @@ end
 
 ---------------------------------------------------------------------------------------------------- recolouring
 -- One colour (0..1) of a picture in YunaUI's look
-local function shade(kind, r, g, b, A, op)
+local DEEP = nil;                                                    -- (OmniUI's theme: its grounds stay dark, the game's letters are white)
+local function shade0(kind, r, g, b, A, op)
     local L = math.max(r, g, b);
     if kind == 'back' then                                           -- (the game shades it from top to bottom itself; the pattern only just there)
         local k = 0.85 + 0.30 * L;
@@ -149,6 +150,18 @@ local function shade(kind, r, g, b, A, op)
     local t = math.max(0, math.min(1, (L - 0.18) / 0.45));
     t = t * t * (3 - 2 * t);
     return 0.03 + (A[1] - 0.03) * t, 0.08 + (A[2] - 0.08) * t, 0.14 + (A[3] - 0.14) * t;
+end
+local function shade(kind, r, g, b, A, op)
+    local x, y, z = shade0(kind, r, g, b, A, op);
+    if not DEEP then return x, y, z; end
+    if kind == 'frame' then                                          -- (from its ground to its highlight, never a colour between that means nothing)
+        local t = math.max(0, math.min(1, (math.max(r, g, b) - 0.18) / 0.45));
+        t = t * t * (3 - 2 * t);
+        local p, q, s = DEEP(0.030, 0.080, 0.140);
+        local u, v, w = DEEP(A[1], A[2], A[3]);
+        return p + (u - p) * t, q + (v - q) * t, s + (w - s) * t;
+    end
+    return DEEP(x, y, z);
 end
 local function c565(c, kind, A)
     local r, g, b = shade(kind, bit.rshift(c, 11) / 31, bit.band(bit.rshift(c, 5), 63) / 63, bit.band(c, 31) / 31, A);
@@ -360,7 +373,8 @@ function M.tick(logged, now)                                         -- (four ti
     if not (rawget(_G, 'vana') and vana.gameui and vana.gameui.windows) or not menu_up() then was_up = false; look_off(nil); return; end
     learn();
     local th = E.theme();
-    th = { col = th.col, key = string.format('%.3f %.3f %.3f', th.col[1], th.col[2], th.col[3]) };
+    th = { col = th.col, key = string.format('%.3f %.3f %.3f %s', th.col[1], th.col[2], th.col[3], OMNI_THEME and OMNI_THEME.id or 'omni') };
+    DEEP = OMNI_THEME and OMNI_THEME.id ~= 'omni' and OMNI_THEME.deep or nil;
     if look and now >= look_end then look_off(th); end
     for _, c in ipairs(copies) do
         M.found[c.key] = c.kind .. ': ' .. paint(c.key, c.p, c.kind, th);

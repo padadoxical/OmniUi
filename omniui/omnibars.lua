@@ -17,6 +17,7 @@ local JOB = { { '5b000b', '8a0010' }, { 'a85c01', 'ff8c02' }, { 'a5a5a5', 'fafaf
     { 'a86989', 'ff9fd0' }, { '7c7ca2', 'bcbcf5' }, { '114744', '1a6b67' }, { '97543d', 'e5805c' } };
 local function rgb(h) return { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 }; end
 O.DEEP, O.BLUE, O.LITE, O.EDGE = { 0.031, 0.075, 0.149 }, { 0.047, 0.106, 0.196 }, { 0.047, 0.180, 0.290 }, { 0.188, 0.616, 0.741 };   -- (every background: Fathom Blue, in the shade, the paint, and where the light catches it)
+for _, p in ipairs(JOB) do OMNI_THEME.keep(rgb(p[1])); OMNI_THEME.keep(rgb(p[2])); end   -- (a job's colours are the same in every theme)
 O.ORANGE = { rgb('ff9d2e'), rgb('d05a00') };
 local job_at, job_c = -9, nil;
 function O.job()                                                     -- (your job's colours: light, dark)
@@ -892,7 +893,7 @@ function O.rows(switch, slider, pick, hint, press)
     pick('##yui_obsh', 'Show them', 'ob_show', { { 'always', 'Always' }, { 'hold', 'While Ctrl or Alt is held' } });
     pick('##yui_obpic', 'Ability pictures', 'ob_pic', { { 'job', 'Job icon' }, { 'buff', 'Buff icon' } });
     switch('##yui_objh', 'Party health in job colors', 'omni_jobhp', 'Every job has its own color.');
-    pick('##yui_obti', 'Highlights', 'ob_tint', { { 'orange', 'Orange' }, { 'job', 'My job' } });
+    pick('##yui_obti', 'Highlights', 'ob_tint', { { 'orange', 'Theme color' }, { 'job', 'My job' } });
     slider('##yui_ob1s', 'Ctrl size', 'ob1_size', 0.4, 2.5, 0.05, '%.2fx');
     slider('##yui_ob2s', 'Alt size', 'ob2_size', 0.4, 2.5, 0.05, '%.2fx');
     slider('##yui_obg', 'Space between', 'ob_gap', 0, 30, 1, '%.0f');

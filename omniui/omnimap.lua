@@ -149,13 +149,7 @@ function C.apply_hp()
         local src_ = C.HEXHPS[cfg.hex_hp_color or 'gold'] or C.HEXHPS.gold;   --  bar that holds them changes at once)
         for i_ = 1, 3 do for k_ = 1, 3 do C.HEXHP[i_][k_] = src_[i_][k_]; end end
     end
-    YUI_TINT_ON = false;   -- (Void red: the gold look's accents red and white)
     YUI_HEXCOL = { gold = PANEL.GOLD, gold2 = PANEL.GOLD2, azure = C.HEXMP[1], azure2 = C.HEXMP[3] };
-    if YUI_TINT_ON then                                              -- (Void red: the meter's and the bars' 'gold' handed over red / white)
-        local function t_(c) local r_, g_, b_ = YUI_TINT(c[1], c[2], c[3]); return { r_, g_, b_, c[4] }; end
-        YUI_HEXCOL.gold, YUI_HEXCOL.gold2 = t_(PANEL.GOLD), t_(PANEL.GOLD2);
-        YUI_HEXCOL.azure, YUI_HEXCOL.azure2 = { 0.96, 0.97, 1.0 }, { 1, 1, 1 };   -- (its azure white: red and white)
-    end
     YUI_HP_OUTLINE = cfg.hp_outline ~= false;                        -- (equip.lua: the thin black edge on your HP bar)
 end
 -- A thin black edge round a bar (the whole track), so it always shows on any ground

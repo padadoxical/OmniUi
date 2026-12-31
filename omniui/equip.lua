@@ -120,6 +120,7 @@ do
     function DL.TF(d, a, b, c, e, f, g, ...) P1[1], P1[2], P2[1], P2[2], P3[1], P3[2] = a, b, c, e, f, g; return d:AddTriangleFilled(P1, P2, P3, ...); end
     function DL.I(d, t, a, b, c, e, f, g, h, k, ...) P1[1], P1[2], P2[1], P2[2], P3[1], P3[2], P4[1], P4[2] = a, b, c, e, f, g, h, k; return d:AddImage(t, P1, P2, P3, P4, ...); end
     function DL.I2(d, t, a, b, c, e, ...) P1[1], P1[2], P2[1], P2[2] = a, b, c, e; return d:AddImage(t, P1, P2, ...); end
+    OMNI_THEME.wrap(DL);
 end
 
 -- Equipmon's 4x4 order (slot ids)
@@ -1633,7 +1634,6 @@ function JOBS.sb_anchor_icon(dl, ix, iy, h)
     local cx, cy, r = ix + w / 2, iy + h / 2, h * 0.27;
     local a = hov and 1 or ((mode > 0) and 0.95 or 0.40);
     local pk, vi = JOBS.SB.hp[2], JOBS.SB.mp[3];                    -- pink and violet, as the bars
-    if YUI_TINT_ON then vi = { 0.96, 0.97, 1.0 }; end                              -- (Void red: red and white)
     local pts = (mode == 1) and { { cx, cy - r * 0.92, pk }, { cx, cy + r * 0.92, vi } }   -- stacked: one over the other
         or { { cx - r * 0.92, cy, pk }, { cx + r * 0.92, cy, vi } };                      -- side by side
     if mode == 1 then r = r * 0.85; end

@@ -2205,7 +2205,7 @@ function C.afk_frame()
             local n = #A.alerts;
             local cw, chh, gap = 250 * k, 66 * k, 12 * k;
             local per = math.min(3, math.max(1, n));
-            local top = mine and H * 0.80 or ny + 56 * k;
+            local top = mine and H * (C.OB.afk.cards or 0.80) or ny + 56 * k;
             for i, a in ipairs(A.alerts) do
                 local row, col = math.floor((i - 1) / 3), (i - 1) % 3;
                 local inrow = math.min(3, n - row * 3);

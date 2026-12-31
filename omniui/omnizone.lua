@@ -77,6 +77,7 @@ local function letters(dl, px, s, x, y, a)                           -- (lighter
         for i = 0, n - 1 do
             local t = i / (n - 1);
             local col = U4(0.96 - 0.24 * t, 0.42 - 0.13 * t, 0.12 - 0.02 * t, a);
+            if OMNI_THEME.id == 'dark' then col = YUI_U4K(0.80 - 0.28 * t, 1 - 0.22 * t, 0.32 - 0.20 * t, a); elseif OMNI_THEME.id == 'pearl' then col = YUI_U4K(1 - 0.12 * t, 0.40 - 0.24 * t, 0.40 - 0.20 * t, a); end   -- (lime; red)
             local top, foot = floor(i == 0 and y - 4 or y0 + (y1 - y0) * i / n), floor(i == n - 1 and y1 + px * 0.4 or y0 + (y1 - y0) * (i + 1) / n);
             dl:PushClipRect({ max(0, x - 4), max(0, top) }, { x + w + 8, foot }, true);
             for _, c in ipairs(at) do DL.T(dl, c[2], y, col, c[1]); end

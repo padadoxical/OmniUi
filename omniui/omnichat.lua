@@ -1417,7 +1417,12 @@ function C.chat_copy(e, itip)                                        -- (CHAT: a
         DL.T(fg, P.mx + 17, P.my - 20, U4(1, 1, 1, a), JP.t('Copied'));   -- [JP]
     end
 end
+do
+    local plain_ = chat_line;                                        -- (Pearl: black letters)
+    chat_line = function(...) OMNI_THEME.chat = true; local ok_, e_ = pcall(plain_, ...); OMNI_THEME.chat = false; if not ok_ then error(e_, 0); end end;
+end
 chat_line = YUI_NOTINT(chat_line);                                  -- (the chat's words and feeds: their channels' own colours, whatever the theme)
+do local plain_ = C.feed_draw; C.feed_draw = function(...) OMNI_THEME.chat = true; local ok_, r_ = pcall(plain_, ...); OMNI_THEME.chat = false; if not ok_ then error(r_, 0); end return r_; end; end
 C.feed_draw = YUI_NOTINT(C.feed_draw);
 local function draw_chat(n)
     if n == 1 then

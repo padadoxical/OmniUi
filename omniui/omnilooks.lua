@@ -32,6 +32,11 @@ function PF.look()                                                   -- (is it r
     return PF.on;
 end
 local function say(s) pcall(function() AshitaCore:GetChatManager():QueueCommand(1, s); end); end
+function PF.look_of(name)                                            -- (OmniUI's theme that is on: its file here, its name there)
+    local id = cfg().omni_theme;
+    if id ~= 'dark' and id ~= 'pearl' then return name and 'omniui' or 'theme'; end
+    return name and 'omniui-' .. id or 'theme-' .. id;
+end
 function PF.set(on)
     local c = cfg();
     if not PF.look() then return; end
@@ -43,11 +48,11 @@ function PF.set(on)
                 local s = whole(vana.paths.install .. '\\config\\addons\\' .. PF.name .. '\\' .. me .. '.lua') or '';
                 theme, icon = s:match('%["theme"%] = "([^"]+)"'), s:match('%["icon"%] = "([^"]+)"');
             end);
-            c.pf_was = { theme = theme ~= 'omniui' and theme or 'aurora', icon = icon ~= 'file:omniui.png' and icon or 'beacon' };
+            c.pf_was = { theme = theme and not theme:find('^omniui') and theme or 'aurora', icon = icon ~= 'file:omniui.png' and icon or 'beacon' };
         end
         local new = false;
         if PF.dir then
-            for _, q in ipairs({ { '\\extras\\partyfinder-theme.txt', '\\themes\\omniui.lua' }, { '\\extras\\partyfinder-icon.png', '\\images\\icons\\omniui.png' } }) do
+            for _, q in ipairs({ { '\\extras\\partyfinder-' .. PF.look_of() .. '.txt', '\\themes\\' .. PF.look_of(true) .. '.lua' }, { '\\extras\\partyfinder-icon.png', '\\images\\icons\\omniui.png' } }) do
                 if not there(PF.dir .. q[2]) then
                     local s = whole(slash(E.root) .. q[1]);
                     pcall(vana.fs.create_dir, (PF.dir .. q[2]):match('^(.*)\\'));
@@ -56,7 +61,7 @@ function PF.set(on)
             end
         end
         if new then say('/addon reload ' .. PF.name); end            -- (it only looks for new themes as it starts)
-        PF.todo = { t = os.clock() + (new and 3 or 0), '/pf theme omniui', '/pf icon file:omniui.png' };
+        PF.todo = { t = os.clock() + (new and 3 or 0), '/pf theme ' .. PF.look_of(true), '/pf icon file:omniui.png' };
     else
         local w = type(c.pf_was) == 'table' and c.pf_was or { theme = 'aurora', icon = 'beacon' };
         PF.todo = { t = 0, '/pf theme ' .. tostring(w.theme), '/pf icon ' .. tostring(w.icon) };
@@ -76,8 +81,107 @@ L.LOOKS = {
     tip = { get = function() return cfg().omni_helpbar ~= true; end, set = function(on) cfg().omni_helpbar = not on; if on then cfg().omni_tip = true; end end },
     pf = { get = function() return cfg().pf_look == true; end, set = PF.set, ready = PF.look, was = 'As it was', no = 'The Party Finder add-on is not running, so there is nothing to change.' },
 };
-function L.height(W, k) return floor((W - 14 * k) / 2 * 270 / 480) + floor(44 * k); end
+------------------------------------------------------------------ the theme cards: each in its own colours, with a small screen of it, and who comes with it
+local SAY = { omni = 'Deep blue frames, orange highlights.', dark = 'Black frames, bright white letters, lime highlights.', pearl = 'Light green frames, red highlights, black letters in the chat.' };
+local function text(dl, kind, px, s, x, y, c, al, room)              -- (no edge round the letters: they lie on the card)
+    local p = E.sized(kind, px);
+    local w = tonumber((imgui.CalcTextSize(s))) or 0;
+    if room and w > room and w > 0 then E.unsized(p); p = E.sized(kind, max(8, px * room / w)); w = tonumber((imgui.CalcTextSize(s))) or 0; end
+    DL.T(dl, floor(x - w * (al or 0) + 0.5), floor(y + 0.5), U4(c[1], c[2], c[3], 1), s);
+    E.unsized(p);
+    return w;
+end
+local function two(dl, px, s, x, y, a, b) local n = floor(#s / 2); local w = text(dl, 'omnihead', px, s:sub(1, n), x, y, a); return w + text(dl, 'omnihead', px, s:sub(n + 1), x + w, y, b); end
+local function fill(dl, x0, y0, x1, y1, a, b, al) local p, q = U4(a[1], a[2], a[3], al or 1), U4(b[1], b[2], b[3], al or 1); DL.RFM(dl, floor(x0), floor(y0), floor(x1), floor(y1), p, p, q, q); end
+local function box(dl, x0, y0, x1, y1) DL.R(dl, floor(x0), floor(y0), floor(x1), floor(y1), U4(0, 0, 0, 1), 0, 0, 1); end
+local function corners(dl, x0, y0, x1, y1, c, L, w)
+    local o = U4(c[1], c[2], c[3], 1);
+    x0, y0, x1, y1, L, w = floor(x0), floor(y0), floor(x1), floor(y1), floor(L), max(2, floor(w));
+    DL.RF(dl, x0, y0, x0 + L, y0 + w, o, 0); DL.RF(dl, x0, y0, x0 + w, y0 + L, o, 0); DL.RF(dl, x1 - L, y0, x1, y0 + w, o, 0); DL.RF(dl, x1 - w, y0, x1, y0 + L, o, 0);
+    DL.RF(dl, x0, y1 - w, x0 + L, y1, o, 0); DL.RF(dl, x0, y1 - L, x0 + w, y1, o, 0); DL.RF(dl, x1 - L, y1 - w, x1, y1, o, 0); DL.RF(dl, x1 - w, y1 - L, x1, y1, o, 0);
+end
+local function one(dl, id, x, y, W, HH, k, on, hov)
+    local q = OMNI_THEME.LOOK[id];
+    fill(dl, x, y, x + W, y + HH, q.a, q.b);
+    box(dl, x, y, x + W, y + HH);
+    if hov and not on then DL.R(dl, x - 1, y - 1, x + W + 1, y + HH + 1, U4(q.hi[1], q.hi[2], q.hi[3], 0.9), 0, 0, 2); end
+    corners(dl, x, y, x + W, y + HH, q.hi, 20 * k, 3 * k);
+    local t = E.tex('themes/who_' .. id .. '.png');
+    local ww, wh = ({ omni = 178 / 240, dark = 178 / 300, pearl = 252 / 300 })[id], 122 * k;
+    if t then DL.I(dl, t.ptr, floor(x + W - 10 * k - wh * ww), floor(y + 8 * k), floor(x + W - 10 * k), floor(y + 8 * k + wh), 0, 0, 1, 1, U4(1, 1, 1, 1)); end
+    two(dl, 46 * k, OMNI_THEME.NAME[id]:upper(), x + 14 * k, y + 8 * k, q.t, q.hi);
+    text(dl, 'omni', 12 * k, 'With ' .. OMNI_THEME.WHO[id] .. (id == 'pearl' and ' and Precious' or ''), x + 14 * k, y + 58 * k, q.hi, 0, W - 40 * k - wh * ww);
+    local ly = y + 78 * k;                                           -- (what it is, on as many lines as it takes)
+    for _, s in ipairs(H.wrap(11.5 * k, SAY[id], W - 34 * k - wh * ww)) do text(dl, 'omni', 11.5 * k, s, x + 14 * k, ly, q.t2); ly = ly + 15 * k; end
+    -- a small screen of it
+    local x0, y0, x1, y1 = x + 10 * k, y + 140 * k, x + W - 10 * k, y + HH - 48 * k;
+    local g = E.tex(id == 'omni' and 'omni_bg.png' or 'themes/' .. id .. '/omni_afk.png');
+    if g then
+        local ar, need = 1672 / 941, (x1 - x0) / (y1 - y0);
+        local u = min(1, need / ar);
+        DL.I(dl, g.ptr, floor(x0), floor(y0), floor(x1), floor(y1), 0.5 - u / 2, id == 'omni' and 0 or 0.16, 0.5 + u / 2, (id == 'omni' and 0 or 0.16) + 0.84 * min(1, ar / need), U4(0.80, 0.80, 0.80, 1));
+    end
+    box(dl, x0, y0, x1, y1);
+    local w = x1 - x0;
+    local bw = w * 0.52;                                             -- (your bar)
+    text(dl, 'omnihead', 16 * k, 'PARADOXICAL', x0 + 9 * k, y0 + 7 * k, { 0, 0, 0 }); text(dl, 'omnihead', 16 * k, 'PARADOXICAL', x0 + 8 * k, y0 + 6 * k, { 1, 1, 1 });
+    fill(dl, x0 + 8 * k, y0 + 24 * k, x0 + 8 * k + bw, y0 + 39 * k, q.b, q.b);
+    DL.RFM(dl, floor(x0 + 8 * k), floor(y0 + 24 * k), floor(x0 + 8 * k + bw * 0.82), floor(y0 + 39 * k), U4(q.lo[1], q.lo[2], q.lo[3], 1), U4(q.hi[1], q.hi[2], q.hi[3], 1), U4(q.hi[1], q.hi[2], q.hi[3], 1), U4(q.lo[1], q.lo[2], q.lo[3], 1));
+    box(dl, x0 + 8 * k, y0 + 24 * k, x0 + 8 * k + bw, y0 + 39 * k);
+    for i, n in ipairs({ 'fire', 'earth', 'bomb', 'food', 'eye' }) do   -- (some buttons)
+        local bx, s = x0 + 8 * k + (i - 1) * 28 * k, 26 * k;
+        if bx + s > x0 + 8 * k + bw + 2 * k then break; end
+        fill(dl, bx, y0 + 46 * k, bx + s, y0 + 46 * k + s, q.a, q.b);
+        local p = E.tex('basic/' .. n .. '.png');
+        if p then DL.I(dl, p.ptr, floor(bx + 3 * k), floor(y0 + 48 * k), floor(bx + s - 3 * k), floor(y0 + 44 * k + s), 0, 0, 1, 1, U4(1, 1, 1, 1)); end
+        DL.RF(dl, floor(bx), floor(y0 + 44 * k + s), floor(bx + s), floor(y0 + 46 * k + s), U4(q.hi[1], q.hi[2], q.hi[3], 1), 0);
+        box(dl, bx, y0 + 46 * k, bx + s, y0 + 46 * k + s);
+    end
+    local mx = x1 - 8 * k - w * 0.36;                                -- (a menu)
+    fill(dl, mx, y0 + 8 * k, x1 - 8 * k, y0 + 118 * k, q.a, q.b); box(dl, mx, y0 + 8 * k, x1 - 8 * k, y0 + 118 * k); corners(dl, mx, y0 + 8 * k, x1 - 8 * k, y0 + 118 * k, q.hi, 8 * k, 2 * k);
+    two(dl, 16 * k, 'COMMANDS', mx + 8 * k, y0 + 13 * k, q.t, q.hi);
+    for i, s in ipairs({ 'Status', 'Magic', 'Items', 'Abilities', 'Party' }) do
+        local ry = y0 + 32 * k + (i - 1) * 16.5 * k;
+        if i == 2 then fill(dl, mx + 5 * k, ry, x1 - 13 * k, ry + 15.5 * k, q.hi, q.lo); box(dl, mx + 5 * k, ry, x1 - 13 * k, ry + 15.5 * k); end
+        text(dl, 'omni', 10.5 * k, s, mx + 10 * k, ry + 1.5 * k, i == 2 and q.on or q.t, 0, w * 0.36 - 18 * k);
+    end
+    local cy = y1 - 8 * k - 74 * k;                                  -- (the chat)
+    DL.RF(dl, floor(x0 + 8 * k), floor(cy), floor(x0 + 8 * k + w * 0.80), floor(y1 - 8 * k), U4(q.chat[1], q.chat[2], q.chat[3], q.chat[4]), 0);
+    for i, s in ipairs({ { '[Karm] anyone up for Dynamis?', { 0.45, 0.95, 0.55 } }, { 'Halver>> omw, need 2 min', { 1, 0.55, 0.90 } }, { '(Borlin) pulling the next one', { 0.40, 0.80, 1 } }, { 'Training regime 3 / 6', { 1, 0.80, 0.30 } } }) do
+        local ry = cy + 5 * k + (i - 1) * 16.5 * k;
+        DL.RF(dl, floor(x0 + 14 * k), floor(ry + 1 * k), floor(x0 + 16.5 * k), floor(ry + 13 * k), U4(s[2][1], s[2][2], s[2][3], 1), 0);
+        text(dl, 'omni', 10.5 * k, s[1], x0 + 22 * k, ry, id == 'pearl' and q.ink or { 0.4 + 0.6 * s[2][1], 0.4 + 0.6 * s[2][2], 0.4 + 0.6 * s[2][3] }, 0, w * 0.80 - 20 * k);
+    end
+    -- its button
+    local bx0, by0, bx1, by1 = x + 10 * k, y + HH - 40 * k, x + W - 10 * k, y + HH - 10 * k;
+    if on or hov then fill(dl, bx0, by0, bx1, by1, q.hi, q.lo); else fill(dl, bx0, by0, bx1, by1, q.a, q.b); end
+    box(dl, bx0, by0, bx1, by1);
+    text(dl, 'omni', 13.5 * k, on and 'On now' or 'Use ' .. OMNI_THEME.NAME[id], (bx0 + bx1) / 2, by0 + 6 * k, (on or hov) and q.on or q.t, 0.5);
+end
+local TALL = 400;
+function L.themes(dl, x, y, W, k)
+    local gap = floor(12 * k);
+    local w, h = floor((W - 2 * gap) / 3), floor(TALL * k);
+    local now = OMNI_THEME.id;
+    for i, id in ipairs(OMNI_THEME.LIST) do
+        local px = x + (i - 1) * (w + gap);
+        imgui.SetCursorScreenPos({ px, y });
+        local hit = imgui.InvisibleButton('##oh_theme_' .. id, { w, h });
+        local hov = imgui.IsItemHovered();
+        if O.pad and H.incard then local n = 'theme_' .. id; if O.pad.item(n, 'button', px, y, w, h) then hit = true; end hov = hov or O.pad.on(n); end
+        OMNI_THEME.plain(one, dl, id, px, y, w, h, k, now == id, hov);
+        if hit and now ~= id then
+            cfg().omni_theme = id;
+            H.dirty = os.clock();
+            if cfg().pf_look == true then pcall(PF.set, true); end   -- (the Party Finder add-on in it too)
+        end
+    end
+end
+function L.height(W, k, name)
+    if name == 'themes' then return floor((TALL + 14) * k); end
+    return floor((W - 14 * k) / 2 * 270 / 480) + floor(44 * k); end
 function L.draw(dl, name, x, y, W, k)                                -- (both pictures side by side; click one to have it)
+    if name == 'themes' then L.themes(dl, x, y, W, k); return; end
     local q = L.LOOKS[name];
     if not q then return; end
     if q.ready and not q.ready() then O.words(dl, 'omni', 14 * k, q.no, x, y + 8 * k, GREY, 1, 0, W); return; end

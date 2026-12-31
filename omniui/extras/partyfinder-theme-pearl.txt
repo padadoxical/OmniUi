@@ -1,0 +1,10 @@
+-- OmniUI: Forest green and red, to go with OmniUI's Pearl theme.
+return {
+    name = 'OmniUI Pearl',
+    art = 'none',
+    focus = 0.5,
+    palette = {
+        bg = '#10241A', glass = '#16301F', card = '#1E3F2A', card_hi = '#2A5538', line = '#5E9A68', well = '#0B1A12',
+        accent = '#E23A46', accent2 = '#FF8A8F', cyan = '#E23A46',
+    },
+}

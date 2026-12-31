@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.33
+## New in 0.9.34
 
+- **Three themes:** Omni is the blue and orange you know. Dark is black with bright white letters and lime. Pearl is light green with red, and black letters in the chat. Everything changes together: frames, menus, bars, chat, zone names, the loading screen, the target arrow and your face on the map. Pick one under General, Themes, or in the guided setup.
+- **An away screen for each:** Mandy throws a jar, meets a black sheep and naps with it. Chad drops in and plays his guitar by the magicite. Pearl grows out of a lotus in the forest and spends her day with Precious.
+- **Party Finder to match:** If you use OmniUI's look for the Party Finder add-on, it changes with your theme.
 - **Scrolls in color:** In shops and other item lists, a scroll's line is green if you know the spell, yellow if you can learn it now, white if your level is too low, and grey if your job can't learn it.
 - **Long names in the list of what is near:** Names the game splits over two lines, such as Goblin Brawler, show on one line instead of on top of each other.
 - **The controller works in /omni:** The D-pad moves, confirm presses, left and right change a slider, L1 and R1 turn the pages, and cancel goes back, then closes. It works in the guided setup too. Pick a button that opens it under Keys.
 - **Tab in the macro editor:** Tab fills in what you started typing, as in the game: skills, spells, phrases and items you carry. Tab again, the arrow keys or a click picks another. A macro you change also keeps its {phrases} now.
 - **Two looks for the minimap:** Painted or in game. The wire lines are gone, also while a map loads and in zones without one.
-- **Updates when you zone:** OmniUI now also looks for a new version each time you zone. Later puts off that one version for half an hour, and a newer one still asks.
-- **Linkshell menus from the first moment:** Your list of pearls opens in OmniUI's look right away, not only after you move the cursor, and Link List and Unequip match too, under your linkshell's name.
-- **Magic Bursts, seen twice over:** The number on the screen now comes from the chat line too, so SimpleLog and the like can't keep it from showing. Type `/omni burst` to see a sample.
 
 ## In the game
 
@@ -28,6 +28,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 ![A fight, with OmniUI](docs/img/live-fight.jpg)
 
 ![Party, menus and action bars](docs/img/live-menu.jpg)
+
+## Three themes
+
+Omni, Dark or Pearl. One click changes the frames, menus, bars, chat, zone names and the away screen.
+
+![Omni, Dark and Pearl](docs/img/themes.jpg)
+
+Each has its own away screen: Mandy and her black sheep, Chad and his guitar, Pearl and Precious.
+
+![The three away screens](docs/img/themes-away.jpg)
 
 ## Put it where you want it
 
@@ -55,7 +65,7 @@ Load only one full interface add-on at a time.
 | ![Settings](docs/img/settings.jpg) | **One settings window.** Everything is under `/omni`, and changes show right away. |
 | ![Guided setup](docs/img/setup.jpg) | **Guided setup.** Place, size and choose each piece, with before and after pictures. |
 | ![Icons](docs/img/icons.jpg) | **More than 400 painted icons** for buttons, lists and effects. |
-| ![Away screen](docs/img/afk.jpg) | **Away screen.** Mandy has the place to herself, with the time, your zone, and a card for each tell or invite. |
+| ![Away screen](docs/img/afk.jpg) | **Away screen.** One for each theme, with the time, your zone, and a card for each tell or invite. |
 | ![Loading screen](docs/img/loading.jpg) | **Loading screen and zone names.** |
 | ![Dynamis](docs/img/dynamis.jpg) | **Minimap.** Sparks, accolades and gil out of a fight. In Dynamis, your time extensions and the time left. |
 | ![Monster card](docs/img/monster.jpg) | **Monster card.** Level, health, behavior and drops, using data from catseyexi.com. |

@@ -277,7 +277,7 @@ function C.tarrow_sync()
         return;
     end
     if want == 'vex' then
-        local ok_, r_ = pcall(gu.image, 'target_arrow', 'images/omni_target.png', { width = 28, height = 28 });
+        local ok_, r_ = pcall(gu.image, 'target_arrow', 'images/' .. OMNI_THEME.file('omni_target.png'), { width = 28, height = 28 });
         pcall(gu.image, 'sub_target_arrow', 'images/omni_subtarget.png', { width = 28, height = 28 });   -- (the one you are choosing: blue)
         if not ok_ then C.TAR_last = nil; end
         return;
