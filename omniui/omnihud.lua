@@ -2067,11 +2067,13 @@ end
 -- Every step: the piece it lights up, what to know about it, and its settings. Rows: { 'pick', words, setting, choices },
 -- { 'on', words, setting }, { 'num', words, setting, least, most, step, how it's written }.
 H.STEPS = {
-    { 'Welcome', nil, "This walks you through every piece of OmniUI, one at a time. Each one lights up on your screen so you can move it, size it and choose what it shows. You see every change as you make it. Start by choosing where things go and how big they are.",
+    { 'Pick your theme', nil, "Welcome to OmniUI. Three quick picks and you are ready. First, your theme: frames, menus, bars, chat, zone names and the away screen all follow it.", {}, 'Themes', "Three looks for everything: frames, menus, bars, chat, zone names and the away screen. Click one and all of it changes at once. You can switch any time.", look = 'themes', wide = 980 },
+    { 'Pick your bars', nil, "How do you play? Pick a layout and the others hide. The macros on it are your own Ctrl and Alt macros, the same on all three, so you can change your mind any time. To pick keys for the Hotbar later, type /omni keys.", {}, look = 'bars', wide = 980 },
+    { 'Extend your theme', nil, "Your theme can reach the game's own windows and your VanaCore apps too. It is up to you: only what you pick here changes. The pictures show how each one looks now. Click one to change it, and click again to go back.", {}, 'Menus and apps', "How far your theme goes: the game's own windows, and the VanaCore apps that can wear it. The pictures show how each one looks now. Click one to change it.", look = 'reach', wide = 980 },
+    { 'Ready', nil, "You are set. Press Done and play. Or fine-tune: every piece lights up on your screen in turn, so you can move it, size it and choose what it shows. You can run this again any time with Run installer, at the top of /omni.",
         { { 'pick', 'Start from', 'os_places', { { 'OmniUI layout', 'omni' }, { 'As it is now', 'mine' } }, function(v) local cg = cfg(); if v == 'mine' then for _, q in ipairs(KEEP) do if H.old then cg[q] = H.old[q]; end end else H.arrange(cg.os_all or 1.0); end end },
           { 'pick', 'Overall size', 'os_all', { { 'Small', 0.85 }, { 'Normal', 1.0 }, { 'Large', 1.2 } }, overall },
-          { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' } } } } },
-    { 'Themes', nil, "Three looks for everything: frames, menus, bars, chat, zone names and the away screen. Click one and all of it changes at once. You can switch any time.", {}, look = 'themes', wide = 980 },
+          { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' } } } }, logo = true },
     { 'Moving things', { 'oy_x' }, "Try it on your health bar. Drag it anywhere: lines show when it lines up with another piece, and it snaps to them. To resize it, drag the three little lines at its bottom right corner. This works the same way for every piece.",
         { { 'on', 'Show your bars', 'omni_you' }, { 'num', 'Size', 'oy_size', 0.5, 2.5, 0.05, '%.2fx' } }, 'Health', "Your health bar, with your name and jobs." },
     { 'Your TP', { 'ot_x' }, "TP has its own bar so you can put it where your eyes are in a fight. It turns gold at 1000, when a weapon skill is ready. Your MP is the blue bar right under it, and it hides on jobs with no MP.",
@@ -2080,12 +2082,10 @@ H.STEPS = {
         { { 'on', 'Show', 'omni_effects' }, { 'num', 'Size', 'fx_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'num', 'Icons in a row', 'fx_cols', 2, 32, 1, '%.0f' } }, look = 'fx' },
     { 'Action bars', { 'ob1_x', 'ob2_x' }, "Your Ctrl and Alt macros, one bar each. Pick a shape, then drag single buttons to make it your own: a button dropped on another swaps with it. Drag the word Ctrl or Alt to move that whole bar.",
         { { 'pick', 'Shape', 'ob_layout', { { 'Two rows', 'rows' }, { '4 wide', 'blocks' }, { '5 wide', 'five' }, { 'Columns', 'tall' } }, function(v) O.preset(v); end },
-          { 'num', 'Ctrl size', 'ob1_size', 0.4, 2.5, 0.05, '%.2fx' }, { 'num', 'Alt size', 'ob2_size', 0.4, 2.5, 0.05, '%.2fx' }, { 'num', 'Space between', 'ob_gap', 0, 30, 1, '%.0f' } } },
-    { 'Action buttons', { 'ob1_x', 'ob2_x' }, "What each button shows. To choose pictures or edit macros, open /omni and go to Action bars, or right-click a button on the bar.",
+          { 'num', 'Ctrl size', 'ob1_size', 0.4, 2.5, 0.05, '%.2fx' }, { 'num', 'Alt size', 'ob2_size', 0.4, 2.5, 0.05, '%.2fx' }, { 'num', 'Space between', 'ob_gap', 0, 30, 1, '%.0f' } }, on = function() return cfg().ob_use ~= false; end },
+    { 'Action buttons', { 'ob1_x', 'ob2_x', 'ox1_x', 'ox2_x', 'ox0_x' }, "What each button shows. To choose pictures or edit macros, open /omni and go to Action bars, or right-click a button on the bar.",
         { { 'on', 'Macro names', 'ob_names' }, { 'on', 'Key numbers', 'ob_keys' }, { 'on', 'Empty buttons', 'ob_empty' }, { 'on', 'Ctrl and Alt words', 'ob_label' },
           { 'pick', 'Ability pictures', 'ob_pic', { { 'Job icon', 'job' }, { 'Buff icon', 'buff' } } }, { 'on', "Use this page for the game's Edit Macro", 'ob_medit' } } },
-    { 'More bars', { 'ox1_x', 'ox2_x', 'ox3_x', 'ox0_x' }, "Want more buttons? Key bars have twelve each, and every button takes any key you like. The cross bar is for a controller: hold L2, R2 or both, then press the D-pad or a face button. A macro you add to one works on the other too. Fill them later in /omni, under Action bars, and type /omni keys to set the keys.",
-        { { 'pick', 'How you play', 'ox_play', { { 'Mouse, keys', 'keys' }, { 'Controller', 'pad' }, { 'Both', 'both' } }, function(v) if O.X then O.X.play(v); end end }, { 'on', 'Ctrl and Alt bars', 'ob_use' }, { 'on', 'Key bar 1', 'ox1', true }, { 'on', 'Key bar 2', 'ox2', true }, { 'on', 'Key bar 3', 'ox3', true }, { 'on', 'Controller cross bar', 'ox_cross', true } } },
     { 'Party', { 'party_x' }, "A small card for everyone in your party, in their job's color, with MP and TP underneath. Click a card to target that person. The names here are pretend ones, so you can place it while alone.",
         { { 'on', 'Show', 'party' }, { 'num', 'Size', 'party_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'on', 'Buffs beside each card', 'op_buffs' }, { 'on', 'OmniUI effect icons', 'omni_fx' }, { 'num', 'Fades past (yalms)', 'party_range', 5, 50, 1, '%.0f' } } },
     { 'Alliance', { 'alliance_x', 'ally2_x' }, "The two other parties, as tiles. Each tile fills with that person's health in their job's color. It gets a red edge when they are low and goes dark when they are down.",
@@ -2126,15 +2126,16 @@ H.STEPS = {
         { { 'on', 'Show', 'petbar' }, { 'num', 'Size', 'pet_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'on', 'Ability timers', 'pet_recasts' }, { 'on', 'What it is fighting', 'pet_target' } } },
     { 'Gear strip', { 'strip_x' }, "The gear you are wearing. A piece that changes lights up in orange, so you can see a gear swap went through.",
         { { 'on', 'Show', 'strip_show' }, { 'pick', 'Rows', 'strip_cols', { { '1 row', 16 }, { '2 rows', 8 }, { '4 rows', 4 } } }, { 'num', 'Icon size', 'strip_icon', 16, 48, 1, '%.0f' }, { 'on', 'Only on a gear change', 'strip_swap_only', true } } },
-    { 'Game menus', nil, "The rest of the steps change things that are not OmniUI's own. Click a picture to have that look: it changes right away, and you can switch back any time. First, the game's menus and windows.",
+    { 'Game menus', nil, "The next steps change things that are not OmniUI's own. Click a picture to have that look: it changes right away, and you can switch back any time. First, the game's menus and windows.",
         { { 'num', 'Menu size', 'gm_scale', 0.6, 2.0, 0.05, '%.2fx' } }, look = 'menus' },
     { 'Game letters', nil, "The letters in the game's own windows, such as Status and Equipment.", {}, look = 'text' },
     { 'Changing zone', nil, "What you see while a new zone loads, and the zone's name as you arrive. Type /omni zone to watch it any time.",
         { { 'on', 'Loading screen', 'omni_load' }, { 'on', 'Zone name when you arrive', 'omni_zone' } }, look = 'zone' },
     { 'Party Finder', nil, "Party Finder is a separate add-on. If you like, it can match: its colors, and its picture. This uses its own theme setting, and going back brings your old theme back.", {}, look = 'pf' },
-    { 'All set', nil, "That is everything. Go back to any step with the marks along the top. Later on, /omni opens all the settings, /omni edit moves things, and /omni setup brings this back.",
+    { 'All set', nil, "That is everything. Go back to any step with the marks along the top. Later on, /omni opens all the settings, /omni edit moves things, and Run installer, at the top of /omni, brings this back.",
         { { 'on', 'Lock everything in place', 'locked', true } } },
 };
+H.INSTALL = 4;                                                       -- (the first four are the installer: theme, bars, how far it goes, done)
 local function wrap(px, str, room)
     local out, line = {}, '';
     for word in str:gmatch('%S+') do
@@ -2245,7 +2246,7 @@ function H.toggle() H.open = not H.open; H.infront = nil; end
 local function set_of(t) local o = {}; for _, v in ipairs(t or {}) do o[v] = true; end return o; end
 local function old(tab, show, only, drop) return { old = tab, show = show and set_of(show) or nil, only = only and set_of(only) or nil, drop = drop and set_of(drop) or nil }; end
 H.GROUPS = {
-    { 'General', { { 'Themes', 'Themes' }, { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Updates', 'updates' }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
+    { 'General', { { 'Themes', 'Pick your theme' }, { 'Menus and apps', 'Extend your theme' }, { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Updates', 'updates' }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
     { 'Action bars', { { 'Your bars', 'bars' }, { 'Edit buttons', 'pictures' }, { 'Ctrl and Alt', 'Action bars' }, { 'Buttons', 'Action buttons' },
         { 'Controller', old(12, { 'ACTION BARS' }, { 'yui_mbon', 'yui_mbbt', 'yui_mblearn', 'yui_mbforget', 'yui_mbsw', 'yui_mbpd', 'yui_mbarw' }) } } },
     { 'You', { { 'Health', 'Moving things' }, { 'TP and MP', 'Your TP' }, { 'Effects', 'Your effects' }, { 'Cast bar', 'Cast bar' }, { 'Gear', 'Gear strip' }, { 'Pet', 'Pet' } } },
@@ -2287,7 +2288,7 @@ function H.panel()
         O.words(dl, 'omni', 13 * k, 'Version ' .. tostring(addon and addon.version or '') .. '.  Type /omni to open or close this', x + 158 * k, y + 32 * k, GREY, 1, 0);
         if tag(dl, 'p_x', x + W - 64 * k, y + 20 * k, 36 * k, 34 * k, 'X', 1.2 * k) then go = 'x'; end
         if tag(dl, 'p_edit', x + W - 210 * k, y + 20 * k, 138 * k, 34 * k, 'Edit layout', 1.15 * k, true) then go = 'edit'; end
-        if tag(dl, 'p_walk', x + W - 366 * k, y + 20 * k, 148 * k, 34 * k, 'Guided setup', 1.1 * k) then go = 'walk'; end
+        if tag(dl, 'p_walk', x + W - 366 * k, y + 20 * k, 148 * k, 34 * k, 'Run installer', 1.1 * k) then go = 'walk'; end
         DL.RF(dl, x + 12, y + 68 * k, x + W - 12, y + 69 * k, U4(0.75, 0.80, 0.88, 0.18), 0);
         DL.RF(dl, x + 206 * k, y + 69 * k, x + 207 * k, y + HH - 24 * k, U4(0.75, 0.80, 0.88, 0.18), 0);
         local function lit(x0, y0, x1, y1) local a, b = U4(lite[1] * 0.90, lite[2] * 0.85, lite[3] * 0.80, 1), U4(deep[1], deep[2], deep[3], 1); DL.RFM(dl, x0, y0, x1, y1, a, a, b, b); DL.R(dl, x0, y0, x1, y1, U4(0, 0, 0, 1), 0, 0, 1); end
@@ -2362,7 +2363,7 @@ local pieces;
 function pieces()
     if PIECES then                                                   -- (and the bars of yours that are on)
         local t = {};
-        for _, p in ipairs(PIECES) do t[#t + 1] = p; end
+        for _, p in ipairs(PIECES) do if not ((p[1] == 'ob1_x' or p[1] == 'ob2_x') and cfg().ob_use == false) then t[#t + 1] = p; end end
         H.vfp = H.vfp or { 'vf_x', 'Training regime', { { 'num', 'Size', 'vf_size', 0.5, 2.5, 0.05, '%.2fx' } }, { 'on', 'Show', 'omni_valor' } };
         t[#t + 1] = H.vfp;
         if cfg().bu_who == nil then cfg().bu_who = 'me'; end
@@ -2374,7 +2375,7 @@ function pieces()
             local on = b == 0 and 'ox_cross' or 'ox' .. b;
             if cfg()[on] == true then
                 H.oxp = H.oxp or {};
-                H.oxp[b] = H.oxp[b] or { 'ox' .. b .. '_x', b == 0 and 'Cross bar' or 'Key bar ' .. b, { { 'num', 'Size', 'ox' .. b .. '_size', 0.4, 2.5, 0.05, '%.2fx' }, b > 0 and { 'num', 'Buttons', 'ox' .. b .. '_n', 1, 12, 1, '%.0f' } or { 'num', 'Sets', 'ox0_sets', 1, 3, 1, '%.0f' } }, { 'on', 'Show', on, true } };
+                H.oxp[b] = H.oxp[b] or { 'ox' .. b .. '_x', b == 0 and 'Cross bar' or 'Bar ' .. b, { { 'num', 'Size', 'ox' .. b .. '_size', 0.4, 2.5, 0.05, '%.2fx' }, b > 0 and { 'num', 'Buttons', 'ox' .. b .. '_n', 1, 12, 1, '%.0f' } or { 'num', 'Sets', 'ox0_sets', 1, 3, 1, '%.0f' } }, { 'on', 'Show', on, true } };
                 t[#t + 1] = H.oxp[b];
             end
         end
@@ -2509,7 +2510,10 @@ function H.start()
     if type(cg.os_old) == 'table' then H.old = cg.os_old; else cg.os_old = H.old; end   -- (reloaded half way: the places from before it all)
     if cg.ob_layout == nil then cg.ob_layout = 'rows'; end
     if cg.os_places == nil then                                      -- (the very first time: OmniUI's layout; later: yours as it is)
-        if cg.os_ever then cg.os_places = 'mine'; else cg.os_places, cg.os_all = 'omni', 1.0; H.arrange(1.0); end
+        if cg.os_ever then cg.os_places = 'mine'; else
+            cg.os_places, cg.os_all = 'omni', 1.0; H.arrange(1.0);
+            if O.looks then O.looks.untouched(); end                 -- (a new player: the game's windows and other add-ons stay as they are until picked)
+        end
     end
     cg.os_step = max(1, min(#H.STEPS, floor(tonumber(cg.os_step) or 1)));
     E.EDIT.on = true;                                                -- (every piece shows, with pretend ones where needed)
@@ -2529,8 +2533,8 @@ function H.walk()                                                    -- (drawn l
     local n = max(1, min(#H.STEPS, tonumber(cg.os_step) or 1));
     local st = H.STEPS[n];
     local lite, deep = O.job();
-    local W = floor((n == 1 and 640 or st.wide or 540) * k);
-    local ban = n == 1 and floor((W - 28) * 474 / 1024) or 0;        -- (the logo, over the first step)
+    local W = floor((st.logo and 640 or st.wide or 540) * k);
+    local ban = st.logo and floor((W - 28) * 474 / 1024) or 0;        -- (the logo, over the first step)
     H.lines = H.lines or {};
     local lk = n .. ':' .. floor(W);
     local lines = H.lines[lk] or { '', '', '', '' };                 -- (measured inside the card the first time: words can't be measured outside a window)
@@ -2577,9 +2581,11 @@ function H.walk()                                                    -- (drawn l
             if t then DL.I(dl, t.ptr, x + 14, y + 32 * k, x + W - 14, y + 32 * k + ban, 0, 0, 1, 1, U4(1, 1, 1, 1)); end
         end
         local gp = 3 * k;                                            -- (a mark for each step: done, this one, to come; click one to go there)
-        local mw = (W - 52 * k + gp) / #H.STEPS;
-        for i = 1, #H.STEPS do
-            local mx = x + 26 * k + (i - 1) * mw;
+        local first, last = 1, H.INSTALL;                            -- (the installer's picks; after them, the pieces one by one)
+        if n > last then first, last = last + 1, #H.STEPS; end
+        local mw = (W - 52 * k + gp) / (last - first + 1);
+        for i = first, last do
+            local mx = x + 26 * k + (i - first) * mw;
             local hit, hov = press('st' .. i, mx, y + 10 * k, mw - gp, 16 * k);
             local c = i == n and lite or i < n and deep or { 0.13, 0.30, 0.42 };
             local u = hov and 1.25 or 1;
@@ -2587,22 +2593,30 @@ function H.walk()                                                    -- (drawn l
             if hit then go = i; end
         end
         if not H.lines[lk] then lines = wrap(14 * k, st[3], W - 52 * k); H.lines[lk] = lines; H.at = nil; end
-        two(dl, 40 * k, st[1], x + 26 * k, y + ban + 36 * k, lite, 1, W - 130 * k);
-        O.words(dl, 'omni', 13 * k, n .. ' of ' .. #H.STEPS, x + W - 26 * k, y + ban + 52 * k, GREY, 1, 1);
+        local one, rest = st[1]:match('^(.* )(%S+)$');               -- (its last word in the theme's colour)
+        if one then local tw = O.words(dl, 'omnihead', 40 * k, one, x + 26 * k, y + ban + 36 * k, WH, 1, 0); O.words(dl, 'omnihead', 40 * k, rest, x + 26 * k + tw, y + ban + 36 * k, lite, 1, 0);
+        else two(dl, 40 * k, st[1], x + 26 * k, y + ban + 36 * k, lite, 1, W - 130 * k); end
+        O.words(dl, 'omni', 13 * k, (n - first + 1) .. ' of ' .. (last - first + 1), x + W - 26 * k, y + ban + 52 * k, GREY, 1, 1);
         for i, t in ipairs(lines) do O.words(dl, 'omni', 14 * k, t, x + 26 * k, y + ban + 88 * k + (i - 1) * 20 * k, SOFT, 1, 0); end
         if lh > 0 then O.looks.draw(dl, st.look, x + 26 * k, y + top, W - 52 * k, k); end
         H.setrows(dl, st[4], 'w' .. n .. '_', x + 26 * k, y + top + lh, W - 52 * k, k);
         if gone then O.words(dl, 'omni', 12.5 * k, 'Turned off, or nothing to show here right now.', x + 26 * k, y + HH - 80 * k, GREY, 1, 0); end
         local by, bh = y + HH - 54 * k, 36 * k;
         if n > 1 and tag(dl, 'w_back', x + 26 * k, by, 100 * k, bh, 'Back', 1.15 * k) then go = n - 1; end
-        if n < #H.STEPS then
+        if n == H.INSTALL then
+            if tag(dl, 'w_next', x + W - 366 * k, by, 190 * k, bh, 'Fine-tune every piece', 1.1 * k) then go = n + 1; end
+            if tag(dl, 'w_done', x + W - 166 * k, by, 140 * k, bh, 'Done', 1.15 * k, true) then go = 'end'; end
+        elseif n < #H.STEPS then
             if tag(dl, 'w_skip', x + W - 306 * k, by, 130 * k, bh, 'Finish now', 1.1 * k) then go = 'end'; end
-            if tag(dl, 'w_next', x + W - 166 * k, by, 140 * k, bh, n == 1 and "Let's go" or 'Next', 1.15 * k, true) then go = n + 1; end
+            if tag(dl, 'w_next', x + W - 166 * k, by, 140 * k, bh, 'Next', 1.15 * k, true) then go = n + 1; end
         elseif tag(dl, 'w_done', x + W - 166 * k, by, 140 * k, bh, 'Done', 1.15 * k, true) then go = 'end'; end
     end, true);
     H.incard = false;
     if go == 'end' then H.finish();
-    elseif go then cg.os_step = go; E.save(); H.dirty = nil;
+    elseif go then
+        local d = go < n and -1 or 1;                                -- (a step about bars you don't use: past it)
+        while H.STEPS[go] and H.STEPS[go].on and not H.STEPS[go].on() and H.STEPS[go + d] do go = go + d; end
+        cg.os_step = go; E.save(); H.dirty = nil;
     elseif H.dirty and os.clock() - H.dirty > 1 then H.dirty = nil; E.save(); end
 end
 function H.frame()                                                   -- (each frame, with the action bars)

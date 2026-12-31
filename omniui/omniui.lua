@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.36';
+addon.version = '0.9.37';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -3721,7 +3721,7 @@ ashita.events.register('command', 'yui_command', function(e)
             C.PROF = nil;
             msg(out);
         end); elseif sub == 'mapinfo' then local ok, err = pcall(C.map_info);                           -- (always says something: the line, or why it couldn't)
-        if not ok then msg('Map info failed: ' .. tostring(err)); end elseif sub == 'guide' and args[3] == 'close' then elseif sub == 'setup' or sub == 'guide' or sub == 'tour' then C.OB.hud.fresh = true; cfg.omni_setup = false; cfg.os_step = 1; ui.open = false; elseif sub == 'sizes' then for k, sz in pairs(WATCH.size or {}) do msg(string.format('%s  x=%d  w=%d h=%d', k, tonumber(cfg[k]) or -1, sz[1], sz[2])); end elseif sub == 'lock' or sub == 'unlock' then cfg.locked = (sub == 'lock'); save(); msg(cfg.locked and 'Locked.' or 'Unlocked.'); elseif sub == 'reset' then settings.reset(); msg('Reset to default (reload the addon to move everything back).'); else msg('/omni  - open OmniUI   |   /omni edit   |   /omni icons   |   /omni setups   |   /omni guide   |   /omni lock | unlock   |   /omni chat home   |   /omni reset');
+        if not ok then msg('Map info failed: ' .. tostring(err)); end elseif sub == 'guide' and args[3] == 'close' then elseif sub == 'setup' or sub == 'guide' or sub == 'tour' or sub == 'install' or sub == 'installer' then C.OB.hud.fresh = true; cfg.omni_setup = false; cfg.os_step = 1; ui.open = false; elseif sub == 'sizes' then for k, sz in pairs(WATCH.size or {}) do msg(string.format('%s  x=%d  w=%d h=%d', k, tonumber(cfg[k]) or -1, sz[1], sz[2])); end elseif sub == 'lock' or sub == 'unlock' then cfg.locked = (sub == 'lock'); save(); msg(cfg.locked and 'Locked.' or 'Unlocked.'); elseif sub == 'reset' then settings.reset(); msg('Reset to default (reload the addon to move everything back).'); else msg('/omni  - open OmniUI   |   /omni edit   |   /omni icons   |   /omni setups   |   /omni guide   |   /omni lock | unlock   |   /omni chat home   |   /omni reset');
     end
 end);
 

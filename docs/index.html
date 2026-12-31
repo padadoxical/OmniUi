@@ -82,7 +82,7 @@ footer p{max-width:90ch;margin:.5em 0}
   <h1>One look for <b>all of Vana'diel</b></h1>
   <p>OmniUI is a free interface for Final Fantasy XI on CatsEyeXI. It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.</p>
   <div class="go"><a class="btn main" href="https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip">Download the beta</a><a class="btn" href="#install">How to install</a><a class="btn" href="https://github.com/padadoxical/OmniUi">Source on GitHub</a></div>
-  <p class="ver"><b class="beta">Beta</b> Version 0.9.36, December 31, 2026. <a href="#new">See what's new</a><br>Still being tested, and not reviewed by CatsEyeXI staff yet. Check the server's <a href="https://new.catseyexi.com/addon-policy">addon policy</a> before you use it.</p>
+  <p class="ver"><b class="beta">Beta</b> Version 0.9.37, December 31, 2026. <a href="#new">See what's new</a><br>Still being tested, and not reviewed by CatsEyeXI staff yet. Check the server's <a href="https://new.catseyexi.com/addon-policy">addon policy</a> before you use it.</p>
   <a href="img/screen.jpg"><img class="frame" src="img/screen.jpg" width="1920" height="1080" alt="The whole interface: alliance and party on the left, a skillchain card at the top, target and enemies on the right, two action bars below"></a>
 </div></header>
 <main>
@@ -122,7 +122,7 @@ footer p{max-width:90ch;margin:.5em 0}
   <img class="shot" style="margin-top:32px" loading="lazy" src="img/icons.jpg" width="1168" height="624" alt="A sheet of painted icons: weapons, elements, shields, potions, instruments and more">
 </section>
 <section class="wrap pair">
-  <div><h2>Before <b>and after</b></h2><p>Drag across the picture. The guided setup shows you the same choice for each part, so you keep only the changes you like. You can switch any of them back later.</p></div>
+  <div><h2>Before <b>and after</b></h2><p>Drag across the picture. The installer shows you the same choice for each part, so only what you pick changes. You can switch any of them back later.</p></div>
   <div>
     <div class="tabs" role="group" aria-label="What to compare"><button aria-pressed="true" data-k="menus">Menus</button><button aria-pressed="false" data-k="tip">Help text</button><button aria-pressed="false" data-k="fx">Effects</button><button aria-pressed="false" data-k="zone">Loading</button></div>
     <div class="frame"><div class="cmp"><img class="old" src="img/menus-game.jpg" alt="Before"><img class="new" src="img/menus-omni.jpg" alt="With OmniUI"><i></i><input type="range" min="0" max="100" value="50" aria-label="Compare before and after"></div></div>
@@ -136,8 +136,8 @@ footer p{max-width:90ch;margin:.5em 0}
 </section>
 <section class="wrap">
   <h2>Keyboard <b>or controller</b></h2>
-  <p>Add key bars, a controller cross bar, or both. Every button holds its own macro and picture, and they change with your macro book.</p>
-  <img class="shot" style="margin-top:32px" loading="lazy" src="img/cross-bar.jpg" width="1920" height="250" alt="A controller cross bar with the L2 side lit, between two key bars and over a third">
+  <p>Pick one layout: Ctrl and Alt, a hotbar with your own keys, or a controller cross bar. The others hide, and all three show the same macros and follow your macro book.</p>
+  <img class="shot" style="margin-top:32px" loading="lazy" src="img/layouts.jpg" width="1196" height="650" alt="The Your bars page: three layout cards with the same macros on each, the hotbar picked">
   <img class="shot" style="margin-top:20px" loading="lazy" src="img/set-keys.jpg" width="920" height="230" alt="Setting keys: each button shows its key, and the one under the mouse is outlined">
 </section>
 <section class="wrap">
@@ -155,22 +155,22 @@ footer p{max-width:90ch;margin:.5em 0}
   </div>
 </section>
 <section class="wrap pair new" id="new">
-  <div><h2>New in <b>0.9.36</b></h2>
+  <div><h2>New in <b>0.9.37</b></h2>
     <ul>
+      <li><strong>New installer</strong>Three picks: your theme, your bars, and how far the theme goes. Fine-tuning every piece is optional at the end. Run it again any time with Run installer, at the top of /omni.</li>
+      <li><strong>You decide what changes</strong>Game menus, menu help, game letters, zone screens, effect icons and the Party Finder app, each with a picture in your theme. On a new install nothing there changes unless you pick it.</li>
+      <li><strong>Pick your layout</strong>Ctrl and Alt, Hotbar or Cross bar, each shown with your own macros on it. Click one and the others hide.</li>
+      <li><strong>Your macros on every layout</strong>Your Ctrl and Alt macros show on the Hotbar and the Cross bar by themselves, and follow your macro book and page. Change one anywhere and it changes everywhere.</li>
+      <li><strong>One cross that swaps</strong>Hold L2, R2 or both and the Cross bar changes in place. L1 and R1 turn your macro page while you hold. The older look is still there as Side by side.</li>
       <li><strong>New Party Finder buttons</strong>Chad and Pearl have new drawings on their Party Finder buttons. They change over by themselves after you update.</li>
       <li><strong>One macro, both bars</strong>Add a macro to a key bar or the controller cross bar and it works on both. Macros you already had stay. If both bars already had different ones, they stay separate until you turn on Shared macros under Action bars.</li>
       <li><strong>Dark is now called Chad</strong>The black and lime theme goes by its real name.</li>
-      <li><strong>Pick how you play</strong>Mouse and keyboard, controller, or both: one click under Action bars, Your bars turns on the right bars. It is in the guided setup too.</li>
-      <li><strong>Set your keys faster</strong>Type <code>/omni keys</code>, point at a button and press a key. A new button there gives the first bar 1 to = at once, and leaves keys already in use alone.</li>
-      <li><strong>Party Finder follows your theme</strong>Its colors and its button change with OmniUI's theme, with Chad and Pearl on the button.</li>
-      <li><strong>Zone names for Chad and Pearl</strong>Glowing crystals behind the name on Chad, a mushroom forest on Pearl.</li>
-      <li><strong>Three themes</strong>Omni is the blue and orange you know. Chad is black with bright white letters and lime. Pearl is light green with red, and black letters in the chat. Everything changes together: frames, menus, bars, chat, zone names, the loading screen, the target arrow and your face on the map. Pick one under General, Themes, or in the guided setup.</li>
     </ul></div>
   <img class="frame" loading="lazy" src="img/home-points.jpg" width="500" height="280" style="width:100%" alt="The home point list for Ru'Aun Gardens, with all six choices showing">
 </section>
 <section class="wrap pair flip">
-  <div><h2>It walks you <b>through it</b></h2><p>The guided setup lights up one piece at a time. Drag it, size it and choose what it shows, then move on.</p><p>Save the result as a setup to use on another character or another PC.</p></div>
-  <img class="frame" loading="lazy" src="img/setup.jpg" alt="A guided setup step with two pictures to choose between">
+  <div><h2>It walks you <b>through it</b></h2><p>Three picks and you can play. If you want to fine-tune, one piece lights up at a time. Drag it, size it and choose what it shows, then move on.</p><p>Save the result as a setup to use on another character or another PC.</p></div>
+  <img class="frame" loading="lazy" src="img/extend.jpg" width="990" height="665" alt="The installer: six cards for the game menus, zone screens and Party Finder, each themed or left as it was">
 </section>
 <section class="wrap" id="install">
   <h2>Install <b>it</b></h2>
@@ -178,7 +178,7 @@ footer p{max-width:90ch;margin:.5em 0}
   <ol>
     <li><div><strong>Download <a href="https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip">OmniUI</a></strong><p>It is about 140 MB, because it comes with its maps and icons.</p></div></li>
     <li><div><strong>Copy the <code>omniui</code> folder into your add-ons folder</strong><p>Open the zip and the <code>OmniUi-main</code> folder in it. Copy <code>omniui</code> from there to <code>catseyexi-client\Vanacore\addons\ashita</code>. You should end up with <code>ashita\omniui\omniui.lua</code>.</p></div></li>
-    <li><div><strong>Type <code>/addon load omniui ashita</code> in game</strong><p>Press Install when it asks. The guided setup opens right after.</p></div></li>
+    <li><div><strong>Type <code>/addon load omniui ashita</code> in game</strong><p>Press Install when it asks. Then pick your theme, your bars and how far the theme goes.</p></div></li>
   </ol>
   <p>Load only one full interface add-on at a time.</p>
 </section>
@@ -188,8 +188,8 @@ footer p{max-width:90ch;margin:.5em 0}
     <tr><td><code>/omni</code></td><td>Open or close the settings</td></tr>
     <tr><td><code>/omni edit</code></td><td>Move and resize everything</td></tr>
     <tr><td><code>/omni icons</code></td><td>Edit your buttons: macros and pictures</td></tr>
-    <tr><td><code>/omni keys</code></td><td>Set the keys of your key bars</td></tr>
-    <tr><td><code>/omni setup</code></td><td>Run the guided setup again</td></tr>
+    <tr><td><code>/omni keys</code></td><td>Set the keys of your hotbar</td></tr>
+    <tr><td><code>/omni setup</code></td><td>Run the installer again</td></tr>
     <tr><td><code>/omni setups</code></td><td>Save, export or import your setup</td></tr>
     <tr><td><code>/omni zone</code></td><td>Preview the loading screen and zone name</td></tr>
   </table></div>

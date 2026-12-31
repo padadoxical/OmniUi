@@ -106,7 +106,7 @@ function I.draw()
             end
             local mid, bw = x + W / 2, 200 * k;
             if I.state == 'ask' then
-                words('Welcome to OmniUI. Press Install, and the guided setup opens right after.', y + 384 * k);
+                words('Welcome to OmniUI. Press Install, then pick your theme, your bars and how far your theme goes.', y + 384 * k);
                 if button('no', mid - bw - 10 * k, bw, 'Not now') then I.state = 'over'; end
                 if button('go', mid + 10 * k, bw, 'Install', true) then I.start(); end
             elseif I.state == 'work' then

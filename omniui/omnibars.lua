@@ -190,10 +190,11 @@ local function ikey(id)                                              -- (kept by
     local n = M.names[id] or ''; return n ~= '' and 'n.' .. n or 'n.#' .. id;
 end
 local function nkey(id) local n = C.MB.names[id] or ''; return n ~= '' and 'n.' .. n or 'n.#' .. id; end   -- (its book not known: by its name)
-function O.icon(id) if id >= 100 then local s = O.X and O.X.slot(id); return s and s.p or nil; end local t = cfg().ob_icons; if type(t) ~= 'table' then return nil; end return t[ikey(id)] or t[nkey(id)]; end
+function O.icon(id) if id >= 100 and O.X then id = O.X.real(id); end if id >= 100 then local s = O.X and O.X.slot(id); return s and s.p or nil; end local t = cfg().ob_icons; if type(t) ~= 'table' then return nil; end return t[ikey(id)] or t[nkey(id)]; end
 function O.does(id) local w = O.what(id); return w.ws or #w.acts == 1 and w.acts[1].nm or nil; end   -- (the one spell, ability or weapon skill a button is for)
 local function byname(n) local t = cfg().ob_byname; return n and type(t) == 'table' and t[n] or nil; end
 function O.set_icon(id, pic)                                         -- (nil: by itself again)
+    if id >= 100 then id = O.X.real(id); end
     if id >= 100 then
         local s = O.X.slot(id) or {};
         O.X.put(id, s.n, s.l, pic);
@@ -299,18 +300,19 @@ local function words(dl, kind, px, str, x, y, col, a, al, room)      -- (al: 0 f
     E.unsized(p);
     return w;
 end
-local function pie(dl, x, y, s, f, col)                              -- (the part of the square still to wait: it opens clockwise from the top)
+local function pie(dl, x, y, s, f, col, round)                       -- (the part of the square still to wait: it opens clockwise from the top)
     if f <= 0.01 then return; end
-    if f > 0.99 then DL.RF(dl, x, y, x + s, y + s, col, 0); return; end
+    if f > 0.99 then DL.RF(dl, x, y, x + s, y + s, col, round and s / 2 or 0); return; end
     local cx, cy, h = x + s / 2, y + s / 2, s / 2;
     local function at(t)                                             -- (t 0..1 round the square's edge, from the top's middle)
         local a = t * 2 * math.pi;
         local sx, sy = math.sin(a), -math.cos(a);
-        local m = max(math.abs(sx), math.abs(sy));
+        local m = round and 1 or max(math.abs(sx), math.abs(sy));
         return cx + sx / m * h, cy + sy / m * h;
     end
     local stops = { 1 - f };
-    for _, q in ipairs({ 0.125, 0.375, 0.625, 0.875 }) do if q > 1 - f then stops[#stops + 1] = q; end end
+    if round then for q = 1, 31 do if q / 32 > 1 - f then stops[#stops + 1] = q / 32; end end
+    else for _, q in ipairs({ 0.125, 0.375, 0.625, 0.875 }) do if q > 1 - f then stops[#stops + 1] = q; end end end
     stops[#stops + 1] = 1;
     for i = 1, #stops - 1 do
         local x1, y1 = at(stops[i]); local x2, y2 = at(stops[i + 1]);
@@ -362,42 +364,44 @@ local function button(dl, g, k, x, y, s, a, cd, o)                   -- (one but
     if et and et < 0.6 then                                          -- (pressed: a ring runs out of it, and it goes in)
         for r = 0, 1 do
             local f = (et - r * 0.10) / 0.5;
-            if f > 0 and f < 1 then local q = f * s * 0.34; DL.R(dl, bx - q, by - q, bx + bs + q, by + bs + q, U4(EC[1], EC[2], EC[3], (1 - f) * a), 0, 0, max(2, s * 0.07 * (1 - f))); end
+            if f > 0 and f < 1 then local q = f * s * 0.34; DL.R(dl, bx - q, by - q, bx + bs + q, by + bs + q, U4(EC[1], EC[2], EC[3], (1 - f) * a), o.round and bs / 2 + q or 0, 0, max(2, s * 0.07 * (1 - f))); end
         end
         if et < 0.16 then local q = floor(s * 0.08); x, y, s = x + q, y + q, s - 2 * q; end
     end
-    for i = 3, 1, -1 do DL.RF(dl, x - i, y - i + 2, x + s + i, y + s + i + 2, U4(0, 0, 0, 0.16 * a), 2); end   -- (a soft shadow)
-    DL.RF(dl, x, y, x + s, y + s, U4(0.035, 0.082, 0.157, (w.kind == 'empty' and 0.60 or 0.95) * a), 0);
+    local rr = o.round and s / 2 or 0;                               -- (the cross bar's are round)
+    for i = 3, 1, -1 do DL.RF(dl, x - i, y - i + 2, x + s + i, y + s + i + 2, U4(0, 0, 0, 0.16 * a), rr > 0 and rr + i or 2); end   -- (a soft shadow)
+    DL.RF(dl, x, y, x + s, y + s, U4(0.035, 0.082, 0.157, (w.kind == 'empty' and 0.60 or 0.95) * a), rr);
     if w.kind ~= 'empty' then
         local top = off and { 0.040, 0.110, 0.185 } or { 0.065, 0.225, 0.350 };
         local bot = off and { 0.028, 0.062, 0.120 } or { 0.035, 0.088, 0.170 };
         local ct, cb = U4(top[1], top[2], top[3], a), U4(bot[1], bot[2], bot[3], a);
-        DL.RFM(dl, x, y, x + s, y + s, ct, ct, cb, cb);
-        if not off then DL.RF(dl, x, y + s - max(2, floor(s * 0.05)), x + s, y + s, U4(lite[1], lite[2], lite[3], a), 0); end   -- (ready: a bright foot)
+        if rr > 0 then DL.RF(dl, x, y, x + s, y + s, ct, rr); else DL.RFM(dl, x, y, x + s, y + s, ct, ct, cb, cb); end
+        if not off and rr == 0 then DL.RF(dl, x, y + s - max(2, floor(s * 0.05)), x + s, y + s, U4(lite[1], lite[2], lite[3], a), 0); end   -- (ready: a bright foot)
         local lum = off and 0.38 or 1;
-        local d = floor(s * 0.13);
+        local d = floor(s * (rr > 0 and 0.17 or 0.13));
         local t = picture(id, w, s - 2 * d);
         if t then DL.I(dl, t.ptr, x + d, y + d - s * 0.08, x + s - d, y + s - d - s * 0.08, 0, 0, 1, 1, U4(lum, lum, lum, a)); end
     end
     if w.kind == 'empty' and O.icon(id) then                         -- (a picture on a button with no macro yet: there, but dim)
-        local d = floor(s * 0.13);
+        local d = floor(s * (rr > 0 and 0.17 or 0.13));
         local t = picture(id, w, s - 2 * d);
         if t then DL.I(dl, t.ptr, x + d, y + d - s * 0.08, x + s - d, y + s - d - s * 0.08, 0, 0, 1, 1, U4(0.6, 0.6, 0.6, a)); end
     end
-    if secs then pie(dl, x, y, s, left, U4(0, 0, 0, 0.55 * a)); end
-    if et and et < 0.35 then local f = 1 - et / 0.35; DL.RF(dl, x, y, x + s, y + s, bad and U4(1, 0.15, 0.10, 0.75 * f * a) or U4(1, 0.90, 0.70, 0.88 * f * a), 0); end
+    if secs then pie(dl, x, y, s, left, U4(0, 0, 0, 0.55 * a), rr > 0); end
+    if et and et < 0.35 then local f = 1 - et / 0.35; DL.RF(dl, x, y, x + s, y + s, bad and U4(1, 0.15, 0.10, 0.75 * f * a) or U4(1, 0.90, 0.70, 0.88 * f * a), rr); end
     local ring, name = nil, M.names[id] or '';
     if st == 'on' or st == 'oncd' then ring = lite; elseif st == 'ws' then ring = GOLD; end
     local fight = o.fight;                                           -- (it closes the skillchain open on your target, or bursts on the one just made)
     if fight and w.ws and fight.close[w.ws:lower()] then name, ring = tostring(fight.close[w.ws:lower()][1]), fight.go and WH or GOLD;
     elseif fight and w.elem and fight.burst[w.elem] then name, ring = 'BURST', WH; end
     if o.pick then ring = WH; end
-    if ring then DL.R(dl, x + 1, y + 1, x + s - 1, y + s - 1, U4(ring[1], ring[2], ring[3], a), 0, 0, max(2, s * 0.045)); end
-    DL.R(dl, x, y, x + s, y + s, U4(0, 0, 0, a), 0, 0, 1);
+    if ring then DL.R(dl, x + 1, y + 1, x + s - 1, y + s - 1, U4(ring[1], ring[2], ring[3], a), max(0, rr - 1), 0, max(2, s * 0.045));
+    elseif rr > 0 then local h = (w.kind == 'empty' or off) and 0.45 or 1; DL.R(dl, x + 1, y + 1, x + s - 1, y + s - 1, U4(lite[1] * h, lite[2] * h, lite[3] * h, a), rr - 1, 0, max(1.5, s * 0.035)); end   -- (round: its rim is its light)
+    DL.R(dl, x, y, x + s, y + s, U4(0, 0, 0, a), rr, 0, 1);
     if et then                                                       -- (as long as its macro runs: a bright frame, and a line along the top that runs down)
         local p = bad and 1 or 0.65 + 0.35 * math.sin(os.clock() * 9);
         local th = max(3, floor(s * 0.065));
-        DL.R(dl, x - 1, y - 1, x + s + 1, y + s + 1, U4(EC[1], EC[2], EC[3], p * a), 0, 0, th);
+        DL.R(dl, x - 1, y - 1, x + s + 1, y + s + 1, U4(EC[1], EC[2], EC[3], p * a), rr > 0 and rr + 1 or 0, 0, th);
         DL.RF(dl, x, y - th - 5, x + s, y - 4, U4(0, 0, 0, 0.85 * a), 0);
         DL.RF(dl, x + 1, y - th - 4, x + 1 + (s - 2) * (1 - ef), y - 5, U4(EC[1], EC[2], EC[3], a), 0);
     end
@@ -709,14 +713,15 @@ function O.game_editor()
 end
 function O.pictures(dl, x, y, W, H, k)
     local lite, deep = O.ORANGE[1], O.ORANGE[2];
+    if O.X.home then O.sel = O.X.home(O.sel); end                     -- (its button in the layout you use)
     local id = O.sel;
     local gap = floor(6 * k);
     local lab = floor(52 * k);
     local s = floor(min(60 * k, (W - lab - 9 * gap) / 10));
     do local h = O.X.header(dl, x, y, W, k); y, H = y + h, H - h; end
-    local own = id >= 100;
-    if own then O.X.buttons(dl, x, y, W, k, s, gap, lab); end
-    for g = 1, own and 0 or 2 do
+    local bars = id >= 100;
+    if bars then O.X.buttons(dl, x, y, W, k, s, gap, lab); end
+    for g = 1, bars and 0 or 2 do
         local yy = y + (g - 1) * (s + gap);
         words(dl, 'omnihead', 24 * k, g == 1 and 'CTRL' or 'ALT', x + lab - 10 * k, yy + s / 2 - 13 * k, g == floor(id / 10) + 1 and lite or GREY, 1, 1);
         for b = 0, 9 do
@@ -731,6 +736,8 @@ function O.pictures(dl, x, y, W, H, k)
         end
     end
     local tag = O.hud.tools.tag;
+    id = O.X.real(O.sel);                                            -- (from here on: the macro it plays)
+    local own = id >= 100;
     -- the book and the page, at the right of the bars
     local bk, pg = nil, nil; pcall(function() bk, pg = C.mb_bookpage(); end);
     local rx = x + lab + 10 * (s + gap) + floor(14 * k);
@@ -914,7 +921,7 @@ function O.init(env)
     local N, Z = env.EDIT.NAMES, env.EDIT.SIZE;
     N.ob1_x, N.ob2_x, Z.ob1_x, Z.ob2_x = 'Ctrl bar', 'Alt bar', { 'ob1_size', 0.4, 2.5 }, { 'ob2_size', 0.4, 2.5 };
     local listed = env.EDIT.listed;
-    env.EDIT.listed = function(k) if k == 'ob1_x' or k == 'ob2_x' then return cfg().macrobar ~= false; elseif k == 'om_x' then return O.meter ~= nil and O.meter.on(); elseif O.hud and O.hud.KEYS[k] then return O.hud.on(O.hud.KEYS[k]); end return listed(k); end;
+    env.EDIT.listed = function(k) if k == 'ob1_x' or k == 'ob2_x' then return cfg().macrobar ~= false and cfg().ob_use ~= false; elseif k == 'om_x' then return O.meter ~= nil and O.meter.on(); elseif O.hud and O.hud.KEYS[k] then return O.hud.on(O.hud.KEYS[k]); end return listed(k); end;
     local okm, m = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnimeter.lua');   -- (the damage meter's look)
     if okm and type(m) == 'table' then O.meter = m; m.init(env, O); else E.err('omnimeter', m); end
     local okh, h = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnihud.lua');   -- (you, party, enemies, treasure, compass)

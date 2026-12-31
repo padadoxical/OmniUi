@@ -216,11 +216,116 @@ function L.themes(dl, x, y, W, k)
         end
     end
 end
+------------------------------------------------------------------ how far the theme goes: the game's own windows and the other add-ons, each with a small picture of it
+L.REACH = {
+    { 'menus', 'Game menus', 'The game', 'Magic, Items, Trust and every other list.' },
+    { 'tip', 'Menu help', 'The game', 'What a choice does, beside the menu.' },
+    { 'text', 'Game letters', 'The game', 'Status, Equipment and the like.' },
+    { 'zone', 'Loading and zones', 'The game', 'The loading screen and zone names.' },
+    { 'fx', 'Your effects', 'The game', 'The icons for buffs and debuffs.' },
+    { 'pf', 'Party Finder', 'VanaCore app', 'Window, pop-ups and button.' },
+};
+function L.untouched() for _, q in ipairs(L.REACH) do if q[1] ~= 'pf' then L.LOOKS[q[1]].set(false); end end end
+local PREVIEW = {};                                                  -- (drawn as OmniUI draws, so in the theme that is on. x0, y0: the picture's corner; s: its size against 480 x 270)
+local function pane(dl, x0, y0, x1, y1)
+    local p, q = U4(0.047, 0.180, 0.290, 1), U4(0.028, 0.068, 0.138, 1);
+    DL.RFM(dl, floor(x0), floor(y0), floor(x1), floor(y1), p, p, q, q); DL.R(dl, floor(x0), floor(y0), floor(x1), floor(y1), U4(0, 0, 0, 1), 0, 0, 1);
+end
+local function rows(dl, x, y, w, s, list)
+    local hi, lo = O.ORANGE[1], O.ORANGE[2];
+    pane(dl, x, y, x + w * s, y + (18 + 40 * #list) * s);
+    corners(dl, x, y, x + w * s, y + (18 + 40 * #list) * s, hi, 14 * s, 3 * s);
+    for i, t in ipairs(list) do
+        local ry = y + (10 + (i - 1) * 40) * s;
+        if i == 1 then DL.RF(dl, floor(x + 12 * s), floor(ry), floor(x + (w - 12) * s), floor(ry + 36 * s), U4(lo[1], lo[2], lo[3], 1), 0); end
+        O.words(dl, 'omni', 24 * s, t, x + 26 * s, ry + 3 * s, WH, 1, 0);
+    end
+end
+function PREVIEW.menus(dl, x, y, s) rows(dl, x + 128 * s, y + 45 * s, 225, s, { 'Magic', 'Abilities', 'Trust', 'Items' }); end
+function PREVIEW.tip(dl, x, y, s)
+    rows(dl, x + 18 * s, y + 45 * s, 160, s, { 'Cure', 'Protect', 'Stone', 'Water' });
+    local hi = O.ORANGE[1];
+    pane(dl, x + 194 * s, y + 60 * s, x + 464 * s, y + 140 * s);
+    DL.RF(dl, floor(x + 194 * s), floor(y + 60 * s), floor(x + 200 * s), floor(y + 140 * s), U4(hi[1], hi[2], hi[3], 1), 0);
+    local w = O.words(dl, 'omnihead', 28 * s, 'MAGIC ', x + 212 * s, y + 68 * s, WH, 1, 0);
+    O.words(dl, 'omnihead', 28 * s, 'LIST', x + 212 * s + w, y + 68 * s, hi, 1, 0);
+    O.words(dl, 'omni', 20 * s, "Restores target's HP.", x + 212 * s, y + 102 * s, WH, 1, 0, 244 * s);
+end
+function PREVIEW.zone(dl, x, y, s)
+    DL.RF(dl, floor(x), floor(y), floor(x + 480 * s), floor(y + 270 * s), U4(0.02, 0.02, 0.025, 1), 0);
+    local t = E.tex(OMNI_THEME.file('omni_ruins.png'));
+    if t then DL.I(dl, t.ptr, floor(x + 8 * s), floor(y + 22 * s), floor(x + 472 * s), floor(y + 149 * s), 0, 0, 1, 1, U4(1, 1, 1, 1)); end
+    local hi, lo = O.ORANGE[1], O.ORANGE[2];
+    O.words(dl, 'omni', 46 * s, 'VALKURM DUNES', x + 240 * s, y + 58 * s, hi, 1, 0.5, 430 * s);
+    DL.RF(dl, floor(x + 48 * s), floor(y + 190 * s), floor(x + 432 * s), floor(y + 204 * s), U4(0.035, 0.082, 0.157, 1), 0);
+    DL.RF(dl, floor(x + 48 * s), floor(y + 190 * s), floor(x + 362 * s), floor(y + 204 * s), U4(lo[1], lo[2], lo[3], 1), 0);
+    DL.R(dl, floor(x + 48 * s), floor(y + 190 * s), floor(x + 432 * s), floor(y + 204 * s), U4(0, 0, 0, 1), 0, 0, 1);
+    O.words(dl, 'omni', 18 * s, 'Loading 13 of 16', x + 48 * s, y + 212 * s, SOFT, 1, 0);
+end
+function PREVIEW.pf(dl, x, y, s)
+    local hi = O.ORANGE[1];
+    local t = E.tex('../extras/' .. PF.icon_of(true));
+    if t then DL.I(dl, t.ptr, floor(x + 14 * s), floor(y + 85 * s), floor(x + 104 * s), floor(y + 175 * s), 0, 0, 1, 1, U4(1, 1, 1, 1)); end
+    pane(dl, x + 114 * s, y + 80 * s, x + 464 * s, y + 188 * s);
+    DL.RF(dl, floor(x + 114 * s), floor(y + 80 * s), floor(x + 120 * s), floor(y + 188 * s), U4(hi[1], hi[2], hi[3], 1), 0);
+    local w = O.words(dl, 'omnihead', 38 * s, 'NEW ', x + 136 * s, y + 92 * s, WH, 1, 0);
+    O.words(dl, 'omnihead', 38 * s, 'PARTY', x + 136 * s + w, y + 92 * s, hi, 1, 0);
+    O.words(dl, 'omni', 23 * s, 'Valkurm Dunes  2 / 6', x + 136 * s, y + 140 * s, WH, 1, 0, 316 * s);
+end
+local function reach_size(W, k) local w = floor((W - 24 * k) / 3); return w, floor(w * 0.44), floor(w * 0.44) + floor(52 * k); end
+function L.reach_h(W, k) local _, _, h = reach_size(W, k); return 2 * h + floor(58 * k); end
+function L.reach(dl, x, y, W, k)
+    local lite, deep = O.ORANGE[1], O.ORANGE[2];
+    local w, ph, h = reach_size(W, k);
+    local tag = H.tools.tag;
+    local all, none = true, true;
+    for _, q in ipairs(L.REACH) do local v = L.LOOKS[q[1]]; if not v.ready or v.ready() then if v.get() then none = false; else all = false; end end end
+    local function every(on) for _, q in ipairs(L.REACH) do local v = L.LOOKS[q[1]]; if (not v.ready or v.ready()) and v.get() ~= on then v.set(on); end end H.dirty = os.clock(); end
+    if tag(dl, 'reach_all', x, y, 140 * k, 30 * k, 'Theme everything', 1.1 * k, all) and not all then every(true); end
+    if tag(dl, 'reach_none', x + 148 * k, y, 140 * k, 30 * k, 'Leave them all', 1.1 * k, none) and not none then every(false); end
+    O.words(dl, 'omni', 13 * k, 'Or click them one by one.', x + 302 * k, y + 7 * k, GREY, 1, 0, W - 304 * k);
+    for i, q in ipairs(L.REACH) do
+        local v = L.LOOKS[q[1]];
+        local px, py = floor(x + ((i - 1) % 3) * (w + 12 * k)), floor(y + 42 * k + floor((i - 1) / 3) * (h + 12 * k));
+        local ok = not v.ready or v.ready();
+        local on = ok and v.get();
+        imgui.SetCursorScreenPos({ px, py });
+        local hit = imgui.InvisibleButton('##oh_reach_' .. q[1], { w, h });
+        local hov = imgui.IsItemHovered();
+        if O.pad and H.incard then local n = 'reach_' .. q[1]; if O.pad.item(n, 'button', px, py, w, h) then hit = true; end hov = hov or O.pad.on(n); end
+        DL.RF(dl, px, py, px + w, py + h, U4(0.035, 0.090, 0.165, 1), 0);
+        -- the picture: OmniUI's in your theme, or the game's (the middle of it: the cards are low)
+        local s = w / 480;
+        local off = (270 * s - ph) / 2;
+        local clip = pcall(function() dl:PushClipRect({ px, py }, { px + w, py + ph }, true); end);
+        local t = E.tex('setup/' .. q[1] .. '_' .. (((on or not ok) and 'omni') or 'game') .. '.png');
+        local fine = true;
+        if on and PREVIEW[q[1]] or not ok then
+            DL.RF(dl, px, py, px + w, py + ph, U4(0.16, 0.20, 0.17, 1), 0);
+            fine = pcall(PREVIEW[q[1]], dl, px, py - off, s);
+        end
+        if t and (not fine or not (on and PREVIEW[q[1]] or not ok)) then local u = off / (270 * s); DL.I(dl, t.ptr, px, py, px + w, py + ph, 0, u, 1, 1 - u, U4(1, 1, 1, 1)); end
+        if not ok then DL.RF(dl, px, py, px + w, py + ph, U4(0, 0, 0, 0.55), 0); end
+        if clip then pcall(function() dl:PopClipRect(); end); end
+        DL.RF(dl, px, py + ph, px + w, py + h, U4(0.035, 0.090, 0.165, 1), 0);
+        local ty = py + ph + 6 * k;
+        O.words(dl, 'omnihead', 21 * k, q[2]:upper(), px + 10 * k, ty, on and lite or WH, 1, 0, w - 100 * k);
+        O.words(dl, 'omni', 11.5 * k, not ok and 'Not running. It can follow later, from /omni.' or q[3] == 'The game' and q[4] or q[3] .. '. ' .. q[4], px + 10 * k, ty + 25 * k, SOFT, 1, 0, w - 20 * k);
+        if ok then
+            DL.RF(dl, px + w - 86 * k, ty, px + w - 8 * k, ty + 21 * k, on and U4(deep[1], deep[2], deep[3], 1) or U4(0.075, 0.170, 0.290, 1), 0);
+            O.words(dl, 'omni', 11.5 * k, on and 'Themed' or 'As it was', px + w - 47 * k, ty + 3 * k, WH, 1, 0.5);
+        end
+        DL.R(dl, px, py, px + w, py + h, on and U4(lite[1], lite[2], lite[3], 1) or hov and ok and U4(1, 1, 1, 0.7) or U4(0, 0, 0, 1), 0, 0, on and 2 or 1);
+        if hit and ok then v.set(not on); H.dirty = os.clock(); end
+    end
+end
 function L.height(W, k, name)
-    if name == 'themes' then return floor((TALL + 14) * k); end
+    if name == 'reach' then return L.reach_h(W, k); end
+    if name == 'themes' then return floor((TALL + 14) * k); elseif name == 'bars' then return O.X and O.X.cards_h(k) or 0; end
     return floor((W - 14 * k) / 2 * 270 / 480) + floor(44 * k); end
 function L.draw(dl, name, x, y, W, k)                                -- (both pictures side by side; click one to have it)
-    if name == 'themes' then L.themes(dl, x, y, W, k); return; end
+    if name == 'reach' then L.reach(dl, x, y, W, k); return; end
+    if name == 'themes' then L.themes(dl, x, y, W, k); return; elseif name == 'bars' then if O.X then O.X.cards(dl, x, y, W, k); end return; end
     local q = L.LOOKS[name];
     if not q then return; end
     if q.ready and not q.ready() then O.words(dl, 'omni', 14 * k, q.no, x, y + 8 * k, GREY, 1, 0, W); return; end

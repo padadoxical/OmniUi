@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.36
+## New in 0.9.37
 
+- **New installer:** Three picks: your theme, your bars, and how far the theme goes. Fine-tuning every piece is optional at the end. Run it again any time with Run installer, at the top of /omni.
+- **You decide what changes:** Game menus, menu help, game letters, zone screens, effect icons and the Party Finder app, each with a picture in your theme. On a new install nothing there changes unless you pick it.
+- **Pick your layout:** Ctrl and Alt, Hotbar or Cross bar, each shown with your own macros on it. Click one and the others hide.
+- **Your macros on every layout:** Your Ctrl and Alt macros show on the Hotbar and the Cross bar by themselves, and follow your macro book and page. Change one anywhere and it changes everywhere.
+- **One cross that swaps:** Hold L2, R2 or both and the Cross bar changes in place. L1 and R1 turn your macro page while you hold. The older look is still there as Side by side.
 - **New Party Finder buttons:** Chad and Pearl have new drawings on their Party Finder buttons. They change over by themselves after you update.
 - **One macro, both bars:** Add a macro to a key bar or the controller cross bar and it works on both. Macros you already had stay. If both bars already had different ones, they stay separate until you turn on Shared macros under Action bars.
 - **Dark is now called Chad:** The black and lime theme goes by its real name.
-- **Pick how you play:** Mouse and keyboard, controller, or both: one click under Action bars, Your bars turns on the right bars. It is in the guided setup too.
-- **Set your keys faster:** Type `/omni keys`, point at a button and press a key. A new button there gives the first bar 1 to = at once, and leaves keys already in use alone.
-- **Party Finder follows your theme:** Its colors and its button change with OmniUI's theme, with Chad and Pearl on the button.
-- **Zone names for Chad and Pearl:** Glowing crystals behind the name on Chad, a mushroom forest on Pearl.
-- **Three themes:** Omni is the blue and orange you know. Chad is black with bright white letters and lime. Pearl is light green with red, and black letters in the chat. Everything changes together: frames, menus, bars, chat, zone names, the loading screen, the target arrow and your face on the map. Pick one under General, Themes, or in the guided setup.
 
 ## In the game
 
@@ -53,7 +53,7 @@ Type `/omni edit` and drag any piece. Each one has its own size, and you can hid
 
 1. [Download OmniUI](https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip) (about 140 MB: it comes with its maps and icons).
 2. Open the zip and the `OmniUi-main` folder in it. Copy the `omniui` folder from there into `catseyexi-client\Vanacore\addons\ashita`. You should end up with `ashita\omniui\omniui.lua`.
-3. In game, type `/addon load omniui ashita` and press **Install**. The guided setup opens right after.
+3. In game, type `/addon load omniui ashita` and press **Install**. Then pick your theme, your bars and how far the theme goes.
 
 Load only one full interface add-on at a time.
 
@@ -63,7 +63,7 @@ Load only one full interface add-on at a time.
 |---|---|
 | ![Edit buttons](docs/img/edit-buttons.jpg) | **Action bars.** Your Ctrl and Alt macros with recast times. Edit the macro and choose from more than 400 icons on one page. |
 | ![Settings](docs/img/settings.jpg) | **One settings window.** Everything is under `/omni`, and changes show right away. |
-| ![Guided setup](docs/img/setup.jpg) | **Guided setup.** Place, size and choose each piece, with before and after pictures. |
+| ![Installer](docs/img/extend.jpg) | **Installer.** Pick your theme, your bars and how far the theme goes. Then fine-tune each piece if you like. |
 | ![Icons](docs/img/icons.jpg) | **More than 400 painted icons** for buttons, lists and effects. |
 | ![Away screen](docs/img/afk.jpg) | **Away screen.** One for each theme, with the time, your zone, and a card for each tell or invite. |
 | ![Loading screen](docs/img/loading.jpg) | **Loading screen and zone names.** |
@@ -80,8 +80,8 @@ There is also a party and alliance list in job colors, an enemy list, a skillcha
 | `/omni` | Open or close the settings |
 | `/omni edit` | Move and resize everything |
 | `/omni icons` | Edit your buttons: macros and pictures |
-| `/omni keys` | Set the keys of your key bars |
-| `/omni setup` | Run the guided setup again |
+| `/omni keys` | Set the keys of your hotbar |
+| `/omni setup` | Run the installer again |
 | `/omni setups` | Save, export or import your setup |
 | `/omni update` | Look for a new version and install it |
 | `/omni zone` | Preview the loading screen and zone name |
