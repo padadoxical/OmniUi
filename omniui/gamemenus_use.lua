@@ -68,6 +68,68 @@ function U.cant(window, name)
     if t > 0 then return true, t / 60; end
     return s.on[16] == true or (w.tp > 0 and s.tp < w.tp and not s.on[376]) or (w.mp > 0 and s.mp < w.mp);   -- (376 Trance: dances are free)
 end
+-- A scroll, by its name in a list of items (or 'Scroll of ...', as its card has it): do you know its spell, and could you learn it?
+-- As the server has it: known already; or your main or support job is high enough now; or a job of yours is, once you change to it.
+-- -> 'known' | 'now' | 'as' (job) | 'later' (job, level it needs, yours), nil: not a scroll
+local JOBS = { 'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG', 'SAM', 'NIN', 'DRG', 'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN' };
+local scrolls, told = {}, { at = -9, by = {} };
+local function scroll_of(name)                                       -- (-> { spell's number, { job = level } }, false: no scroll)
+    local s = scrolls[name];
+    if s ~= nil then return s; end
+    s = false;
+    pcall(function()
+        local rm = AshitaCore:GetResourceManager();
+        local it = rm:GetItemByName(name, 0);
+        local d = it and it.Description and it.Description[1];
+        if type(d) ~= 'string' then return; end
+        d = d:gsub('%s+', ' ');
+        if not d:find('Teaches the ', 1, true) then return; end
+        local sp = rm:GetSpellByName(name, 0);
+        if not sp then
+            local n = d:match('Teaches the %a+ magic (.-)%.') or d:match('Teaches the %a+ (.-)%.');
+            sp = n and rm:GetSpellByName(n, 0) or nil;
+        end
+        if not sp then return; end                                   -- (a die: a roll of a Corsair's, not a spell)
+        local id, need = tonumber(sp.Index) or 0, {};
+        local ok, row = pcall(function() return vana.gamedata.spells[id]; end);
+        if ok and type(row) == 'table' and type(row.jobs) == 'table' then for j, lv in pairs(row.jobs) do if (tonumber(lv) or 0) > 0 and lv <= 99 then need[tonumber(j)] = lv; end end end
+        if next(need) == nil then for j = 1, 22 do local lv = tonumber(sp.LevelRequired[j + 1]) or -1; if lv > 0 and lv <= 99 then need[j] = lv; end end end
+        if next(need) ~= nil then s = { id, need }; end
+    end);
+    scrolls[name] = s;
+    return s;
+end
+function U.scroll(name, window)
+    if window and (window == 'magic' or window == 'ability' or window == 'mount' or window:find('^m[cg][rc]') or window:find('^mp_') or window:find('^abi')) then return nil; end   -- (your own spells)
+    name = tostring(name or ''):gsub('^[Ss]crolls? of ', '');
+    if #name < 3 then return nil; end
+    local s = scroll_of(name);
+    if not s then return nil; end
+    local now = os.clock();
+    if now - told.at > 0.5 or now < told.at then told = { at = now, by = {} }; end   -- (read again twice a second: the one just learned)
+    local t = told.by[name];
+    if t then return t[1], t[2], t[3], t[4]; end
+    local pl = AshitaCore:GetMemoryManager():GetPlayer();
+    local main, sub = tonumber(pl:GetMainJob()) or 0, tonumber(pl:GetSubJob()) or 0;
+    local need = s[2];
+    if pl:HasSpell(s[1]) then t = { 'known' };
+    elseif (need[main] and (tonumber(pl:GetMainJobLevel()) or 0) >= need[main]) or (need[sub] and (tonumber(pl:GetSubJobLevel()) or 0) >= need[sub]) then t = { 'now' };
+    else
+        local best, gap, can = nil, nil, nil;
+        for j = 1, 22 do
+            if need[j] then
+                local lv = j == main and tonumber(pl:GetMainJobLevel()) or tonumber(pl:GetJobLevel(j)) or 0;
+                if lv >= need[j] then can = can or j; end
+                local g = need[j] - lv - (j == main and 100 or 0);   -- (your own job's level first, then the nearest)
+                if not gap or g < gap then best, gap = j, g; end
+            end
+        end
+        if can then t = { 'as', JOBS[can], need[can] };
+        else t = { 'later', JOBS[best], need[best], best == main and tonumber(pl:GetMainJobLevel()) or tonumber(pl:GetJobLevel(best)) or 0 }; end
+    end
+    told.by[name] = t;
+    return t[1], t[2], t[3], t[4];
+end
 -- Choosing gear (the Equipment window is up): can your job and level wear this? -> true: no, false: yes, nil: not a piece of gear
 local gear, gear_at, gear_up = {}, -9, false;
 function U.wear(window, name)

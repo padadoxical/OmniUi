@@ -375,6 +375,7 @@ function M.init(env)
     Draw.init(E);
     got[5].init(E);
     M.cant = function(name) return got[5].cant('', name); end;
+    M.scroll = got[5].scroll;
     Names = got[6];
     Names.init(E);
     Over.init(E, Draw, got[5]);

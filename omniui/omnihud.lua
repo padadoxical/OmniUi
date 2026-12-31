@@ -940,7 +940,8 @@ local function item_of(name)                                         -- (-> its 
     if known[name] == nil then
         known[name] = false;
         pcall(function()
-            local it = AshitaCore:GetResourceManager():GetItemByName(name, 0);
+            local rm = AshitaCore:GetResourceManager();
+            local it = rm:GetItemByName(name, 0) or rm:GetItemByName((name:gsub('^[Ss]croll of ', '')), 0);   -- (its card says Scroll of ..., its name doesn't)
             if it and (it.Id or 0) > 0 then local f = tonumber(it.Flags) or 0; known[name] = { it.Id, floor(f / 0x8000) % 2 == 1, floor(f / 0x4000) % 2 == 1 }; end
         end);
     end
@@ -968,8 +969,18 @@ function H.item_card(T, b, SW, SH, k, edit)
         local z = floor(46 * k);
         local w = O.width('omnihead', 26 * k, name) + z + (it and it[2] and 52 * k or 0) + (it and it[3] and 34 * k or 0) + 44 * k;
         for i = 2, #rows do w = max(w, O.width('omni', px, rows[i][1]) + 30 * k); end
+        local learn, lc = nil, nil;                                  -- (a scroll: do you know it, can you learn it)
+        if not edit and E.C.GM and E.C.GM.scroll then
+            local oks, how, job, lv, have = pcall(E.C.GM.scroll, name);
+            if oks and how then
+                learn = how == 'known' and 'You know this spell.' or how == 'now' and 'You can learn this now.' or how == 'as' and ('You can learn this as %s.'):format(job)
+                    or have > 0 and ('Needs %s %d. Yours is %d.'):format(job, lv, have) or ('Needs %s %d.'):format(job, lv);
+                lc = ({ known = SOFT, now = { 0.45, 0.95, 0.55 }, as = { 0.45, 0.80, 1.0 }, later = { 1.0, 0.66, 0.30 } })[how];
+                w = max(w, O.width('omni', px, learn) + 30 * k);
+            end
+        end
         w = floor(min(SW * 0.5, w));
-        local h = floor(z + 24 * k + max(0, #rows - 2) * 20 * k + 8 * k);
+        local h = floor(z + 24 * k + max(0, #rows - 2) * 20 * k + 8 * k + (learn and 26 * k or 0));
         HT.iw, HT.ih = w, h;
         shadow(dl, x, y, w, h);
         H.tools.ground(dl, x, y, w, h, 0.98, k);
@@ -989,6 +1000,7 @@ function H.item_card(T, b, SW, SH, k, edit)
             if c then local hi, lo = max(c[1], c[2], c[3]), min(c[1], c[2], c[3]); if hi < 0.35 or hi - lo < 0.18 then c = nil; end end
             O.words(dl, 'omni', px, rows[i][1], x + 14 * k, y + z + 22 * k + (i - 3) * 20 * k, wait and O.CYAN or c or WH, 1, 0, w - 26 * k);
         end
+        if learn then DL.RF(dl, x + 14 * k, y + h - 30 * k, x + w - 14 * k, y + h - 29 * k, U4(0.75, 0.80, 0.88, 0.25), 0); O.words(dl, 'omni', px, learn, x + 14 * k, y + h - 25 * k, lc, 1, 0, w - 26 * k); end
         if edit then return w, h; end
         return 1, 1;
     end);
