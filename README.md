@@ -24,6 +24,8 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ## In the game
 
+![The Sanctuary of Zi'Tah, with OmniUI](docs/img/live-world.jpg)
+
 ![A fight, with OmniUI](docs/img/live-fight.jpg)
 
 ![Party, menus and action bars](docs/img/live-menu.jpg)
