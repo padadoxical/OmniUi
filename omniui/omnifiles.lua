@@ -1508,9 +1508,11 @@ images/modetext_vex.png
 images/modetext_vex_h.png
 images/modetext_vex_q.png
 images/modetext_vex_t.png
+images/omni_afk.png
 images/omni_bg.png
 images/omni_mandy.png
 images/omni_ruins.png
+images/omni_run.png
 images/omni_splash.png
 images/omni_subtarget.png
 images/omni_target.png
@@ -3505,6 +3507,7 @@ mapsimg/cover.lua
 native.lua
 omni_jp.lua
 omni_lang.lua
+omniafk.lua
 omnibars.lua
 omnihud.lua
 omniinstall.lua

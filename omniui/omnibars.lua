@@ -905,6 +905,8 @@ function O.init(env)
     if okp and type(pts) == 'table' and O.hud then O.points = pts; pts.init(env, O); else E.err('omnipoints', pts); end
     local okx, x = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnikeys.lua');   -- (the bars with keys of their own, and the controller's cross bar)
     if okx and type(x) == 'table' and O.hud then O.X = x; x.init(env, O); else E.err('omnikeys', x); end
+    local oka, af = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omniafk.lua');   -- (the screen while you are away)
+    if oka and type(af) == 'table' then O.afk = af; af.init(env, O); else E.err('omniafk', af); end
     pcall(ashita.events.register, 'mouse', 'omnibars_mouse', function(e) local ok, err = pcall(O.mouse, e); if not ok then E.err('omnibars mouse', err); end end);
     local bar, look, echo = C.macrobar, C.mblook, C.mb_reverb;
     C.mblook = function(...) if O.on() then return; end return look(...); end;

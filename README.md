@@ -10,8 +10,9 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.18
+## New in 0.9.19
 
+- **A new away screen:** Mandy runs, hums and naps under the moon while you are away, and jumps when a tell comes in. Type `/afk` to see it.
 - **Key bars:** up to six bars of twelve buttons. Type `/omni keys`, point at a button and press its key.
 - **Controller cross bar:** hold L2, R2 or both, then press the D-pad or a face button.
 - **Training regime progress** on screen and in color in the chat.
@@ -53,6 +54,7 @@ Load only one full interface add-on at a time.
 | ![Settings](docs/img/settings.jpg) | **One settings window.** Everything is under `/omni`, and changes show right away. |
 | ![Guided setup](docs/img/setup.jpg) | **Guided setup.** Place, size and choose each piece, with before and after pictures. |
 | ![Icons](docs/img/icons.jpg) | **More than 400 painted icons** for buttons, lists and effects. |
+| ![Away screen](docs/img/afk.jpg) | **Away screen.** Mandy has the place to herself, with the time, your zone, and a card for each tell or invite. |
 | ![Loading screen](docs/img/loading.jpg) | **Loading screen and zone names.** |
 | ![Dynamis](docs/img/dynamis.jpg) | **Minimap.** Sparks, accolades and gil out of a fight. In Dynamis, your time extensions and the time left. |
 | ![Monster card](docs/img/monster.jpg) | **Monster card.** Level, health, behavior and drops, using data from catseyexi.com. |

@@ -6,7 +6,7 @@ local H = {};
 local E, O, C, cfg, imgui, DL, U4 = nil, nil, nil, nil, nil, nil, nil;
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs;
 H.DEFAULTS = { omni_you = true, oy_size = 1.0, ot_size = 1.0, omni_party = true, op_buffs = true, omni_enemy = true, omni_loot = true,
-    omni_valor = true, vf_size = 1.0, gms_x = -1, gms_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
+    omni_afk = true, omni_valor = true, vf_size = 1.0, gms_x = -1, gms_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
 local WH, GREY, SOFT = { 1, 1, 1 }, { 0.82, 0.82, 0.85 }, { 0.93, 0.93, 0.95 };
 local RED, REDD, GOLD, GOLDD = { 0.93, 0.27, 0.25 }, { 0.50, 0.07, 0.07 }, { 1.0, 0.88, 0.41 }, { 0.85, 0.45, 0.10 };
 local BLUE, BLUED, BLACK = { 0.21, 0.64, 1.0 }, { 0.0, 0.25, 0.70 }, 4;

@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.18';
+addon.version = '0.9.19';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -19663,6 +19663,7 @@ local function draw_window(host)                                     -- (host: o
                 hint(C.GM.why or "Move them in Edit Mode: the NPC choices, the Action Menu and the main menu each have their own place. The game's other windows are recoloured where they are.");
             end
              section('AFK SCREEN');                                   -- (the game dimmed while you're away: the time, your tells and invites)
+            row_switch('##yui_afkw', 'Mandy runs around', 'omni_afk', 'On: Mandy has the place to herself while you are away. Off: the game is just dimmed.');
             if cfg.afk_auto == nil then cfg.afk_auto = true; end
             row_switch('##yui_afka', 'Turn on by itself', 'afk_auto', 'On: after a while with no key, button or mouse move the game is dimmed and a calm screen shows the time, the zone, and a card for each tell and party invite. Not while you fight, are knocked out or in a cutscene. Any key or mouse move brings the game back.');
             if cfg.afk_auto ~= false then
@@ -20879,8 +20880,15 @@ function C.afk_frame()
             local function c(t, a) return U4(t[1], t[2], t[3], (a or 1) * f); end
             local muted = { 0.62, 0.59, 0.72 };
             local white = { 0.94, 0.92, 0.97 };
-            DL.RF(fg, 0, 0, W, H, U4(0.022, 0.051, 0.098, 0.84 * f));               -- (the game, dimmed right down)
+            local mine = false;                                      -- (Mandy running about under the moon, omniafk.lua; switched off or broken: the game dimmed right down)
+            if C.OB and C.OB.afk and not A.bad then
+                local okm_, r_ = pcall(C.OB.afk.scene, fg, W, H, k, f, A);
+                if okm_ then mine = r_; else A.bad = true; if YUI_ERRLOG then YUI_ERRLOG('omniafk', r_); end end
+            end
+            if not mine then DL.RF(fg, 0, 0, W, H, U4(0.022, 0.051, 0.098, 0.84 * f)); end
+            local hush = mine;                                       -- (her place has words of its own)
             local function txt(size, x, y, col, str, centre, gap)                    -- (YunaUI's font at that size, a dark edge)
+                if hush then return 0, 0; end
                 local pushed = sized('chat', size);
                 local w_ = gap and spaced_w(str, gap) or (tonumber((imgui.CalcTextSize(str))) or 0);
                 local x_ = centre and (x - w_ / 2) or x;
@@ -20903,7 +20911,8 @@ function C.afk_frame()
             local cx, cy = W / 2, H * 0.30;
             local ch = 0;
             local tstr, ampm = C.afk_clock();
-            if fonts.light and YUI_NEWFONT(fonts.light) and push_font(fonts.light, 128 * k) then   -- (the time, big and thin)
+            if mine then ch = 0;
+            elseif fonts.light and YUI_NEWFONT(fonts.light) and push_font(fonts.light, 128 * k) then   -- (the time, big and thin)
                 local tw = tonumber((imgui.CalcTextSize(tstr))) or 0;
                 DL.T(fg, cx - tw / 2 + 1, cy + 2, U4(0, 0, 0, 0.30 * f), tstr);
                 DL.T(fg, cx - tw / 2, cy, c(white), tstr);
@@ -20917,7 +20926,7 @@ function C.afk_frame()
             end
             local ly = cy + ch + 14 * k;
             local breath = 0.75 + 0.25 * math.sin(now * 1.2);
-            DL.RF(fg, cx - 150 * k, ly, cx + 150 * k, ly + math.max(1, 1.5 * k), c(AC, 0.85 * breath));
+            if not mine then DL.RF(fg, cx - 150 * k, ly, cx + 150 * k, ly + math.max(1, 1.5 * k), c(AC, 0.85 * breath)); end
             local vt = (os.time() - 1009810800) * 25;
             local hr, mn = math.floor(vt / 3600) % 24, math.floor(vt / 60) % 60;
             local d = C.VDAYS and C.VDAYS[math.floor(vt / 86400) % 8 + 1] or { 'Vana\'diel', AC };
@@ -20934,11 +20943,16 @@ function C.afk_frame()
                 ny = ny + h3 + 8 * k;
             end
             txt(13 * k, cx, ny, c(muted, 0.75), aw, true, 3 * k);         -- (how long you've been away)
+            if mine then
+                hush = false;
+                local okm_, r_ = pcall(C.OB.afk.front, fg, W, H, f, tstr, ampm, ('%s %02d:%02d'):format(d[1], hr, mn), line, aw);
+                if not okm_ then A.bad = true; if YUI_ERRLOG then YUI_ERRLOG('omniafk', r_); end end
+            end
             -- the cards: newest first, up to six, in rows of three
             local n = #A.alerts;
             local cw, chh, gap = 250 * k, 66 * k, 12 * k;
             local per = math.min(3, math.max(1, n));
-            local top = ny + 56 * k;
+            local top = mine and H * 0.80 or ny + 56 * k;
             for i, a in ipairs(A.alerts) do
                 local row, col = math.floor((i - 1) / 3), (i - 1) % 3;
                 local inrow = math.min(3, n - row * 3);
@@ -20971,7 +20985,7 @@ function C.afk_frame()
             end
             local hint = n > 0 and 'Move the mouse or press any key to come back' or 'Move the mouse or press any key to come back  -  tells and invites will show here';
             local ha = 1 - math.max(0, math.min(1, (now - (A.t0 or now) - 6) / 1.5));   -- (shown 6 seconds, then fades: it sat on the chat)
-            if ha > 0 then txt(14 * k, cx, H * 0.80, c(muted, 0.85 * ha), hint, true); end
+            if ha > 0 then txt(14 * k, cx, H * (mine and 0.955 or 0.80), c(mine and white or muted, 0.85 * ha), hint, true); end
         end
     end
     imgui.End();
