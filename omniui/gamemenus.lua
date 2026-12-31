@@ -239,6 +239,7 @@ local function show_overs()                                          -- (-> was 
                 laid[name] = on and (laid[name] or now) or nil;
                 blocked[name] = on and (not kept[name] or now - laid[name] > 0.3);   -- (a box that only passes by, as gear is put on, doesn't make it blink)
             end
+            if (name == 'magic' or name == 'ability' or name == 'mount') and not w.closing then pcall(function() E.hud().hud.list_seen(w); end); end
             if w.over == nil then w.over = Over.read(w) or false; pcall(remember, name, w); end
             local ow, info = w, w.over;
             local q = kept[name];

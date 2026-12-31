@@ -6,7 +6,7 @@ local H = {};
 local E, O, C, cfg, imgui, DL, U4 = nil, nil, nil, nil, nil, nil, nil;
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs;
 H.DEFAULTS = { omni_you = true, oy_size = 1.0, ot_size = 1.0, omni_party = true, op_buffs = true, omni_enemy = true, omni_loot = true,
-    omni_valor = true, vf_size = 1.0, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
+    omni_valor = true, vf_size = 1.0, gms_x = -1, gms_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
 local WH, GREY, SOFT = { 1, 1, 1 }, { 0.82, 0.82, 0.85 }, { 0.93, 0.93, 0.95 };
 local RED, REDD, GOLD, GOLDD = { 0.93, 0.27, 0.25 }, { 0.50, 0.07, 0.07 }, { 1.0, 0.88, 0.41 }, { 0.85, 0.45, 0.10 };
 local BLUE, BLUED, BLACK = { 0.21, 0.64, 1.0 }, { 0.0, 0.25, 0.70 }, 4;
@@ -418,6 +418,64 @@ function H.lend()                                                    -- (the fon
     end
     return H.lent;
 end
+-- The game's lists of spells, abilities, weapon skills and mounts: where you put them in Edit layout. VanaCore moves the game's own
+-- window there (its actionlist and actionmount), held like the rest, so the mouse and the keys go with it. X their left, Y their bottom.
+function H.list_size()
+    local r = cfg().gms_ref;
+    if type(r) == 'table' and tonumber(r[3]) and tonumber(r[4]) then return max(80, r[3]), max(80, r[4]); end
+    local s = 1;
+    for _, g in ipairs({ 'a', 'q', 'm' }) do local q = cfg()['gm_' .. g .. '_ref']; if type(q) == 'table' and tonumber(q[5]) then s = max(0.5, tonumber(q[5])); break; end end
+    return floor(182 * s), floor(330 * s);
+end
+function H.list_moved()
+    local cg = cfg();
+    local x, y = tonumber(cg.gms_x) or -1, tonumber(cg.gms_y) or -1;
+    return x >= 0 and y >= 0 and not (x == cg.gms_hx and y == cg.gms_hy);   -- (only looked at in Edit layout, never dragged: the game's place)
+end
+function H.list_seen(w)                                              -- (one is open: how big, and where the game puts it)
+    if E.editing() then return; end
+    local cg, r = cfg(), cfg().gms_ref;
+    if type(r) ~= 'table' then r = nil; end
+    if H.list_moved() then return; end
+    if not r or r[1] ~= w.x or r[2] ~= w.y or r[3] ~= w.w or r[4] ~= w.h then cg.gms_ref = { w.x, w.y, w.w, w.h }; end
+end
+function H.list_want(want)
+    if not E.editing() then                                          -- (while you drag it: as it was, till you are done)
+        H.lp = nil;
+        if H.list_moved() then
+            local SW, SH = E.screen();
+            local _, h = H.list_size();
+            local px = max(0, min(100, cfg().gms_x / SW * 100));
+            local py = max(0, min(100, (cfg().gms_y + h) / SH * 100));
+            H.lp = { ('%.3f'):format(px), ('%.3f'):format(py) };
+        end
+    end
+    if H.lp then for _, id in ipairs({ 'actionlist', 'actionmount' }) do want[id .. '.move'], want[id .. '.x'], want[id .. '.y'] = '1', H.lp[1], H.lp[2]; end end
+end
+local PRETEND = { 'Cure', 'Cure II', 'Cure III', 'Dia', 'Dia II', 'Protect', 'Shell', 'Haste', 'Regen', 'Stoneskin', 'Blink', 'Aquaveil' };
+function H.list_edit()                                               -- (Edit layout: a pretend one, to drag)
+    local cg = cfg();
+    local W, HH = H.list_size();
+    local fresh = not H.list_moved() and not E.EDIT.drag;
+    if fresh then cg.gms_x, cg.gms_y = -1, -1; end
+    window('OmniUI Lists##omni_gms', 'gms_x', 'gms_y', W, HH, function(SW, SH)
+        local r = cg.gms_ref;
+        if type(r) == 'table' and tonumber(r[1]) and tonumber(r[2]) then return r[1], r[2]; end
+        return SW * 0.008, SH * 0.958 - HH;
+    end, function(dl, x, y)
+        if fresh then cg.gms_hx, cg.gms_hy = cg.gms_x, cg.gms_y; end
+        local k = max(0.7, W / 182);
+        ground(dl, x, y, W, HH, 0.97, k);
+        local rh = 16 * k;
+        for i = 1, floor((HH - 12 * k) / rh) do
+            local s = PRETEND[(i - 1) % #PRETEND + 1];
+            local ry = y + 6 * k + (i - 1) * rh;
+            local ok, t = pcall(O.named, s, 48);
+            if ok and t then DL.I(dl, t.ptr, x + 8 * k, ry, x + 8 * k + rh - 1, ry + rh - 1, 0, 0, 1, 1, U4(1, 1, 1, 1)); end
+            O.words(dl, 'omni', 12.5 * k, s, x + 14 * k + rh, ry - 1, WH, 1, 0, W - 22 * k - rh);
+        end
+    end);
+end
 function H.native()
     local cv = vana and vana.config or nil;
     if not (cv and cv.hold) then return false; end
@@ -425,6 +483,7 @@ function H.native()
     local want = { ['compass.hide'] = on and '1' or nil, ['clock.hide'] = on and '1' or nil };
     if O.zone and O.zone.name_on() and not H.nozone then want.zonename, want['zonename.region'] = '0', '0'; end   -- (the zone's name: omnizone.lua's)
     if E.C.GM and E.C.GM.on and E.C.GM.on() then want['menu.rows'] = '10'; end   -- (what an NPC or a home point asks: ten choices seen at once, not three)
+    pcall(H.list_want, want);
     local same = true;
     if cfg().omni_letters ~= false and H.lend() then                 -- (the game's own windows in OmniUI's letters)
         for a, px in pairs({ menu = '12.5', lists = '12.5', help = '12.5', tips = '12.5', buttons = '10', titles = '10', mainmenu = '10', status = '10', trade = '10', gil = '10', profile = '10', equip = '9', ['equip.stats'] = '10' }) do
@@ -1793,14 +1852,14 @@ function H.arrange(k)                                                -- (every p
     local SW, SH = E.screen();
     cg.scale = floor(k * max(0.8, SH / 1080) * 100 + 0.5) / 100;
     cg.tip_at = 'menu';
-    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
+    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'gms', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
     for _, key in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size' }) do cg[key] = 1.0; end
     cg.target_w = 520;
     cg.om_x, cg.om_y = floor(SW - 440 * cg.scale), floor(SH - 320 * cg.scale);
     cg.party_up, cg.ally_anchor = false, false;
 end
 local KEEP = { 'scale', 'party_up', 'ally_anchor', 'tip_at', 'tip_size' };                  -- (what the OmniUI layout changes: kept, so "Keep my places" puts it back)
-for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
+for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'gms', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
 for _, q in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size', 'target_w' }) do KEEP[#KEEP + 1] = q; end
 local function base() local _, SH = E.screen(); return max(0.8, SH / 1080); end
 local function overall(v)                                            -- (Small / Normal / Large, for this screen)
@@ -2099,6 +2158,8 @@ function pieces()
         for _, p in ipairs(PIECES) do t[#t + 1] = p; end
         H.vfp = H.vfp or { 'vf_x', 'Training regime', { { 'num', 'Size', 'vf_size', 0.5, 2.5, 0.05, '%.2fx' } }, { 'on', 'Show', 'omni_valor' } };
         t[#t + 1] = H.vfp;
+        H.gmsp = H.gmsp or { 'gms_x', 'Spells and skills', {} };
+        t[#t + 1] = H.gmsp;
         for b = 0, O.X and 6 or -1 do
             local on = b == 0 and 'ox_cross' or 'ox' .. b;
             if cfg()[on] == true then
@@ -2371,6 +2432,7 @@ function H.frame()                                                   -- (each fr
         end
         if me ~= 0 then H.fresh = nil; local ok, err = pcall(H.start); if not ok then H.walk_on = false; cfg().omni_setup = true; E.err('omnihud setup', err); end end
     end
+    if E.editing() then local ok, err = pcall(H.list_edit); if not ok then E.err('omnihud lists', err); end end
     do local ok, err = pcall(H.valor_flash); if not ok then H.vf = nil; E.err('omnihud regime', err); end end
     if on then local ok, err = pcall(H.compass); if not ok then E.err('omnihud compass', err); end end
 end
@@ -2422,6 +2484,7 @@ function H.init(env, bars)
     if cfg().omni_map ~= false then Z.map_x = { 'ow_size', 0.5, 2.5 }; end
     Z.oy_x, Z.ot_x, Z.oc_x = { 'oy_size', 0.5, 2.5 }, { 'ot_size', 0.5, 2.5 }, { 'oc_size', 0.5, 2.5 };
     N.tip_x, Z.tip_x, N.tipi_x, Z.tipi_x = 'Menu tooltip', { 'tip_size', 0.5, 2.5 }, 'Item card', { 'tip_size', 0.5, 2.5 };
+    N.gms_x = 'Spells and skills';
     N.vf_x, Z.vf_x = 'Training regime', { 'vf_size', 0.5, 2.5 };
     N.sc_x, Z.sc_x = 'Skillchain', { 'sc_size', 0.5, 2.0 };
     N.strip_x, Z.strip_x = 'Gear', { 'strip_icon', 16, 48 };
