@@ -10,8 +10,9 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.28
+## New in 0.9.29
 
+- **Tab in the macro editor:** Tab fills in what you started typing, as in the game: skills, spells, phrases and items you carry. Tab again, the arrow keys or a click picks another. A macro you change also keeps its {phrases} now.
 - **Two looks for the minimap:** Painted or in game. The wire lines are gone, also while a map loads and in zones without one.
 - **Updates when you zone:** OmniUI now also looks for a new version each time you zone. Later puts off that one version for half an hour, and a newer one still asks.
 - **Linkshell menus from the first moment:** Your list of pearls opens in OmniUI's look right away, not only after you move the cursor, and Link List and Unequip match too, under your linkshell's name.
@@ -19,7 +20,6 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 - **Linkshell windows:** The list of pearls no longer shows through the linkshell's own window, and Link List and Unequip match the rest.
 - **Quicker word of new versions:** OmniUI looks every five minutes, not every half hour, and right after a reload. It says so in the chat too, since the card waits while you fight.
 - **Descriptions that hold still:** A skill's or spell's description shows whole beside the menu and stands still. It no longer grows and shrinks as the game rolls the text along.
-- **Magic Burst damage:** Land one and the damage shows big on the screen, with the spell that did it. Show only yours, or your party's too. Move it, resize it or turn it off in `/omni edit`.
 
 ## In the game
 

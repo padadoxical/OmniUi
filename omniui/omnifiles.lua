@@ -3512,6 +3512,7 @@ omniafk.lua
 omnibars.lua
 omnichat.lua
 omnichatlog.lua
+omnifill.lua
 omnigear.lua
 omniheads.lua
 omnihud.lua

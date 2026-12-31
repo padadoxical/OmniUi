@@ -577,6 +577,9 @@ local function draft(id, bk, pg)
         local ok, e = pcall(C.mb_load, id);
         if not ok or not e then return nil; end
         d = e; d.read = os.clock();
+        if O.fill and id < 100 and not (rawget(_G, 'JP') and rawget(_G, 'JP').active) then       -- (the game's phrases {Like this}, so a line that is changed keeps them)
+            for l = 1, 6 do local r = d.raw and d.raw[l]; if type(r) == 'string' and r:find('\253', 1, true) then local t = O.fill.show(r); if not t:find('\253', 1, true) then d.lines[l], d.plain[l] = { t }, t; end end end
+        end
         MF.drafts[id] = d;
     end
     return d;
@@ -601,11 +604,17 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
         imgui.PushStyleColor(ImGuiCol_FrameBg, { 0.040, 0.100, 0.180, 1 }); imgui.PushStyleColor(ImGuiCol_Text, { 1, 1, 1, 1 }); imgui.PushStyleColor(ImGuiCol_Border, { 0.16, 0.30, 0.46, 1 }); n = 3;
         imgui.PushStyleVar(ImGuiStyleVar_FrameRounding, 0); imgui.PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1);
     end
-    local typing = false;
-    local function field(tag_, buf, most, fx, fy, fw)
+    local typing, live = false, nil;
+    local function field(tag_, buf, most, fx, fy, fw, l)
+        if l and O.fill and O.fill.under(id, fx, fy, fw, 27 * k) and not O.fill.open_on(id, l) then   -- (under Tab's list: shown, not clicked)
+            DL.RF(dl, fx, fy, fx + fw, fy + 27 * k, U4(0.040, 0.100, 0.180, 1), 0);
+            words(dl, 'omni', px, buf[1], fx + 4 * k, fy + 4 * k, WH, 1, 0, fw - 8 * k);
+            return;
+        end
         imgui.SetCursorScreenPos({ fx, fy });
         imgui.PushItemWidth(fw);
-        imgui.InputText('##omni_mf_' .. tag_ .. '_' .. id, buf, most);
+        if l and O.fill then O.fill.box('##omni_mf_' .. tag_ .. '_' .. id, buf, most, id, l, own); if imgui.IsItemActive() then live = l; end
+        else imgui.InputText('##omni_mf_' .. tag_ .. '_' .. id, buf, most); end
         if imgui.IsItemActive() then typing = true; end
         imgui.PopItemWidth();
     end
@@ -615,8 +624,9 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
         for l = 1, 6 do
             local ly = yy + l * rh;
             words(dl, 'omni', 13.5 * k, 'Line ' .. l, x, ly + 5 * k, GREY, 1, 0);
-            field('l' .. l, d.lines[l], own and 121 or max(61, #d.plain[l] + 1), x + lw, ly, W - lw);
+            field('l' .. l, d.lines[l], own and 121 or O.fill and 241 or max(61, #d.plain[l] + 1), x + lw, ly, W - lw, l);
         end
+        if O.fill then O.fill.draw(dl, id, d.lines, live ~= nil and O.fill.open_on(id, live), x + lw, yy + rh, W - lw, rh, k); end
     end);
     if n > 0 then imgui.PopStyleVar(2); imgui.PopStyleColor(3); end
     E.unsized(p);
@@ -630,13 +640,23 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
         local b2, p2 = C.mb_bookpage();
         if not own and (b2 ~= d.book or p2 ~= d.page) then said('The macro page changed. Click the button again.', true);
         else
-            local fine, why = C.mb_save(d);
+            local fine, why, e = true, nil, d;
+            if not own and O.fill then                               -- ({Phrases} back to the game's codes; 60 letters a line, a phrase counts as 6)
+                e = {}; for q, v in pairs(d) do e[q] = v; end
+                e.lines = {};
+                for l = 1, 6 do
+                    local t = d.lines[l][1];
+                    if t ~= d.plain[l] then t = O.fill.codes(t); if #t > 60 then fine, why = false, ('line %d is %d letters too long.'):format(l, #t - 60); end end
+                    e.lines[l] = { t };
+                end
+            end
+            if fine then fine, why = C.mb_save(e); end
             if fine then MF.drafts[id] = nil; said('Saved.'); else said('Not saved: ' .. tostring(why), true); end
         end
     end
     if tag(dl, 'mac_test', x + bw + g, yy, bw, bh, 'Try it', 1.15 * k) then
         local t = {};
-        for l = 1, 6 do if d.lines[l][1]:match('%S') then t[#t + 1] = d.lines[l][1]; end end
+        for l = 1, 6 do if d.lines[l][1]:match('%S') then t[#t + 1] = O.fill and O.fill.plain(d.lines[l][1]) or d.lines[l][1]; end end
         pcall(C.mb_play, t);
     end
     if tag(dl, 'mac_undo', x + 2 * (bw + g), yy, bw, bh, 'Undo', 1.15 * k) then MF.drafts[id] = nil; said('Back to how it was.'); end
@@ -650,7 +670,7 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
         if MF.copy then
             local c = MF.copy;
             d.name, d.pasted = { c.name }, true;
-            for l = 1, 6 do d.lines[l], d.raw[l], d.plain[l] = { c.lines[l] }, c.raw[l], c.plain[l]; end
+            for l = 1, 6 do d.lines[l], d.raw[l], d.plain[l] = { own and O.fill and O.fill.plain(c.lines[l]) or c.lines[l] }, c.raw[l], c.plain[l]; end
             said('Pasted. Press Save to keep it.');
         else said('Nothing copied yet.', true); end
     end
@@ -660,7 +680,7 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
     end
     yy = yy + bh + floor(9 * k);
     local fresh = MF.said and os.clock() - MF.at < 5;
-    words(dl, 'omni', 13 * k, fresh and MF.said or own and 'Name: up to 12 letters. Lines: up to 120.' or 'Name: up to 8 letters. Lines: up to 60.', x, yy, fresh and (MF.bad and { 1, 0.45, 0.42 } or lite) or GREY, 1, 0, W);
+    words(dl, 'omni', 13 * k, fresh and MF.said or own and 'Name: up to 12 letters. Lines: up to 120. Tab fills in a skill, spell or phrase.' or 'Name: up to 8 letters. Lines: up to 60. Tab fills in a skill, spell or phrase.', x, yy, fresh and (MF.bad and { 1, 0.45, 0.42 } or lite) or GREY, 1, 0, W);
 end
 -- The game's own Edit Macro: this page opens instead, and the game's menus are backed out of, as with your cancel key
 local ED = { at = -9, left = 0 };
@@ -901,6 +921,8 @@ function O.init(env)
     if okz and type(z) == 'table' and O.hud then O.zone = z; z.init(env, O); else E.err('omnizone', z); end
     local okl, lk = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnilooks.lua');   -- (before and after: what is changed outside OmniUI's own pieces)
     if okl and type(lk) == 'table' and O.hud then O.looks = lk; lk.init(env, O); else E.err('omnilooks', lk); end
+    local okf, fl = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnifill.lua');   -- (Tab in the macro editor)
+    if okf and type(fl) == 'table' then O.fill = fl; fl.init(env, O); else E.err('omnifill', fl); end
     local okp, pts = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnipoints.lua');   -- (sparks, accolades, gil and Dynamis time under the map)
     if okp and type(pts) == 'table' and O.hud then O.points = pts; pts.init(env, O); else E.err('omnipoints', pts); end
     local okx, x = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnikeys.lua');   -- (the bars with keys of their own, and the controller's cross bar)
