@@ -978,7 +978,7 @@ function H.valor_flash()
     local k = size('vf_size');
     local pop = 1 + 0.35 * (1 - min(1, age / 0.22)) ^ 2;             -- (it lands: a little too big, then its size)
     local W, HH = floor(420 * k), floor(96 * k);
-    window('OmniUI Training regime##omni_valor', 'vf_x', 'vf_y', W, HH, function(SW, SH) return (SW - W) / 2, SH * 0.22; end, function(dl, x, y)
+    window('OmniUI Training regime##omni_valor', 'vf_x', 'vf_y', W, HH, function(SW, SH) return (SW - W) / 2, SH * 0.38; end, function(dl, x, y)
         local cx, full = x + W / 2, f.done or f.a >= f.b;
         local c = full and { 0.45, 0.95, 0.50 } or O.ORANGE[1];
         local e0, e1 = U4(0.02, 0.07, 0.13, 0), U4(0.02, 0.07, 0.13, 0.80 * a);
