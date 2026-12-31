@@ -70,7 +70,7 @@ function U.cant(window, name)
 end
 -- A scroll, by its name in a list of items (or 'Scroll of ...', as its card has it): do you know its spell, and could you learn it?
 -- As the server has it: known already; or your main or support job is high enough now; or a job of yours is, once you change to it.
--- -> 'known' | 'now' | 'as' (job) | 'later' (job, level it needs, yours), nil: not a scroll
+-- -> 'known' | 'now' | 'later' (your job learns it: job, level it needs, yours) | 'as' (job: not yours now, but that one could) | 'no' (job, level), nil: not a scroll
 local JOBS = { 'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG', 'SAM', 'NIN', 'DRG', 'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN' };
 local scrolls, told = {}, { at = -9, by = {} };
 local function scroll_of(name)                                       -- (-> { spell's number, { job = level } }, false: no scroll)
@@ -101,7 +101,7 @@ local function scroll_of(name)                                       -- (-> { sp
 end
 function U.scroll(name, window)
     if window and (window == 'magic' or window == 'ability' or window == 'mount' or window:find('^m[cg][rc]') or window:find('^mp_') or window:find('^abi')) then return nil; end   -- (your own spells)
-    name = tostring(name or ''):gsub('^[Ss]crolls? of ', '');
+    name = tostring(name or ''):gsub('^[Ss]crolls? of ', ''):gsub(' [Ss]chema$', '');
     if #name < 3 then return nil; end
     local s = scroll_of(name);
     if not s then return nil; end
@@ -124,8 +124,10 @@ function U.scroll(name, window)
                 if not gap or g < gap then best, gap = j, g; end
             end
         end
-        if can then t = { 'as', JOBS[can], need[can] };
-        else t = { 'later', JOBS[best], need[best], best == main and tonumber(pl:GetMainJobLevel()) or tonumber(pl:GetJobLevel(best)) or 0 }; end
+        local yours = need[main] and main or need[sub] and sub or nil;
+        if yours then t = { 'later', JOBS[yours], need[yours], yours == main and tonumber(pl:GetMainJobLevel()) or tonumber(pl:GetSubJobLevel()) or 0 };
+        elseif can then t = { 'as', JOBS[can], need[can] };
+        else t = { 'no', JOBS[best], need[best], best == main and tonumber(pl:GetMainJobLevel()) or tonumber(pl:GetJobLevel(best)) or 0 }; end
     end
     told.by[name] = t;
     return t[1], t[2], t[3], t[4];

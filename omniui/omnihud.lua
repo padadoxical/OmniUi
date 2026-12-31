@@ -941,7 +941,7 @@ local function item_of(name)                                         -- (-> its 
         known[name] = false;
         pcall(function()
             local rm = AshitaCore:GetResourceManager();
-            local it = rm:GetItemByName(name, 0) or rm:GetItemByName((name:gsub('^[Ss]croll of ', '')), 0);   -- (its card says Scroll of ..., its name doesn't)
+            local it = rm:GetItemByName(name, 0) or rm:GetItemByName((name:gsub('^[Ss]croll of ', ''):gsub(' [Ss]chema$', '')), 0);   -- (its card says Scroll of ... or ... Schema, its name doesn't)
             if it and (it.Id or 0) > 0 then local f = tonumber(it.Flags) or 0; known[name] = { it.Id, floor(f / 0x8000) % 2 == 1, floor(f / 0x4000) % 2 == 1 }; end
         end);
     end
@@ -966,16 +966,23 @@ function H.item_card(T, b, SW, SH, k, edit)
         local px = 14 * k;
         local name = rows[1][1];
         local it = item_of(name);
+        local spell = name;
+        if not it or not name:find('^[Ss]croll of ') then            -- (whatever its card is called: the spell it teaches has the item's name)
+            local all = {}; for i = 2, #rows do all[#all + 1] = rows[i][1]; end
+            all = table.concat(all, ' '):gsub('%s+', ' ');
+            local n = all:match('Teaches the %a+ magic (.-)%.') or all:match('Teaches the %a+ (.-)%.');
+            if n then spell = n; it = it or item_of(n); end
+        end
         local z = floor(46 * k);
         local w = O.width('omnihead', 26 * k, name) + z + (it and it[2] and 52 * k or 0) + (it and it[3] and 34 * k or 0) + 44 * k;
         for i = 2, #rows do w = max(w, O.width('omni', px, rows[i][1]) + 30 * k); end
         local learn, lc = nil, nil;                                  -- (a scroll: do you know it, can you learn it)
         if not edit and E.C.GM and E.C.GM.scroll then
-            local oks, how, job, lv, have = pcall(E.C.GM.scroll, name);
+            local oks, how, job, lv, have = pcall(E.C.GM.scroll, spell);
             if oks and how then
                 learn = how == 'known' and 'You know this spell.' or how == 'now' and 'You can learn this now.' or how == 'as' and ('You can learn this as %s.'):format(job)
-                    or have > 0 and ('Needs %s %d. Yours is %d.'):format(job, lv, have) or ('Needs %s %d.'):format(job, lv);
-                lc = ({ known = SOFT, now = { 0.45, 0.95, 0.55 }, as = { 0.45, 0.80, 1.0 }, later = { 1.0, 0.66, 0.30 } })[how];
+                    or how == 'no' and ("Your job can't learn this. %s %d."):format(job, lv) or have > 0 and ('Needs %s %d. Yours is %d.'):format(job, lv, have) or ('Needs %s %d.'):format(job, lv);
+                lc = ({ known = { 0.42, 0.95, 0.50 }, now = { 1.0, 0.90, 0.25 }, later = WH })[how] or GREY;
                 w = max(w, O.width('omni', px, learn) + 30 * k);
             end
         end

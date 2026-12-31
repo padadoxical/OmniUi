@@ -275,6 +275,7 @@ local function begin(name, x, y, w, h)
     imgui.PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
     return imgui.Begin('OmniUI Over ' .. name .. '##yui_gv_' .. name, { true }, flags);
 end
+local LEARN = { known = { 0.42, 0.95, 0.50 }, now = { 1.0, 0.90, 0.25 }, later = { 1, 1, 1 }, no = { 0.50, 0.53, 0.58 } };   -- (a scroll's line: green yours, yellow you can learn it, white your level is too low, grey your job can't)
 -- What can't be used now: grey, with how long it still takes
 local function mark(name, info)
     brightness(info);
@@ -288,11 +289,10 @@ local function mark(name, info)
         if okw and no ~= nil then r.off, r.name.off, r.name.dim = no, no, false;   -- (gear: by your job and level, not by how bright its letters happened to be)
         else r.name.off = r.off or (r.bright ~= nil and r.bright < FAINT); end
         r.learn = nil;
-        local oks, how, job, lv = pcall(Use.scroll, r.name.text, name);
-        if oks and how then r.learn = { how == 'known' and 'Known' or how == 'now' and 'Can learn' or how == 'as' and 'As ' .. job or job .. ' ' .. lv, how }; end   -- (a scroll: is its spell yours, could it be)
+        local oks, how = pcall(Use.scroll, r.name.text, name);
+        if oks and how then r.learn = LEARN[how == 'as' and 'no' or how]; r.off, r.name.off, r.name.dim = false, false, false; end   -- (a scroll: its line says whether its spell is yours, or could be)
     end
 end
-local LEARN = { known = { 0.62, 0.70, 0.78 }, now = { 0.45, 0.95, 0.55 }, as = { 0.45, 0.80, 1.0 }, later = { 1.0, 0.66, 0.30 } };   -- (yours: grey; green: now; blue: as another job of yours; amber: not yet)
 local function paint(name, w, info, count)
     mark(name, info);
     local DL, U4, k, th = E.DL, E.U4, info.k, E.theme();
@@ -360,26 +360,11 @@ local function paint(name, w, info, count)
         px = math.max(9, px * most);
     end
     for i, l in ipairs(info.lines) do if not l.game then
-        local room, picked = w.x + w.w - 9 * k - l.x - (l.side or 0), false;
+        local room, picked, tint = w.x + w.w - 9 * k - l.x - (l.side or 0), false, nil;
         for j, q in ipairs(info.lines) do if j ~= i and q.x > l.x and math.abs(q.y - l.y) < l.h * 0.5 then room = math.min(room, q.x - l.x - 5 * k); end end
-        for _, r in ipairs(info.rows) do if r.cursor and in_row({ y = r.y0, h = r.y1 - r.y0 }, l.y + l.h / 2) then picked = true; end end
-        D.put(dl, l.x + 2 * k, l.mid or l.y + l.h / 2, l.text, px, (l.color and not l.off) and D.color(l.color) or ((picked and not l.dim and not l.off) and D.WHITE or D.PALE), (l.dim or l.off) and 0.42 or 1, math.max(12, room));
+        for _, r in ipairs(info.rows) do if r.cursor and in_row({ y = r.y0, h = r.y1 - r.y0 }, l.y + l.h / 2) then picked = true; end if r.learn and in_row({ y = r.y0, h = r.y1 - r.y0 }, l.y + l.h / 2) then tint = r.learn; end end
+        D.put(dl, l.x + 2 * k, l.mid or l.y + l.h / 2, l.text, px, tint or (l.color and not l.off) and D.color(l.color) or ((picked and not l.dim and not l.off) and D.WHITE or D.PALE), (l.dim or l.off) and not tint and 0.42 or 1, math.max(12, room));
     end end
-    for _, r in ipairs(info.rows) do                                 -- (scrolls: known, can be learned now, or what it takes)
-        if r.learn then
-            local old = E.sized(math.max(11, 13.5 * k)); local nw = tonumber((E.imgui.CalcTextSize(r.name.text))) or 0; E.unsized(old);
-            old = E.sized(small); local sw = tonumber((E.imgui.CalcTextSize(r.learn[1]))) or 0; E.unsized(old);
-            local a, b = r.name.x + 2 * k + nw + 9 * k, w.x + w.w - 10 * k;
-            for _, q in ipairs(info.lines) do if q ~= r.name and q.x > r.name.x + 4 and in_row({ y = r.y0, h = r.y1 - r.y0 }, q.y + q.h / 2) then b = math.min(b, q.x - 6 * k); end end
-            local c = LEARN[r.learn[2]];
-            local cy, hh = (r.y0 + r.y1) / 2, math.min(8.5 * k, (r.y1 - r.y0) / 2 - 1);
-            if b - a >= sw + 10 * k then
-                DL.RF(dl, f(a), f(cy - hh), f(a + sw + 10 * k), f(cy + hh), U4(c[1] * 0.28, c[2] * 0.28, c[3] * 0.28, 0.96), 0);
-                DL.RF(dl, f(a), f(cy - hh), f(a) + math.max(2, f(2 * k)), f(cy + hh), U4(c[1], c[2], c[3], 1), 0);
-                D.put(dl, a + 6 * k, cy, r.learn[1], small, c, 1, sw + 6 * k);
-            elseif b - a >= 8 * k then DL.RF(dl, f(a), f(cy - 3.5 * k), f(a + 7 * k), f(cy + 3.5 * k), U4(c[1], c[2], c[3], 1), 0); end   -- (no room for words: its colour)
-        end
-    end
     if total and total > page and #info.rows > 0 then                -- (how far down the list)
         local t, b = info.rows[1].y0, info.rows[1].y0 + page * (info.rows[1].y1 - info.rows[1].y0);
         b = math.min(b, y1 - 4 * k);

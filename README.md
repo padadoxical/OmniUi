@@ -10,10 +10,10 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.32
+## New in 0.9.33
 
+- **Scrolls in color:** In shops and other item lists, a scroll's line is green if you know the spell, yellow if you can learn it now, white if your level is too low, and grey if your job can't learn it.
 - **Long names in the list of what is near:** Names the game splits over two lines, such as Goblin Brawler, show on one line instead of on top of each other.
-- **Scrolls you know and can learn:** In shops and other item lists, each scroll says whether you know its spell, can learn it now, could as another job, or which job and level it takes. Its card says so too, and shows its picture again.
 - **The controller works in /omni:** The D-pad moves, confirm presses, left and right change a slider, L1 and R1 turn the pages, and cancel goes back, then closes. It works in the guided setup too. Pick a button that opens it under Keys.
 - **Tab in the macro editor:** Tab fills in what you started typing, as in the game: skills, spells, phrases and items you carry. Tab again, the arrow keys or a click picks another. A macro you change also keeps its {phrases} now.
 - **Two looks for the minimap:** Painted or in game. The wire lines are gone, also while a map loads and in zones without one.
