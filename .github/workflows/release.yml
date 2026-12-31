@@ -1,0 +1,35 @@
+name: Publish beta
+on:
+  push:
+    branches: [main]
+    paths: ['omniui/omniui.lua', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish this version, if it isn't out yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          V=$(sed -n "s/^addon\.version *= *'\([0-9.]*\)'.*/\1/p" omniui/omniui.lua | head -1)
+          test -n "$V"
+          if gh release view "v$V-beta" >/dev/null 2>&1; then echo "$V is already out"; exit 0; fi
+          zip -q -r -9 "omniui-$V-beta.zip" omniui
+          {
+            echo "**Beta client.** Still being tested, so expect bugs. It has not been reviewed by CatsEyeXI staff yet: check the server's [addon policy](https://new.catseyexi.com/addon-policy) before you use it."
+            echo
+            awk '/^## New in/{p=1;print;next} /^## /{p=0} p' README.md
+            echo "## Install"
+            echo "1. Download **omniui-$V-beta.zip** below."
+            echo '2. Copy the `omniui` folder from it into `catseyexi-client\Vanacore\addons\ashita`.'
+            echo '3. In game, type `/addon load omniui ashita` and press **Install**.'
+            echo
+            echo 'Already have OmniUI? Copy the folder over your old one, then type `/addon reload omniui`.'
+          } > notes.md
+          gh release create "v$V-beta" "omniui-$V-beta.zip" --target "$GITHUB_SHA" --title "OmniUI $V - Beta Client" --notes-file notes.md --prerelease
