@@ -325,7 +325,7 @@ local function paint(name, w, info, count)
             local sw = tonumber((E.imgui.CalcTextSize(s))) or 0;
             E.unsized(old);
             r.side = sw + 8 * k;
-            D.put(dl, r.x1 - sw - 4 * k, (r.y0 + r.y1) / 2, s, small, A, 0.85, sw + 4 * k);
+            D.put(dl, r.x1 - sw - 4 * k, (r.y0 + r.y1) / 2, s, small, r.cursor and D.WHITE or D.CYAN, 1, sw + 4 * k);
             r.name.side = r.side + (w.x + w.w - 9 * k - r.x1);
         else r.name.side = 0; end
     end

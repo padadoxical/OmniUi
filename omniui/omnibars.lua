@@ -259,6 +259,7 @@ function O.named(name, s)
     if not w then return nil; end
     return O.by_itself(w, s);
 end
+O.CYAN = { 0.36, 0.90, 1.00 };                                         -- (how long until it's ready again: this colour everywhere)
 function O.time(s)                                                   -- (12, 3:41, 48m, 1h)
     s = math.ceil(s);
     if s < 60 then return tostring(s); elseif s < 600 then return ('%d:%02d'):format(floor(s / 60), s % 60); end
@@ -400,7 +401,7 @@ local function button(dl, g, k, x, y, s, a, cd, o)                   -- (one but
         DL.RF(dl, x + 1, y - th - 4, x + 1 + (s - 2) * (1 - ef), y - 5, U4(EC[1], EC[2], EC[3], a), 0);
     end
     if (cfg().ob_keys ~= false or o.edit) and not o.bare then words(dl, 'omni', s * 0.19, o.key or tostring((k + 1) % 10), x + s - s * 0.07, y + s * 0.04, off and GREY or WH, a, 1, o.key and s * 0.8 or nil); end
-    if secs then words(dl, 'omni', s * 0.36, O.time(secs), x + s / 2, y + s * 0.27, WH, a, 0.5, s * 0.92); end
+    if secs then words(dl, 'omni', s * 0.36, O.time(secs), x + s / 2, y + s * 0.27, O.CYAN, a, 0.5, s * 0.92); end
     if cfg().ob_names ~= false and not o.bare and name ~= '' then words(dl, 'omni', s * 0.165, name, x + s / 2, y + s * 0.745, off and GREY or WH, a, 0.5, s * 0.94); end
 end
 O.button = button;
@@ -510,7 +511,7 @@ function O.at(x, y)
 end
 function O.mouse(e)
     if e.message == 0x204 or e.message == 0x206 then                 -- (right button down, or its second click)
-        local id = O.on() and cfg().macrobar ~= false and O.at(e.x, e.y) or nil;
+        local id = (cfg().macrobar ~= false) and O.at(e.x, e.y) or nil;
         if id and O.X and O.X.keying then id = nil; end
         if id then O.pick = { id = id }; O.rdown = true; e.blocked = true; end
     elseif e.message == 0x205 and O.rdown then O.rdown = false; e.blocked = true; end
@@ -865,7 +866,6 @@ end
 local OLD = { ['##yui_mbboth'] = true, ['##yui_mbtx'] = true, ['##yui_mbnum'] = true, ['##yui_mbarsc'] = true, ['##yui_mbtt'] = true };
 function O.rows(switch, slider, pick, hint, press)
     switch('##yui_obon', 'OmniUI look', 'omni_bars', "On: square buttons in two groups, Ctrl and Alt, laid out as you like. Off: OmniUI's own bar.");
-    if not O.on() then return switch, slider; end
     pick('##yui_obsh', 'Show them', 'ob_show', { { 'always', 'Always' }, { 'hold', 'While Ctrl or Alt is held' } });
     pick('##yui_obpic', 'Ability pictures', 'ob_pic', { { 'job', 'Job icon' }, { 'buff', 'Buff icon' } });
     switch('##yui_objh', 'Party health in job colors', 'omni_jobhp', 'Every job has its own color.');
@@ -890,7 +890,7 @@ function O.init(env)
     local N, Z = env.EDIT.NAMES, env.EDIT.SIZE;
     N.ob1_x, N.ob2_x, Z.ob1_x, Z.ob2_x = 'Ctrl bar', 'Alt bar', { 'ob1_size', 0.4, 2.5 }, { 'ob2_size', 0.4, 2.5 };
     local listed = env.EDIT.listed;
-    env.EDIT.listed = function(k) if k == 'ob1_x' or k == 'ob2_x' then return O.on() and cfg().macrobar ~= false; elseif k == 'om_x' then return O.meter ~= nil and O.meter.on(); elseif O.hud and O.hud.KEYS[k] then return O.hud.on(O.hud.KEYS[k]); end return listed(k); end;
+    env.EDIT.listed = function(k) if k == 'ob1_x' or k == 'ob2_x' then return cfg().macrobar ~= false; elseif k == 'om_x' then return O.meter ~= nil and O.meter.on(); elseif O.hud and O.hud.KEYS[k] then return O.hud.on(O.hud.KEYS[k]); end return listed(k); end;
     local okm, m = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnimeter.lua');   -- (the damage meter's look)
     if okm and type(m) == 'table' then O.meter = m; m.init(env, O); else E.err('omnimeter', m); end
     local okh, h = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnihud.lua');   -- (you, party, enemies, treasure, compass)
@@ -908,15 +908,13 @@ function O.init(env)
     local oka, af = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omniafk.lua');   -- (the screen while you are away)
     if oka and type(af) == 'table' then O.afk = af; af.init(env, O); else E.err('omniafk', af); end
     pcall(ashita.events.register, 'mouse', 'omnibars_mouse', function(e) local ok, err = pcall(O.mouse, e); if not ok then E.err('omnibars mouse', err); end end);
-    local bar, look, echo = C.macrobar, C.mblook, C.mb_reverb;
-    C.mblook = function(...) if O.on() then return; end return look(...); end;
-    C.mb_reverb = function(...) if O.on() then return; end return echo(...); end;
+    local bar = C.macrobar;
     C.macrobar = function(...)
         bar(...);
         if O.hud then O.hud.frame(); end
-        if O.on() and cfg().macrobar ~= false and not YUI_MAPCOVER then O.draw(); if O.X and not O.X.dead then local okx_, ex_ = pcall(O.X.frame); if not okx_ then O.X.dead = true; pcall(O.X.rebind, true); E.err('omnikeys', ex_); print('OmniUI: the key bars stopped: ' .. tostring(ex_)); end end local ok, err = pcall(O.picker); if not ok then O.pick = nil; E.err('omniicons', err); print('OmniUI: the icon window could not open: ' .. tostring(err)); end end
+        if (cfg().macrobar ~= false) and not YUI_MAPCOVER then O.draw(); if O.X and not O.X.dead then local okx_, ex_ = pcall(O.X.frame); if not okx_ then O.X.dead = true; pcall(O.X.rebind, true); E.err('omnikeys', ex_); print('OmniUI: the key bars stopped: ' .. tostring(ex_)); end end local ok, err = pcall(O.picker); if not ok then O.pick = nil; E.err('omniicons', err); print('OmniUI: the icon window could not open: ' .. tostring(err)); end end
         do local okg, eg = pcall(O.game_editor); if not okg and not ED.bad then ED.bad = true; E.err('omnibars game editor', eg); end end
-        if O.on() and cfg().macrobar ~= false and not YUI_MAPCOVER then local ok, err = pcall(O.handle); if not ok then E.err('omnibars handle', err); end end
+        if (cfg().macrobar ~= false) and not YUI_MAPCOVER then local ok, err = pcall(O.handle); if not ok then E.err('omnibars handle', err); end end
         if O.hud then O.hud.late(); end
     end;
 end

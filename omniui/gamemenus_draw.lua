@@ -41,6 +41,7 @@ local function put(dl, x, cy, s, px, col, a, maxw)
     E.DL.T(dl, x, cy, tone(col, a), s);
     E.unsized(tk);
 end
+D.CYAN = { 0.36, 0.90, 1.00 };                                       -- (how long until it can be used again)
 D.put, D.color, D.PALE, D.WHITE = put, line_color, PALE, WHITE;         -- (gamemenus_over.lua's too)
 local function chevron(dl, x, y, s, up, c)
     local d = up and -1 or 1;
@@ -55,6 +56,7 @@ local function measure(m)
     m.S = clamp(tonumber(E.cfg().gm_scale) or 1, 0.6, 2);
     m.k = math.max(0.5, tonumber(w.scale) or 1) * m.S;
     m.top = m.title and 34 * m.k or 6 * m.k;
+    if info.people then m.top = 54 * m.k; end                        -- (the shell's name, then what each column is)
     for _, l in ipairs(info.lines) do m.top = math.max(m.top, -l.y * m.S + 6 * m.k); end   -- (a question the game writes over its window: inside ours)
     m.told = nil;                                                    -- (what came with the question: a training regime's monsters and its pay)
     if info.asks and E.hud and E.hud() and E.hud().hud and E.hud().hud.regime then
@@ -62,13 +64,15 @@ local function measure(m)
         if ok and t then
             local most = math.max(24, math.floor((math.max(w.w * m.S, 300 * m.k) - 30 * m.k) / (7.3 * m.k)));
             m.told = {};
-            for _, s in ipairs(t) do
+            for q, s in ipairs(t) do
                 local line = '';
+                local head = q == 1 and s:sub(-1) == ':';            -- (what it asks of you; under it each one to defeat, with a mark)
+                local item = s:find('^%d') ~= nil;
                 for word in s:gmatch('%S+') do
                     local n = line == '' and word or line .. ' ' .. word;
-                    if line ~= '' and #n > most then m.told[#m.told + 1] = line; line = word; else line = n; end
+                    if line ~= '' and #n > most then m.told[#m.told + 1] = { line, head, item }; item = item and 0; line = word; else line = n; end
                 end
-                m.told[#m.told + 1] = line;
+                m.told[#m.told + 1] = { line, head, item };
             end
             m.told_h = #m.told * 18 * m.k + 16 * m.k;
             m.top = m.top + m.told_h;
@@ -162,6 +166,43 @@ local function row_box(m, r)
     local x0 = m.x + r.x * S;
     return math.max(x0, m.x + 8 * k), y0, math.min(x0 + r.w * S, m.x + m.bw - 5 * k), y0 + r.h * S;
 end
+local JOB = { 'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG', 'SAM', 'NIN', 'DRG', 'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN' };
+local function columns(m, x0, x1)                                    -- (a linkshell's: name, location, job -> where each begins)
+    local w = x1 - x0;
+    if m.info.jobs then return x0 + 9 * m.k, x0 + w * 0.34, x0 + w * 0.76, x1; end
+    return x0 + 9 * m.k, x0 + w * 0.42, nil, x1;
+end
+local function heads(m)
+    local k = m.k;
+    local x0, x1, cy = m.x + 8 * k, m.x + m.bw - 8 * k, m.y + 43 * k;
+    local a, b, c = columns(m, x0, x1);
+    put(m.dl, a, cy, 'NAME', 10 * k, m.accent, 1, b - a); put(m.dl, b, cy, 'LOCATION', 10 * k, m.accent, 1, (c or x1) - b);
+    if c then put(m.dl, c, cy, 'JOB', 10 * k, m.accent, 1, x1 - c); end
+    E.DL.RF(m.dl, x0, m.y + 51 * k, x1, m.y + 52 * k, E.U4(0.75, 0.80, 0.88, 0.25), 0);
+end
+local function person(m, r, x0, y0, x1, y1)
+    local k, cy = m.k, (y0 + y1) / 2;
+    local px, a, b, c = math.max(11, math.min(13.5 * k, (y1 - y0) * 0.80)), columns(m, x0, x1);
+    local dim = r.off and 0.38 or 1;
+    put(m.dl, a, cy, r.name, px, r.cursor and WHITE or line_color(r.color), dim, b - a - 6 * k);
+    put(m.dl, b, cy, r.place, px, r.cursor and WHITE or SOFT, dim, (c or x1) - b - 6 * k);
+    if c and r.jobs then
+        local j = r.jobs;
+        local s = (JOB[j[1]] or '') .. (j[2] > 0 and tostring(j[2]) or '') .. (JOB[j[3]] and '/' .. JOB[j[3]] or '');
+        put(m.dl, c, cy, s, px * 0.88, r.cursor and WHITE or SOFT, dim, x1 - c - 4 * k);
+    end
+end
+local function slider(m)                                             -- (how far down the list you are)
+    local s, rows = m.scroll, m.info.rows;
+    if not s or s[1] <= s[2] or #rows == 0 then return; end
+    local k, t = m.k, m.y + m.top + rows[1].y * m.S;
+    local b = math.min(m.y + m.bh - m.foot, t + s[2] * rows[1].h * m.S);
+    local x, span = m.x + m.bw - 5.5 * k, b - t;
+    local size = math.max(12 * k, span * s[2] / s[1]);
+    local at = t + (span - size) * math.min(1, s[3] / (s[1] - s[2]));
+    E.DL.RF(m.dl, x, t, x + 3 * k, b, E.U4(1, 1, 1, 0.12), 0);
+    E.DL.RF(m.dl, x, at, x + 3 * k, at + size, tone(m.accent, 1), 0);
+end
 local function row(m, r)
     local DL, dl, k, round = E.DL, m.dl, m.k, m.hex and 0 or 5 * m.k;
     local x0, y0, x1, y1 = row_box(m, r);
@@ -175,7 +216,8 @@ local function row(m, r)
     if r.cursor then
         picked(DL, E.U4, dl, x0, y0 + 1, x1, y1 - 1);
     elseif hover then DL.RF(dl, x0, y0 + 1, x1, y1 - 1, E.U4(0.12, 0.27, 0.43, 0.9), 0); end
-    if r.text ~= '' then
+    if m.info.people then person(m, r, x0, y0, x1, y1);
+    elseif r.text ~= '' then
         put(dl, x0 + 9 * k, (y0 + y1) / 2, r.text, math.max(9, math.max(11, math.min(13.5 * k, (y1 - y0) * 0.80)) * (m.fit or 1)), r.cursor and WHITE or line_color(r.color), r.off and 0.38 or 1, x1 - x0 - 14 * k);
     end
 end
@@ -195,7 +237,8 @@ local function text_line(m, i, l)                                    -- (a windo
 end
 local function more(m)                                               -- (an NPC's long list: how many there are, and that it scrolls)
     local k, cy, c = m.k, m.y + m.bh - 11 * m.k, tone(m.accent, 0.9);
-    put(m.dl, m.x + 17 * k, cy, string.format(E.t('%d choices'), m.total), 10 * k, SOFT, 1, m.bw - 60 * k);
+    local s = m.scroll;
+    put(m.dl, m.x + 17 * k, cy, m.info.people and s and ('%d-%d of %d'):format(s[3] + 1, math.min(s[1], s[3] + s[2]), s[1]) or string.format(E.t('%d choices'), m.total), 10 * k, SOFT, 1, m.bw - 60 * k);
     for i, what in ipairs({ 'up', 'down' }) do                       -- (a page at a time)
         local w, h = 24 * k, 15 * k;
         local x0, y0, lit = m.x + m.bw - 8 * k - (3 - i) * (w + 3 * k), cy - h / 2, false;
@@ -213,11 +256,16 @@ local function paint(m)
     m.accent, m.hex = theme.col, theme.hex;
     m.dl = E.imgui.GetForegroundDrawList() or E.imgui.GetWindowDrawList();   -- (over the rest of the UI; and still there when VanaCore hides windows in a cutscene)
     panel(m);
+    if m.info.people then heads(m); slider(m); end
     for _, r in ipairs(m.info.rows) do row(m, r); end
     for _, d in ipairs(m.info.dots) do dot(m, d); end
     for i, l in ipairs(m.info.lines) do if m.group == 't' then text_line(m, i, l); else line(m, l); end end
     if m.told then
-        for i, s in ipairs(m.told) do put(m.dl, m.x + 14 * m.k, m.y + (8 + (i - 0.5) * 18) * m.k, s, math.max(11, 13 * m.k), i == 1 and m.accent or PALE, 1, m.bw - 28 * m.k); end
+        for i, q in ipairs(m.told) do
+            local y, in_ = m.y + (8 + (i - 0.5) * 18) * m.k, q[3] and 14 * m.k or 0;
+            if q[3] == true then E.DL.RF(m.dl, m.x + 16 * m.k, y - 2.5 * m.k, m.x + 21 * m.k, y + 2.5 * m.k, E.U4(1, 0.50, 0.03, 1), 0); end
+            put(m.dl, m.x + 14 * m.k + in_, y, q[1], math.max(11, 13 * m.k), q[2] and m.accent or PALE, 1, m.bw - 28 * m.k - in_);
+        end
         E.DL.RF(m.dl, m.x + 12 * m.k, m.y + m.told_h - 3 * m.k, m.x + m.bw - 12 * m.k, m.y + m.told_h - 2 * m.k, E.U4(0.75, 0.80, 0.88, 0.25), 0);
     end
     if m.more then more(m); end
@@ -235,7 +283,7 @@ local function mouse(m)
     if not over then return nil; end
     if imgui.IsMouseClicked(1) then return nil, 'cancel'; end
     local wheel = tonumber(imgui.GetIO().MouseWheel) or 0;
-    if wheel ~= 0 then return nil, wheel > 0 and 'up' or 'down'; end
+    if wheel ~= 0 then return nil, wheel > 0 and 'up' or 'down', m.info.people and 3 * math.max(1, math.floor(math.abs(wheel) + 0.5)) or 1; end
     return nil;
 end
 

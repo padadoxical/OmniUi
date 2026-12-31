@@ -33,6 +33,7 @@ local up, ready, blank, ghost, refused = {}, {}, {}, {}, {};         -- by menu:
                                                                      --  just closed; given back to the game
 local watch_id, hidden, drawn_at, busy_at, ask = nil, false, -9, -9, nil;
 local unnamed, lent = {}, {};                                        -- (Macros' lists: their names not known since; the game's own shown meanwhile)
+local tucked, people_at = {}, {};                                     -- (lists put away under a linkshell's window; how far down its members we were)
 local bar_hidden, typing, menus_clear, top = false, false, true, nil;
 
 local function api()
@@ -52,7 +53,11 @@ local function sync_top()
     pcall(function() vana.ui.game_on_top(on and E.want_top() or false); end);
 end
 function M.reset_top() top = nil; end                                -- (yunaui.lua set it itself: ours again at the next frame)
+local function untuck(name)                                          -- (a list put away: shown again)
+    if tucked[name] then tucked[name] = nil; pcall(api().show, name); local w = up[name]; if w then w.over = nil; end end
+end
 local function hide_all(on)
+    if not on and api() then for name in pairs(tucked) do untuck(name); end end
     local g = api();
     if hidden == on or not g then return; end
     hidden = on;
@@ -74,6 +79,7 @@ end
 local function heard(e)
     local name = e.name;
     if e.what ~= 'close' then up[name] = e.window; return; end
+    untuck(name); people_at[name] = nil;
     local menu = List.menus[name];
     if menu and up[name] and ready[name] then ghost[menu.group] = { name = name, w = up[name], t = os.clock() }; end   -- (the one that takes its place comes a few frames later)
     if (name == 'mcrselop' or name == 'mcresmn') and up[name] and Names then   -- (a macro book's options, an equipment set's)
@@ -197,9 +203,18 @@ local function show(name, w, opt)
     end
     blank[name] = nil;
     if Read.empty(info) then return false; end
-    local drawn, what, row, times = Draw.menu({ name = name, w = w, info = info, group = menu.group, title = menu.title, main = opt.main,
-        live = not opt.sample and not opt.closing and not w.closing and not E.editing(), total = not opt.sample and total_of(name) or nil });
-    if what then ask = { name = name, row = row, what = what, t = os.clock(), n = times or 1 }; end
+    local title, total, at = menu.title, nil, nil;
+    if info.people then                                              -- (a linkshell's members: its own name over them, and how many there are in all)
+        w.shell = opt.shell or w.shell;                              -- (kept as it closes)
+        title = w.shell or title;
+        if w.focused and Over then local t, page, first = Over.scroll(#info.rows); if t then people_at[name] = { t, page, first }; end end
+        at = people_at[name];
+        total = at and at[1] or nil;
+    end
+    local drawn, what, row, times = Draw.menu({ name = name, w = w, info = info, group = menu.group, title = title, main = opt.main, scroll = at,
+        live = not opt.sample and not opt.closing and not w.closing and not E.editing(), total = total or not opt.sample and total_of(name) or nil });
+    if what and ask and ask.name == name and ask.what == what and not ask.row and not row then ask.n, ask.t = math.min(40, ask.n + (times or 1)), os.clock();   -- (the wheel turned on: further)
+    elseif what then ask = { name = name, row = row, what = what, t = os.clock(), n = times or 1 }; end
     return drawn;
 end
 -- What the mouse asked, handed to the game: only to the menu the keys go to, tried again while it isn't taking keys
@@ -232,7 +247,11 @@ local function show_overs()                                          -- (-> was 
     if look then blocked_at = now; end
     for _, name in ipairs(over_order) do
         local w = up[name];
+        if w and not List.menus[name] and not w.focused and M.shell_over(w) then   -- (the pearls' list under its own shell's window: put away, not left showing through)
+            if not tucked[name] then tucked[name] = true; pcall(api().hide, name); end
+        elseif tucked[name] then untuck(name); end
         if not w then blocked[name] = nil;
+        elseif tucked[name] then blocked[name] = nil;
         elseif not List.menus[name] then
             if look or blocked[name] == nil then
                 local on = under(name, w);
@@ -255,13 +274,34 @@ local function show_overs()                                          -- (-> was 
     end
     return any;
 end
+-- The linkshell's windows come one on another: the small one with its name, then its members. Only the last is drawn, with the name
+local function shells()
+    local list, name, where = nil, nil, nil;
+    for _, n in ipairs(List.order) do
+        local menu, w = List.menus[n], up[n];
+        if menu and menu.title == 'LINKSHELL' and w and not w.closing then
+            if w.info == nil then w.info = Read.read(n, w, menu, E.clean, List.word); end
+            if w.info.people then list = n;
+            elseif #w.info.rows == 0 and #w.info.lines == 1 then name, where = w.info.lines[1].text, n; end
+        end
+    end
+    return list, name, where;
+end
+function M.shell_over(w)                                             -- (does one of them lie on this list?)
+    for _, n in ipairs(List.order) do
+        local menu, o = List.menus[n], up[n];
+        if menu and menu.title == 'LINKSHELL' and o and not o.closing and ready[n] and meet(w, o) then return true; end
+    end
+    return false;
+end
 local function show_open(shown)                                      -- (-> false: one couldn't be drawn)
     local cfg = E.cfg();
     local fname, fw = focus();
+    local members, shell, small = shells();
     for _, name in ipairs(List.order) do
         local menu, w = List.menus[name], up[name];
-        if menu and w and not covered(name, w, fname, fw) then
-            local ok, r = pcall(show, name, w, { main = not shown[menu.group] });
+        if menu and w and not covered(name, w, fname, fw) and not (members and name == small) then
+            local ok, r = pcall(show, name, w, { main = not shown[menu.group], shell = name == members and shell or nil });
             if not ok then return false, r; end
             if r then
                 shown[menu.group], ready[name] = true, true;

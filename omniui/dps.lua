@@ -79,31 +79,6 @@ local C = {
 local JOBS = { 'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG',
                'SAM', 'NIN', 'DRG', 'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN' };
 
--- Bar colour per job, soft enough to sit on the navy panel
-local JOB_COL = {
-    { 0.541, 0.000, 0.063 },
-    { 1.000, 0.549, 0.008 },
-    { 0.980, 0.980, 0.980 },
-    { 0.227, 0.227, 0.263 },
-    { 0.863, 0.000, 0.192 },
-    { 0.075, 0.498, 0.133 },
-    { 0.537, 0.847, 0.969 },
-    { 0.431, 0.137, 0.314 },
-    { 0.467, 0.353, 0.212 },
-    { 0.765, 0.624, 0.439 },
-    { 0.204, 0.776, 0.000 },
-    { 0.706, 0.725, 0.082 },
-    { 0.557, 0.569, 0.596 },
-    { 0.698, 0.404, 0.969 },
-    { 0.067, 0.682, 0.608 },
-    { 0.043, 0.584, 0.973 },
-    { 0.518, 0.251, 0.165 },
-    { 0.878, 0.282, 0.047 },
-    { 1.000, 0.624, 0.816 },
-    { 0.737, 0.737, 0.961 },
-    { 0.102, 0.420, 0.404 },
-    { 0.898, 0.502, 0.361 },
-};
 
 local function push_theme()
     local cols = {
@@ -225,14 +200,6 @@ function ui.toggle_hate()
     else
         s.last_dps, s.mode = s.mode, 3;
     end
-    settings.save('dps');
-end
-function ui.toggle_taken()                                           -- (the Taken tab: the damage your party took; a second click goes back)
-    if s.mode == 4 then s.mode = 1; else s.mode = 4; end
-    settings.save('dps');
-end
-function ui.toggle_heal()                                            -- (the Heal tab: the cures your party cast; a second click goes back)
-    if s.mode == 5 then s.mode = 1; else s.mode = 5; end
     settings.save('dps');
 end
 function ui.no_tip() end                                             -- (the header's buttons and lists: no tooltips, they got in the way)
@@ -1147,13 +1114,6 @@ function fx.glow(dl, cx, cy, r, col, a)
     end
 end
 
-function fx.star(dl, cx, cy, sz, a)
-    local c, k = U4(1, 1, 0.92, a), sz * 0.22;
-    DL.TF(dl, cx - sz, cy, cx, cy - k, cx, cy + k, c);
-    DL.TF(dl, cx + sz, cy, cx, cy + k, cx, cy - k, c);
-    DL.TF(dl, cx, cy - sz, cx + k, cy, cx - k, cy, c);
-    DL.TF(dl, cx, cy + sz, cx - k, cy, cx + k, cy, c);
-end
 
 -- Behind the logo: a breathing glow, blue at rest, faster and warmer while a fight is on
 function fx.back(dl, x, y, w, h, hov, fighting)
@@ -1163,47 +1123,7 @@ function fx.back(dl, x, y, w, h, hov, fighting)
     fx.glow(dl, x + 0.55 * w, y + 0.50 * h, w * (0.40 + 0.03 * p), col, (hov and 0.14 or 0.05) + 0.05 * p);   -- a soft halo behind the samurai
 end
 
--- In front: a glint running down the katana (hilt -> tip), and a little star when it reaches the tip
-function fx.front(dl, x, y, w, h, hov)
-    local t = fx.time();
-    local function at(fx_, fy) return x + fx_ * w, y + fy * h; end
-    local period = hov and 2.2 or 4.5;
-    local ph = t % period;
-    if ph < 0.55 then
-        local u = ph / 0.55;
-        local gx, gy = at(0.27 + (0.95 - 0.27) * u, 0.38 + (0.90 - 0.38) * u);
-        fx.glow(dl, gx, gy, w * 0.05, { 0.88, 0.75, 1.0 }, 0.55);
-        DL.CF(dl, gx, gy, w * 0.012, U4(1, 1, 1, 0.9), 12);
-    elseif ph < 0.95 then
-        local a = 1 - (ph - 0.55) / 0.4;
-        local tx, ty = at(0.95, 0.90);
-        fx.star(dl, tx, ty, 2 + 5 * a, a);
-    end
-end
 
--- A row's bar: pink to violet like YunaUI's HP bars, a thin bright line at its end
-function fx.bar(dl, x, y, w, h, frac, a)
-    local fw = math.max(Z(4), w * math.max(0, math.min(1, frac)));
-    local ok = pcall(function()
-        DL.RFM(dl, x, y, x + fw, y + h, U4(C.hp[1], C.hp[2], C.hp[3], a), U4(C.mp2[1], C.mp2[2], C.mp2[3], a), U4(C.mp2[1], C.mp2[2], C.mp2[3], a), U4(C.hp[1], C.hp[2], C.hp[3], a));
-    end);
-    if not ok then DL.RF(dl, x, y, x + fw, y + h, U4(C.mp2[1], C.mp2[2], C.mp2[3], a), Z(6)); end
-    DL.RF(dl, x + fw - 2, y + 2, x + fw, y + h - 2, U4(1, 0.92, 1, 0.85));
-end
--- Draw the logo at the cursor, with its effects. Returns true while the mouse is on it.
-local function draw_logo(size, hov, fighting)
-    local yg = logo_texture('omni_meter_old_violet.png') or logo_texture('omni_meter_old.png');
-    if yg == nil then
-        imgui.Dummy({ size, size });
-        return imgui.IsItemHovered();
-    end
-    local dl = imgui.GetWindowDrawList();
-    local gx, gy = imgui.GetCursorScreenPos();
-    imgui.Image(yg.ptr, { size, size });
-    local h = imgui.IsItemHovered();
-    pcall(fx.front, dl, gx, gy, size, size, hov);
-    return h;
-end
 
 ----------------------------------------------------------------------------------------------------
 -- Font (Segoe UI like YunaGearOpt)
@@ -1748,24 +1668,7 @@ end
 -- only decides how many rows show (saved at Normal size, s.h).
 local BASE_W = 404;
 
-function fx.frame(dl, x, y, w, h)
-    local c = Z(22);
-    x, y, w, h = x + 2, y + 2, w - 4, h - 4;
-    local P = { { x + c, y }, { x + w - c, y }, { x + w, y + c }, { x + w, y + h - c }, { x + w - c, y + h }, { x + c, y + h }, { x, y + h - c }, { x, y + c } };
-    local mx, my = x + w / 2, y + h / 2;
-    for i = 1, #P do dl:AddTriangleFilled({ mx, my }, P[i], P[i % #P + 1], u32(C.bg)); end
-    for i = 1, #P do dl:AddLine(P[i], P[i % #P + 1], U4(C.neon[1], C.neon[2], C.neon[3], 0.30), 1); end
-    local function neon(pts)
-        for i = 1, #pts - 1 do
-            dl:AddLine(pts[i], pts[i + 1], U4(C.neon[1], C.neon[2], C.neon[3], 0.22), Z(6));
-            dl:AddLine(pts[i], pts[i + 1], U4(C.neon2[1], C.neon2[2], C.neon2[3], 0.95), 2);
-        end
-    end
-    local L = math.min(Z(110), w * 0.3);
-    neon({ { x, y + c + L * 0.6 }, { x, y + c }, { x + c, y }, { x + c + L, y } });
-    neon({ { x + w, y + h - c - L * 0.6 }, { x + w, y + h - c }, { x + w - c, y + h }, { x + w - c - L, y + h } });
-end
-function fx.hexcol() return (YUI_HEX and type(YUI_HEXCOL) == 'table') and YUI_HEXCOL or nil; end   -- (Hex link's gold and azure)
+function fx.hexcol() return nil; end   -- (Hex link's gold and azure)
 -- Hex link: a button as a slanted chip, like the minimap's (dark, a fine edge; filled with its colour when on)
 function fx.chip_button(id, label, w, h, edge, on)
     local x, y = imgui.GetCursorScreenPos();
@@ -1809,7 +1712,7 @@ function fx.anchor_button(id, h)
     local clicked = imgui.InvisibleButton(id, { w, h });
     local hov = imgui.IsItemHovered();
     ui.icon_hov = ui.icon_hov or hov;
-    if hov and not YUI_HEX then imgui.SetTooltip(s.anchor and 'Anchored to your HP bar\nClick to let it go (then drag it anywhere)' or 'Anchor to your HP bar'); end   -- (Hex link: just the look - no anchoring)
+    if hov then imgui.SetTooltip(s.anchor and 'Anchored to your HP bar\nClick to let it go (then drag it anywhere)' or 'Anchor to your HP bar'); end   -- (Hex link: just the look - no anchoring)
     local dl = imgui.GetWindowDrawList();
     local cx, cy = x + w / 2, y + h / 2 - h * 0.10;                 -- (a little up: level with the capitals of DAMAGE)
     local r = h * 0.27;
@@ -1820,37 +1723,23 @@ function fx.anchor_button(id, h)
         local c = { 1, 1, 1 };
         if on then c = (sx < 0) and C.hp or C.mp2; end               -- anchored: pink and violet
         if on and hov then c = { math.min(1, c[1] + 0.2), math.min(1, c[2] + 0.2), math.min(1, c[3] + 0.2) }; end
-        if YUI_HEX and type(YUI_HEXCOL) == 'table' then             -- (YunaUI's Hex link mode: two hexagons, gold and azure)
-            if on then c = (sx < 0) and YUI_HEXCOL.gold or YUI_HEXCOL.azure; end
-            if on and hov then c = { math.min(1, c[1] + 0.2), math.min(1, c[2] + 0.2), math.min(1, c[3] + 0.2) }; end
-            for pass = 1, 2 do
-                local rr = (pass == 1) and (r * 0.92 + Z(1.2)) or (r * 0.78);   -- (apart, a dark rim each)
-                local col = (pass == 1) and U4(0.061, 0.141, 0.269, 0.75 * math.max(a, 0.6)) or U4(c[1], c[2], c[3], a);
-                local pts = {};
-                for k = 0, 5 do local an = -math.pi / 2 + k * math.pi / 3; pts[k + 1] = { px + rr * math.cos(an), cy + rr * math.sin(an) }; end
-                if not pcall(function() dl:AddConvexPolyFilled(pts, col); end) then
-                    for k = 2, 5 do dl:AddTriangleFilled(pts[1], pts[k], pts[k + 1], col); end
-                end
-            end
-        else
-            DL.CF(dl, px, cy, r + Z(1.2), U4(0.061, 0.141, 0.269, 0.75 * math.max(a, 0.6)), 20);   -- the dark rim
+        DL.CF(dl, px, cy, r + Z(1.2), U4(0.061, 0.141, 0.269, 0.75 * math.max(a, 0.6)), 20);   -- the dark rim
             DL.CF(dl, px, cy, r, U4(c[1], c[2], c[3], a), 20);
-        end
     end
-    if clicked and not YUI_HEX then s.anchor, ui.anchor_t0, ui.place = not s.anchor, nil, true; settings.save('dps'); end
+    if clicked then s.anchor, ui.anchor_t0, ui.place = not s.anchor, nil, true; settings.save('dps'); end
     return clicked;
 end
 -- Anchored to your HP bar (DAMAGE METER > Anchor to your HP bar): it sits just right of the bar and follows it. When it
 -- anchors it fades up into place, a little rise, with a bright pink-to-violet line running down its left edge.
 function fx.fade_alpha()
-    if not s.anchor or YUI_HEX then return 1; end
+    if not s.anchor then return 1; end
     local bp = (type(YUI_EQ_BARPOS) == 'table') and YUI_EQ_BARPOS.hp or nil;
     if bp == nil or os.clock() - (bp[4] or 0) > 1 then return 1; end
     if ui.anchor_t0 == nil then return 0.01; end                     -- (about to fade in)
     return math.max(0.01, math.min(1, (os.clock() - ui.anchor_t0) / 0.45));
 end
 function fx.anchor_pos()
-    if not s.anchor or YUI_HEX then ui.anchor_t0 = nil; ui.anchor_fx = nil; return nil; end   -- (Hex link: never anchored)
+    if not s.anchor then ui.anchor_t0 = nil; ui.anchor_fx = nil; return nil; end   -- (Hex link: never anchored)
     local bp = (type(YUI_EQ_BARPOS) == 'table') and YUI_EQ_BARPOS.hp or nil;
     if bp == nil or os.clock() - (bp[4] or 0) > 1 then return nil; end   -- your HP bar isn't showing: it stays where it is
     local tx, ty = bp[1] + bp[3] + Z(30), bp[2] - Z(64);           -- right of the bar, its title about level with the HP number
@@ -2233,7 +2122,6 @@ ashita.events.register('d3d_present', 'ym_present', function()
     if meter.FR and meter.cur then pcall(meter.FR.tick, meter.cur, now(), BREAK); end
     if lg.f and now() - lg.snap_t > 10 and fighting() then lg.snap_t = now(); pcall(lg.snapshot, hate.focus(), 'every 10s'); end
     send_chat_queue();
-    if YUI_PRES and not YUI_PRES.dps then return; end                 -- (YunaUI's guide: only the slide's own pieces show)
     if YUI_OUT and YUI_OUT() then return; end                         -- (logged out: the title and character screens)
     local ok, err = pcall(draw_ui);
     if not ok then pcall(YUI_ERRLOG, 'meter draw', err); end
@@ -2278,40 +2166,17 @@ ashita.events.register('command', 'ym_command', function(e)
     if cmd ~= '/dps' then return; end
     e.blocked = true;
     local sub = (args[2] or ''):lower();
-    if sub == '' or sub == 'show' or sub == 'toggle' then
-        if sub == 'show' then ui.open[1] = true; else ui.open[1] = not ui.open[1]; end
+    if sub == '' or sub == 'show' or sub == 'toggle' then if sub == 'show' then ui.open[1] = true; else ui.open[1] = not ui.open[1]; end
         s.visible, ui.place = ui.open[1], true;
-        settings.save('dps');
-    elseif sub == 'hide' then
-        ui.open[1], s.visible = false, false;
-        settings.save('dps');
-    elseif sub == 'reset' then
-        reset();
-        msg('Every number cleared.');
-    elseif sub == 'min' or sub == 'mini' then
-        s.minimized, ui.open[1], s.visible, ui.place = not s.minimized, true, true, true;
-        settings.save('dps');
-    elseif sub == 'fight' or sub == 'current' or sub == 'total' or sub == 'damage' then
-        s.mode = 1; settings.save('dps');
-    elseif false then
-        if meter.FR then meter.FR.link(args[3]); end
-    elseif sub == 'web' then                                         -- (/dps web test | live: which site Fight logs talks to)
-        local w = (args[3] or ''):lower();
+        settings.save('dps'); elseif sub == 'hide' then ui.open[1], s.visible = false, false;
+        settings.save('dps'); elseif sub == 'reset' then reset();
+        msg('Every number cleared.'); elseif sub == 'min' or sub == 'mini' then s.minimized, ui.open[1], s.visible, ui.place = not s.minimized, true, true, true;
+        settings.save('dps'); elseif sub == 'fight' or sub == 'current' or sub == 'total' or sub == 'damage' then s.mode = 1; settings.save('dps'); elseif sub == 'web' then local w = (args[3] or ''):lower();
         if w == 'test' then s.web_test = true; elseif w == 'live' then s.web_test = nil; end
         if w == 'test' or w == 'live' then s.web_key = nil; settings.save('dps'); end   -- (each site has its own login: link again there)
-        msg('Fight logs site: ' .. (meter.FR and meter.FR.base() or '?') .. ((w == 'test' or w == 'live') and '  (type /omni link CODE again for it)' or '  (/dps web test | live)'));
-    elseif sub == 'fights' or sub == 'review' then
-        if meter.FR then if (args[3] or ''):lower() == 'demo' then meter.FR.demo(); else meter.FR.open(nil); end end
-    elseif sub == 'enmity' or sub == 'hate' then
-        ui.toggle_hate();
-    elseif sub == 'bright' and tonumber(args[4]) then
-        local key = ({ title = 'bright_title', detail = 'bright_detail' })[(args[3] or ''):lower()];
-        if key then s[key] = math.max(0.4, math.min(1.8, tonumber(args[4]))); settings.save('dps'); end
-    elseif sub == 'backdrop' and tonumber(args[3]) then
-        s.backdrop = math.max(0, math.min(1, tonumber(args[3])));
-        settings.save('dps');
-    elseif sub == 'color' or sub == 'colour' then
-        local which = (args[3] or ''):lower();
+        msg('Fight logs site: ' .. (meter.FR and meter.FR.base() or '?') .. ((w == 'test' or w == 'live') and '  (type /omni link CODE again for it)' or '  (/dps web test | live)')); elseif sub == 'fights' or sub == 'review' then if meter.FR then if (args[3] or ''):lower() == 'demo' then meter.FR.demo(); else meter.FR.open(nil); end end elseif sub == 'enmity' or sub == 'hate' then ui.toggle_hate(); elseif sub == 'bright' and tonumber(args[4]) then local key = ({ title = 'bright_title', detail = 'bright_detail' })[(args[3] or ''):lower()];
+        if key then s[key] = math.max(0.4, math.min(1.8, tonumber(args[4]))); settings.save('dps'); end elseif sub == 'backdrop' and tonumber(args[3]) then s.backdrop = math.max(0, math.min(1, tonumber(args[3])));
+        settings.save('dps'); elseif sub == 'color' or sub == 'colour' then local which = (args[3] or ''):lower();
         local key = ({ name = 'col_name', bar1 = 'col_bar1', bar2 = 'col_bar2', title = 'col_title', detail = 'col_detail' })[which];
         if which == 'reset' then
             s.col_name, s.col_bar1, s.col_bar2, s.col_title, s.col_detail, s.bright_title, s.bright_detail = nil, nil, nil, nil, nil, nil, nil;
@@ -2320,9 +2185,7 @@ ashita.events.register('command', 'ym_command', function(e)
             local function c01(v) return math.max(0, math.min(1, tonumber(v))); end
             s[key] = { c01(args[4]), c01(args[5]), c01(args[6]) };
             settings.save('dps');
-        else msg('/dps color name|bar1|bar2|title|detail <r> <g> <b>  (0 to 1)   or   /dps color reset'); end
-    elseif sub == 'log' then
-        if lg.f then
+        else msg('/dps color name|bar1|bar2|title|detail <r> <g> <b>  (0 to 1)   or   /dps color reset'); end elseif sub == 'log' then if lg.f then
             local path = lg.path;
             lg.stop();
             msg('Enmity log saved: ' .. tostring(path));
@@ -2330,9 +2193,7 @@ ashita.events.register('command', 'ym_command', function(e)
             msg('Enmity log ON. Fight as usual, then type /dps log again to save it.');
         else
             msg('Could not create the log file in the addon folder.');
-        end
-    elseif sub == 'debug' then
-        local d, n = ui.dbg, 0;
+        end elseif sub == 'debug' then local d, n = ui.dbg, 0;
         pcall(function() for _ in pairs(party_map()) do n = n + 1; end end);
         msg(string.format('combat messages seen %d  |  from your party %d  |  damage lines counted %d  |  read errors %d',
             d.seen, d.party, d.lines, d.errs));
@@ -2350,13 +2211,9 @@ ashita.events.register('command', 'ym_command', function(e)
             msg('minimized top 5: ' .. table.concat(top, ', '));
         else
             msg('enmity: no monster yet');
-        end
-    elseif sub == 'report' then
-        local ch = (args[3] or 'p'):lower();
+        end elseif sub == 'report' then local ch = (args[3] or 'p'):lower();
         if ch ~= 'p' and ch ~= 'l' and ch ~= 'l2' and ch ~= 's' and ch ~= 'echo' then ch = 'p'; end
-        report(ch);
-    else
-        show_help(false);
+        report(ch); else show_help(false);
     end
 end);
 

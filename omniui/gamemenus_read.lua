@@ -85,10 +85,14 @@ local function read_rows(w, group, asks)
     for _, r in ipairs(src) do
         local parts = lines_in(w, r, taken, wide);
         local text, color = r.text or '', nil;
-        if text == '' then text, color = join(parts); end
+        local who = nil;
+        if text == '' then
+            text, color = join(parts);
+            if text ~= '' then who = parts; end                      -- (words the window draws itself, no button's label)
+        end
         if text == '' then
             if r.drawn ~= false and r.id <= count_of(w) then info.blank = info.blank + 1; end
-        elseif not (w.count and r.id > w.count and #parts == 0) then info.rows[#info.rows + 1] = row_of(w, r, text, color); end
+        elseif not (w.count and r.id > w.count and #parts == 0) then info.rows[#info.rows + 1] = row_of(w, r, text, color); info.rows[#info.rows].parts = who; end
     end
     for i, l in ipairs(w.lines or {}) do
         local over = false;                                          -- (the picked row's growing copy, reaching past its row: not a line of its own)
@@ -103,9 +107,34 @@ local function read_rows(w, group, asks)
     return info;
 end
 
+-- A linkshell's members: each row a name and where they are (and their jobs, which the game draws as pictures) -> info.people
+local PLACES = { ssandoria = "South San d'Oria", nsandoria = "North San d'Oria", psandoria = "Port San d'Oria", portsandoria = "Port San d'Oria" };
+function R.people(w, info, clean, word)
+    if #info.rows == 0 then return false; end
+    for _, r in ipairs(info.rows) do if not r.parts then return false; end end
+    local found = 0;
+    for _, r in ipairs(info.rows) do
+        local t = {};
+        for i, l in ipairs(r.parts) do local s = clean(l.text or ''):gsub('^%s+', ''):gsub('%s+$', ''); if s ~= '' and not (i > 1 and t[#t] == s) then t[#t + 1] = s; end end
+        local name, place = table.concat(t, ' '):match('^(%S+)%s*(.*)$');   -- (a name has no space: what follows is the place)
+        place = place or '';
+        place = PLACES[place:lower():gsub('%A', '')] or word(place);
+        r.name, r.place = name or r.text, place;
+        if place ~= '' then found = found + 1; end
+        for _, p in ipairs(w.players or {}) do
+            local cy = (p.y or 0) + (p.h or 0) / 2 - w.y;
+            if cy >= r.y and cy < r.y + r.h and (p.main_job or 0) > 0 then r.jobs = { p.main_job, p.main_job_level or 0, p.sub_job or 0, p.sub_job_level or 0 }; info.jobs = true; end
+        end
+    end
+    if found == 0 and #(w.players or {}) == 0 then return false; end
+    info.people = true;
+    return true;
+end
+
 -- menu: its entry in the list; clean, word: how its words are tidied (yunaui.lua's, the list's)
 function R.read(name, w, menu, clean, word)
     local info = menu.text and read_text(w) or read_rows(w, menu.group, name == 'query' or name == 'gmtell');
+    if menu.title == 'LINKSHELL' then R.people(w, info, clean, word); end
     local words = {};
     for _, r in ipairs(info.rows) do
         r.text = clean(r.text);

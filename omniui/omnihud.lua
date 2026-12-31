@@ -6,7 +6,7 @@ local H = {};
 local E, O, C, cfg, imgui, DL, U4 = nil, nil, nil, nil, nil, nil, nil;
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs;
 H.DEFAULTS = { omni_you = true, oy_size = 1.0, ot_size = 1.0, omni_party = true, op_buffs = true, omni_enemy = true, omni_loot = true,
-    omni_afk = true, omni_valor = true, vf_size = 1.0, gms_x = -1, gms_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
+    upd_check = true, omni_afk = true, omni_afk_see = 50, omni_valor = true, vf_size = 1.0, gms_x = -1, gms_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
 local WH, GREY, SOFT = { 1, 1, 1 }, { 0.82, 0.82, 0.85 }, { 0.93, 0.93, 0.95 };
 local RED, REDD, GOLD, GOLDD = { 0.93, 0.27, 0.25 }, { 0.50, 0.07, 0.07 }, { 1.0, 0.88, 0.41 }, { 0.85, 0.45, 0.10 };
 local BLUE, BLUED, BLACK = { 0.21, 0.64, 1.0 }, { 0.0, 0.25, 0.70 }, 4;
@@ -483,6 +483,11 @@ function H.native()
     local want = { ['compass.hide'] = on and '1' or nil, ['clock.hide'] = on and '1' or nil };
     if O.zone and O.zone.name_on() and not H.nozone then want.zonename, want['zonename.region'] = '0', '0'; end   -- (the zone's name: omnizone.lua's)
     if E.C.GM and E.C.GM.on and E.C.GM.on() then want['menu.rows'] = '10'; end   -- (what an NPC or a home point asks: ten choices seen at once, not three)
+    if cfg().game_menus ~= false then                                -- (the Status window laid out as the game does it, your name at its top in orange)
+        want.status, want['status.jobs'], want['status.itemlevel'], want['status.taller'], want['status.separator'], want['status.colors'] = '1', 'game', '1', '0', '0', '0';
+        want['status.name.color'] = '#FF9E2E';
+        if cfg().omni_letters ~= false and H.lent then want['status.name.font'], want['status.name.font.family'], want['status.name.font.size'], want['status.name.font.outline'] = 'sharp', 'Montserrat', '15', '2'; end
+    end
     pcall(H.list_want, want);
     local same = true;
     if cfg().omni_letters ~= false and H.lend() then                 -- (the game's own windows in OmniUI's letters)
@@ -974,8 +979,9 @@ function H.item_card(T, b, SW, SH, k, edit)
         if rows[2] then O.words(dl, 'omni', 13 * k, rows[2][1], tx, y + 37 * k, SOFT, 1, 0, x + w - 12 * k - tx); end
         for i = 3, #rows do
             local c = rows[i][2];
+            local wait = rows[i][1]:find('^<%d+/%d+%s.*%d:%d%d') ~= nil;   -- ("<1/1 1:20:22/[20:00:00, 0:05]>": its charges, and how long until it can be used)
             if c then local hi, lo = max(c[1], c[2], c[3]), min(c[1], c[2], c[3]); if hi < 0.35 or hi - lo < 0.18 then c = nil; end end
-            O.words(dl, 'omni', px, rows[i][1], x + 14 * k, y + z + 22 * k + (i - 3) * 20 * k, c or WH, 1, 0, w - 26 * k);
+            O.words(dl, 'omni', px, rows[i][1], x + 14 * k, y + z + 22 * k + (i - 3) * 20 * k, wait and O.CYAN or c or WH, 1, 0, w - 26 * k);
         end
         if edit then return w, h; end
         return 1, 1;
@@ -987,13 +993,14 @@ end
 local TOLD = {};
 local REG = { 'defeat the following', 'instructs you', 'training regime', 'level range', 'training area', 'members? of the .+ family', 'members? of .+ family', 'designated target' };
 function H.is_regime(s) s = s:lower(); for _, p in ipairs(REG) do if s:find(p) then return true; end end return false; end
+function H.bare(s) return (s:gsub('[\1\2]', ''):gsub('^%s+', ''):gsub('^%[%d%d?:%d%d[^%]]-%]%s*', ''):gsub('%s+$', '')); end   -- (a line without another addon's "[08:43:48]" before it: the same line, sent again)
 function H.note_line(mode, s)
     if type(s) ~= 'string' or (mode >= 1 and mode <= 15) or mode == 213 or mode == 214 then return; end
     for part in s:gsub('\7', '\n'):gmatch('[^\n]+') do
-        part = part:gsub('[\1\2]', ''):gsub('^%s+', ''):gsub('%s+$', '');
+        part = H.bare(part);
         if part ~= '' then
             local same = false;
-            for _, q in ipairs(TOLD) do if q.s == part and os.clock() - q.t < 1 then same = true; end end   -- (the same line, told twice)
+            for _, q in ipairs(TOLD) do if q.s == part and os.clock() - q.t < 2 then same = true; end end   -- (the same line, told twice)
             if not same then TOLD[#TOLD + 1] = { t = os.clock(), s = part, mode = mode }; if #TOLD > 30 then table.remove(TOLD, 1); end end
         end
     end
@@ -1082,6 +1089,7 @@ function H.regime(said_)                                             -- (a quest
                 if q.s:lower():find('following') or q.s:lower():find('instructs') then from = #l; end   -- (another page looked at just before: only this one)
             end
         end
+        if from > 1 and l[from]:find('^%l') then from = from - 1; l[from] = l[from] .. ' ' .. table.remove(l, from + 1); end   -- (one sentence sent as two lines)
         local out = {}; for i = from, min(#l, from + 9) do out[#out + 1] = l[i]; end
         rg = { said = said_, t0 = rg.said == said_ and rg.t0 or now, lines = #out > 0 and out or (rg.said == said_ and rg.lines or nil), n = #TOLD };
     end
@@ -1199,7 +1207,13 @@ function H.help_card(T, X, Y, W, HH, SW, SH, k, edit)
         DL.R(dl, x, y, x + w, y + h, U4(0, 0, 0, 1), 0, 0, 1);
         DL.RF(dl, x, y, x + floor(4 * k), y + h, U4(lite[1], lite[2], lite[3], 1), 0);
         if T.title ~= '' then two(dl, 20 * k, T.title, x + 13 * k, y + 6 * k, lite, 1); end
-        if iw > 0 then O.words(dl, 'omni', px, T.info, x + w - 10 * k, y + 8 * k, GOLD, 1, 1); end
+        if iw > 0 then
+            local cost, next_ = T.info:match('^(.-)(Next %d+:%d%d.*)$');
+            if next_ then
+                O.words(dl, 'omni', px, next_, x + w - 10 * k, y + 8 * k, O.CYAN, 1, 1);
+                if cost ~= '' then O.words(dl, 'omni', px, cost, x + w - 10 * k - iw, y + 8 * k, GOLD, 1, 0); end
+            else O.words(dl, 'omni', px, T.info, x + w - 10 * k, y + 8 * k, GOLD, 1, 1); end
+        end
         local ty = y + ((T.title ~= '' or iw > 0) and 32 * k or 8 * k);
         for i, l in ipairs(HT.lines) do O.words(dl, 'omni', px, l, x + 13 * k, ty + (i - 1) * floor(18 * k), WH, 1, 0); end
         if edit then return w, h; end
@@ -2043,7 +2057,7 @@ function H.toggle() H.open = not H.open; H.infront = nil; end
 local function set_of(t) local o = {}; for _, v in ipairs(t or {}) do o[v] = true; end return o; end
 local function old(tab, show, only, drop) return { old = tab, show = show and set_of(show) or nil, only = only and set_of(only) or nil, drop = drop and set_of(drop) or nil }; end
 H.GROUPS = {
-    { 'General', { { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
+    { 'General', { { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Updates', 'updates' }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
     { 'Action bars', { { 'Your bars', 'bars' }, { 'Edit buttons', 'pictures' }, { 'Ctrl and Alt', 'Action bars' }, { 'Buttons', 'Action buttons' },
         { 'Controller', old(12, { 'ACTION BARS' }, { 'yui_mbon', 'yui_mbbt', 'yui_mblearn', 'yui_mbforget', 'yui_mbsw', 'yui_mbpd', 'yui_mbarw' }) } } },
     { 'You', { { 'Health', 'Moving things' }, { 'TP and MP', 'Your TP' }, { 'Effects', 'Your effects' }, { 'Cast bar', 'Cast bar' }, { 'Gear', 'Gear strip' }, { 'Pet', 'Pet' } } },
@@ -2062,7 +2076,7 @@ function H.page_at(g, p)                                             -- (-> its 
     local G = H.GROUPS[max(1, min(#H.GROUPS, g or 1))];
     local P = G[2][max(1, min(#G[2], p or 1))];
     local w = P[2];
-    if type(w) == 'string' and w ~= 'pictures' and w ~= 'bars' and w ~= 'setups' then for _, st in ipairs(H.STEPS) do if st[1] == w then w = st; break; end end end
+    if type(w) == 'string' and w ~= 'pictures' and w ~= 'bars' and w ~= 'setups' and w ~= 'updates' then for _, st in ipairs(H.STEPS) do if st[1] == w then w = st; break; end end end
     return G, P, w;
 end
 function H.show(name)                                                -- (open at the page of that name)
@@ -2116,6 +2130,7 @@ function H.panel()
         local rh_ = y + HH - 26 * k - ry;
         if w == 'pictures' then O.pictures(dl, rx, ry, rw, rh_, k);
         elseif w == 'bars' then O.X.page(dl, rx, ry, rw, rh_, k);
+        elseif w == 'updates' then if E.C.UPD and E.C.UPD.D then E.C.UPD.panel(E.C.UPD.D, dl, rx, ry, rw, k); else O.words(dl, 'omni', 14 * k, 'Updates are not available here.', rx, ry, WH, 1, 0); end
         elseif w == 'setups' then H.setups(false, { dl = dl, x = rx - 26 * k, y = ry - 60 * k, W = min(rw + 52 * k, 760 * k) });
         elseif w.old then
             local ok, err = pcall(E.C.oldpage, { x = rx - 4 * k, y = ry, w = rw + 8 * k, h = rh_, tab = w.old, id = H.grp .. '_' .. (H.pgs[H.grp] or 1), ps = k * 0.98, show = w.show, only = w.only, drop = w.drop });
@@ -2469,11 +2484,9 @@ function H.rows(switch, slider, pick, hint)
         switch('##yui_oh2', 'Time and square under it', 'oc_place', "Vana'diel's time and your square on the map.");
     end
     switch('##yui_ohm', 'Minimap', 'omni_map', 'The map round you, with the time, your open bag slots, jobs and gil.');
-    if H.on('omni_map') then
-        pick('##yui_ohw', 'Map picture', 'ow_look', { { 'paint', 'Painted' }, { 'game', "The game's map" }, { 'lines', 'Drawn lines' } });
+    pick('##yui_ohw', 'Map picture', 'ow_look', { { 'paint', 'Painted' }, { 'game', "The game's map" }, { 'lines', 'Drawn lines' } });
         slider('##yui_ohz', 'Map zoom', 'map_zoom', 16, 256, 2, '%d');
         switch('##yui_oh3', 'Where the camera looks', 'ow_cone', 'A light wedge on the map.');
-    end
     hint('Off: the old look for that piece. Move and size them in Edit mode.');
 end
 function H.init(env, bars)
@@ -2490,7 +2503,7 @@ function H.init(env, bars)
     N.strip_x, Z.strip_x = 'Gear', { 'strip_icon', 16, 48 };
     H.KEYS = { vf_x = 'omni_valor', tip_x = 'omni_tip', tipi_x = 'omni_tip', mobc_x = 'omni_mob', fx_x = 'omni_effects', sc_x = 'omni_chain', oy_x = 'omni_you', ot_x = 'omni_you', oc_x = 'omni_compass' };
     local pool, where, hide = C.loot_win, C.head_where, YUI_HIDE_STATBARS;
-    C.loot_win = function(...) if H.on('omni_loot') and cfg().loot_win ~= false then return H.loot(); end return pool(...); end;
+    C.loot_win = function(...) if cfg().loot_win ~= false then return H.loot(); end return pool(...); end;
     C.head_where = function(...) if H.on('omni_you') then return 'fixed'; end return where(...); end;   -- (yours are drawn here: none over your head)
     YUI_HIDE_STATBARS = function() if H.on('omni_you') then return true; end return hide and hide(); end;
     ashita.events.register('unload', 'omnihud_unload', function() SETS.last = nil; if my_name() ~= '' then pcall(H.setup_save, my_name()); end H.game_compass(false); pcall(function() vana.config.release(); end); end);

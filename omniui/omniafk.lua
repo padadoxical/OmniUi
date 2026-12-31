@@ -4,7 +4,7 @@
 local A = {};
 local E, O, DL, U4 = nil, nil, nil, nil;
 local floor, max, min, sin, cos, random = math.floor, math.max, math.min, math.sin, math.cos, math.random;
-local PLACE, SHEET = 'omni_afk.png', 'omni_run.png';
+local PLACE, FRONT, SHEET = 'omni_afk.png', 'omni_afk_front.png', 'omni_run.png';   -- (all of it; what stays solid when the game shows through; her)
 local IW, IH = 1672, 941;                                            -- (the place's own size)
 -- the sheet, 8 across of 256: 0-6 running, 7 8 11 13 standing, 9 eyes shut, 10 a foot up, 12 a step, 14 off again, 15 drowsy, 16 sitting,
 -- 17 asleep, 18 humming. Its last rows, 16 across of 128: 0-5 leaves, 6 7 dust, 8 a note, 9 a z, 10 a surprise
@@ -105,8 +105,12 @@ function A.scene(dl, W, H, k, f, st)
     local dt = max(0, min(0.05, now - m.at));
     m.at, m.f = now, f;
     step(dt, (st.nt or 0) + (st.ni or 0));
-    DL.RF(dl, 0, 0, W, H, U4(0.026, 0.059, 0.112, f), 0);
-    DL.I(dl, place.ptr, floor(X0), floor(Y0), floor(X0 + IW * S + 1), floor(Y0 + IH * S + 1), 0, 0, 1, 1, U4(1, 1, 1, f));
+    local see = max(0, min(90, tonumber(E.cfg().omni_afk_see) or 50)) / 100;   -- (how much of the game shows through the sky and the mist)
+    local front = see > 0 and E.tex(FRONT) or nil;
+    if not front then see = 0; end
+    if see == 0 then DL.RF(dl, 0, 0, W, H, U4(0.026, 0.059, 0.112, f), 0); end
+    DL.I(dl, place.ptr, floor(X0), floor(Y0), floor(X0 + IW * S + 1), floor(Y0 + IH * S + 1), 0, 0, 1, 1, U4(1, 1, 1, f * (1 - see)));
+    if front then DL.I(dl, front.ptr, floor(X0), floor(Y0), floor(X0 + IW * S + 1), floor(Y0 + IH * S + 1), 0, 0, 1, 1, U4(1, 1, 1, f)); end
     for i = 1, 11 do                                                 -- (sparks over the grass)
         local x = PX((i * 0.6180339 + 0.018 * sin(now * 0.31 + i * 2.1)) % 1);
         local y = PY(0.62 + 0.30 * (i * 0.3819 % 1) + 0.022 * sin(now * 0.47 + i * 1.3));
@@ -136,6 +140,13 @@ function A.front(dl, W, H, f, time, ampm, vana, zone, away)
     local a, b = O.width('omnihead', px, h), O.width('omnihead', px, mn);
     local c = ampm and O.width('omnihead', px * 0.5, ampm) + 7 * S or 0;
     local x, y = floor(W / 2 - (a + b + c) / 2), floor(PY(0.556));
+    if (tonumber(E.cfg().omni_afk_see) or 50) > 0 then              -- (a soft dark ground for them, so they read over a bright place)
+        local c0, c1 = U4(0.022, 0.051, 0.098, 0), U4(0.022, 0.051, 0.098, 0.42 * f);
+        local xa, xb, xc, xd, ya, yb, yc, yd = W / 2 - 330 * S, W / 2 - 170 * S, W / 2 + 170 * S, W / 2 + 330 * S, y - 26 * S, y + 6 * S, y + px * 1.35, y + px * 1.35 + 30 * S;
+        DL.RFM(dl, xb, ya, xc, yb, c0, c0, c1, c1); DL.RFM(dl, xb, yb, xc, yc, c1, c1, c1, c1); DL.RFM(dl, xb, yc, xc, yd, c1, c1, c0, c0);
+        DL.RFM(dl, xa, yb, xb, yc, c0, c1, c1, c0); DL.RFM(dl, xc, yb, xd, yc, c1, c0, c0, c1);
+        DL.RFM(dl, xa, ya, xb, yb, c0, c0, c1, c0); DL.RFM(dl, xc, ya, xd, yb, c0, c0, c0, c1); DL.RFM(dl, xa, yc, xb, yd, c0, c1, c0, c0); DL.RFM(dl, xc, yc, xd, yd, c1, c0, c0, c0);
+    end
     O.words(dl, 'omnihead', px, h, x, y, WH, f, 0); O.words(dl, 'omnihead', px, mn, x + a, y, LITE, f, 0);
     if ampm then O.words(dl, 'omnihead', px * 0.5, ampm, x + a + b + 7 * S, y + px * 0.47, SOFT, f, 0); end
     local under = away:gsub('^AWAY%s+', 'Away ');

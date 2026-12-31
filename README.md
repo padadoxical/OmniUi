@@ -10,17 +10,15 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.19
+## New in 0.9.22
 
-- **A new away screen:** Mandy runs, hums and naps under the moon while you are away, and jumps when a tell comes in. Type `/afk` to see it.
-- **Key bars:** up to six bars of twelve buttons. Type `/omni keys`, point at a button and press its key.
-- **Controller cross bar:** hold L2, R2 or both, then press the D-pad or a face button.
-- **Training regime progress** on screen and in color in the chat.
-- **Spell, ability, weapon skill and mount lists can be moved.** Type `/omni edit` and drag **Spells and skills**. The chat steps aside while a list is open over it.
-- **Mandy marks your place** on the minimap. You can switch back to an arrow.
-- **Home points show on the map** while you go down the list.
-- **Items already in a trade turn gray** in the list.
-- **Up to ten choices at once** for teleports and other questions, up from three.
+- **Updates from inside the game:** OmniUI checks for new versions and asks before it installs one. Type `/omni update` to check right away.
+- **A clearer linkshell list:** Name, location and job each have a column, with a scroll bar, the mouse wheel and a member count.
+- **Training regime pages tidied up:** Each line shows once, and each monster to defeat has its own marker.
+- **Cyan cooldown timers:** On item cards, tooltips, action buttons and the spell and ability lists.
+- **See the game while you are away:** It shows through the away screen's sky. Set how much under General, Away screen.
+- **Your name in orange:** At the top of the Status window.
+- **A big clean-up inside:** About 11,000 lines of unused code are gone.
 
 ## In the game
 
@@ -74,6 +72,7 @@ There is also a party and alliance list in job colors, an enemy list, a skillcha
 | `/omni keys` | Set the keys of your key bars |
 | `/omni setup` | Run the guided setup again |
 | `/omni setups` | Save, export or import your setup |
+| `/omni update` | Look for a new version and install it |
 | `/omni zone` | Preview the loading screen and zone name |
 
 The two shots under In the game were taken live, in an earlier version. The other pictures are drawn by the add-on's own code with sample characters, most of them over a still from the game.
