@@ -1031,6 +1031,9 @@ function C.pad_event(kind, b, st)                                    -- (each co
         else
             if b == PB.d_ok then w = 'ok'; elseif b == PB.d_back then w = 'back'; end
         end
+        if not w and C.pad_ours() then                               -- (L1 / R1: OmniUI's pages)
+            if (kind == 'x' and b == 8) or (kind == 'd' and b == 52) then w = 'lb'; elseif (kind == 'x' and b == 9) or (kind == 'd' and b == 53) then w = 'rb'; end
+        end
         if not w then                                                -- (the tab buttons you picked, if any)
             if id == (cfg.panel_tabprev or {})[1] then w = 'lb'; elseif id == (cfg.panel_tabnext or {})[1] then w = 'rb'; end
         end

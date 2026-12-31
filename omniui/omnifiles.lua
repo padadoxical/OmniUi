@@ -3522,6 +3522,7 @@ omnilooks.lua
 omnimap.lua
 omnimeter.lua
 omnimob.lua
+omnipad.lua
 omnipages.lua
 omniparty.lua
 omnipoints.lua

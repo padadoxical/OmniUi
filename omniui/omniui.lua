@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.29';
+addon.version = '0.9.30';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -772,10 +772,15 @@ end
 -- puts itself in the list (C.nav_reg); a press is kept for the one the ring is on and done as it's drawn (C.nav_take).
 C.NAV = { list = {}, kinds = {}, nxt = {}, nkinds = {}, fire = {}, rects = {}, nrects = {} };
 C.BIND = { held = {} };                                             -- (CONTROLS > Open / close the panel: a key or button being picked, what's held)
-function C.nav_on() return C.UI and C.UI.open and cfg.panel_pad_nav ~= false and not C.BIND.listen; end
+function C.pad_ours() return C.OB ~= nil and C.OB.pad ~= nil and C.OB.pad.open(); end   -- (omnipad.lua: OmniUI's own window has the controller)
+function C.nav_on() if C.pad_ours() then return not C.BIND.listen; end return C.UI and C.UI.open and cfg.panel_pad_nav ~= false and not C.BIND.listen; end
 function C.nav_reg(id, kind, x1, y1, x2, y2)                        -- (a control drawn: in the list; the ring round it when it's the one)
     if not YUI_PANEL_TIP then return; end                            -- (the panel's own controls only)
     local N = C.NAV;
+    if C.pad_ours() then
+        if not (C.HOSTS and C.HOSTS.skip) then N.fire[id] = C.OB.pad.item(id, kind, x1, y1, x2 - x1, y2 - y1); end
+        return;
+    end
     N.nxt[#N.nxt + 1] = id;
     N.nkinds[id] = kind;
     N.nrects[id] = { x1, y1, x2, y2 };                               -- (where it is: the D-pad goes to the nearest one that way)
@@ -814,6 +819,7 @@ function C.nav_take(id)                                              -- (a press
     return f;
 end
 function C.nav_input(w)                                              -- (one press: up / down / left / right / ok / back / lb / rb)
+    if C.pad_ours() then C.OB.pad.input(w); return; end
     local N = C.NAV;
     local was = N.active;
     N.active = true;
@@ -897,7 +903,7 @@ function C.nav_frame()                                               -- (after t
     N.list, N.kinds, N.nxt, N.nkinds = N.nxt, N.nkinds, {}, {};
     N.rects, N.nrects = N.nrects, {};
     if N.first and #N.list > 0 and N.zone == 'body' then N.first = false; if N.active then N.cur, N.scroll = N.list[1], N.list[1]; end end
-    if N.held and os.clock() >= N.held.nxt then N.held.nxt = os.clock() + 0.09; C.nav_input(N.held.w); end
+    if N.held and not C.pad_ours() and os.clock() >= N.held.nxt then N.held.nxt = os.clock() + 0.09; C.nav_input(N.held.w); end
     pcall(function()                                                 -- (the mouse moved: the ring goes, till the next press)
         local d = imgui.GetIO().MouseDelta;
         local dx, dy = (type(d) == 'table') and (d.x or d[1]) or 0, (type(d) == 'table') and (d.y or d[2]) or 0;
@@ -3301,7 +3307,7 @@ ashita.events.register('xinput_state', 'yui_pad_xs', function(e)    -- Xbox (XIn
             local g = ffi.cast('YUI_XSTATE*', e.state_modified).Gamepad;
             if C.BIND.listen == 'pad' then g.wButtons = 0; return; end
             local PB = C.padbtn();
-            local mask = bit.bor(0x000F, bit.lshift(1, PB.x_ok), bit.lshift(1, PB.x_back));
+            local mask = bit.bor(0x000F, bit.lshift(1, PB.x_ok), bit.lshift(1, PB.x_back), C.pad_ours() and 0x0300 or 0);   -- (and LB / RB: OmniUI's window turns its pages with them)
             for _, tb_ in ipairs({ (cfg.panel_tabprev or {})[1], (cfg.panel_tabnext or {})[1] }) do   -- (and the tab buttons you picked)
                 local n_ = tb_ and tb_:sub(1, 1) == 'x' and tonumber(tb_:sub(2));
                 if n_ then mask = bit.bor(mask, bit.lshift(1, n_)); end

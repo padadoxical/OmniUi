@@ -90,6 +90,7 @@ function L.draw(dl, name, x, y, W, k)                                -- (both pi
         imgui.SetCursorScreenPos({ px, y });
         local hit = imgui.InvisibleButton('##oh_look_' .. name .. '_' .. v[1], { w, h + floor(30 * k) });
         local hov, mine = imgui.IsItemHovered(), on == v[2];
+        if O.pad and H.incard then local id = 'look_' .. name .. '_' .. v[1]; if O.pad.item(id, 'button', px, y, w, h + floor(30 * k)) then hit = true; end hov = hov or O.pad.on(id); end
         local t = E.tex('setup/' .. name .. '_' .. v[1] .. '.png');
         if t then DL.I(dl, t.ptr, px, y, px + w, y + h, 0, 0, 1, 1, (mine or hov) and U4(1, 1, 1, 1) or U4(0.60, 0.60, 0.60, 1)); end
         DL.R(dl, px, y, px + w, y + h, U4(0, 0, 0, 1), 0, 0, 2);

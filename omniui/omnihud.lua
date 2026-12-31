@@ -80,7 +80,13 @@ local function press(id, x, y, w, h)
     imgui.SetCursorScreenPos({ x, y });
     local hit = imgui.InvisibleButton('##oh_' .. id, { w, h });
     if E.editing() and not H.incard then return false, false; end
-    return hit, imgui.IsItemHovered();
+    local hov = imgui.IsItemHovered();
+    if H.incard and O.pad and not H.nopad then                       -- (the controller: its ring, its press)
+        local zone = id:find('^grp%d') and 'rail' or id:find('^sub%d') and 'tabs' or (id == 'p_x' or id == 'p_edit' or id == 'p_walk') and 'top' or nil;
+        if O.pad.item(id, 'button', x, y, w, h, zone) then hit = true; end
+        hov = hov or O.pad.on(id);
+    end
+    return hit, hov;
 end
 local function tag(dl, id, x, y, w, h, word, k, hot, off)            -- (a small button)
     local hit, hov = press(id, x, y, w, h);
@@ -2152,8 +2158,11 @@ local function num_row(dl, row, id, x, y, w, k)                      -- (- a bar
     local lite, deep = O.job();
     local b = 28 * k;
     local function put(n) n = floor(n / row[6] + 0.5) * row[6]; n = max(row[4], min(row[5], n)); if n ~= v then set(row, n); v = n; end end
+    H.nopad = true;                                                  -- (the controller has the whole row: left and right)
     if tag(dl, id .. 'less', x, y, b, b, '-', 1.25 * k) then put(v - row[6]); end
     if tag(dl, id .. 'more', x + w - b, y, b, b, '+', 1.25 * k) then put(v + row[6]); end
+    H.nopad = nil;
+    if H.incard and O.pad then local f = O.pad.item(id, 'slider', x, y, w, b); if f == 'left' then put(v - row[6]); elseif f == 'right' then put(v + row[6]); end end
     local bx, bw = x + b + 8 * k, w - 2 * b - 70 * k;
     imgui.SetCursorScreenPos({ bx - 4, y });
     imgui.InvisibleButton('##oh_' .. id .. 'bar', { bw + 8, b });
@@ -2186,7 +2195,7 @@ function H.setrows(dl, list_, pre, x, y, W, k, lab)                  -- (a piece
     local cg = cfg();
     local cx, cw = x + (lab or 188) * k, W - (lab or 188) * k;
     for i, row in ipairs(list_) do
-        local yy = y + (i - 1) * floor(40 * k);
+        local yy = y + (i - 1) * floor(min(40 * k, H.pitch or 40 * k));
         O.words(dl, 'omni', 14.5 * k, row[2], x, yy + 5 * k, WH, 1, 0, ((lab or 188) - 8) * k);
         local id = pre .. i;
         if row[1] == 'num' then num_row(dl, row, id, cx, yy, cw, k);
@@ -2287,6 +2296,7 @@ function H.panel()
             ry = ry + 46 * k;
         end
         local rh_ = y + HH - 26 * k - ry;
+        if O.pad and O.pad.active then O.words(dl, 'omni', 12 * k, 'D-pad: move, change a slider     Confirm: press     L1 / R1: pages     Cancel: back, then close', x + W - 26 * k, y + HH - 23 * k, GREY, 1, 1); end
         if w == 'pictures' then O.pictures(dl, rx, ry, rw, rh_, k);
         elseif w == 'bars' then O.X.page(dl, rx, ry, rw, rh_, k);
         elseif w == 'updates' then if E.C.UPD and E.C.UPD.D then E.C.UPD.panel(E.C.UPD.D, dl, rx, ry, rw, k); else O.words(dl, 'omni', 14 * k, 'Updates are not available here.', rx, ry, WH, 1, 0); end
@@ -2300,7 +2310,9 @@ function H.panel()
             for i, t in ipairs(lines) do O.words(dl, 'omni', 13.5 * k, t, rx, ry + 42 * k + (i - 1) * 19 * k, SOFT, 1, 0); end
             local ly = ry + 58 * k + #lines * 19 * k;
             if w.look and O.looks then O.looks.draw(dl, w.look, rx, ly, min(rw, 620 * k), k); ly = ly + O.looks.height(min(rw, 620 * k), k); end
+            H.pitch = (y + HH - 32 * k - ly) / max(1, #w[4]);         -- (many rows: closer together, never off the window)
             H.setrows(dl, w[4], 'p' .. H.grp .. '_' .. (H.pgs[H.grp] or 1) .. '_', rx, ly, min(rw, 720 * k), k, 250);
+            H.pitch = nil;
         end
     end);
     H.incard = false;
@@ -2573,6 +2585,7 @@ function H.walk()                                                    -- (drawn l
     elseif H.dirty and os.clock() - H.dirty > 1 then H.dirty = nil; E.save(); end
 end
 function H.frame()                                                   -- (each frame, with the action bars)
+    if O.pad then local ok, err = pcall(O.pad.frame); if not ok then E.err('omnipad', err); end end
     if YUI_MAPCOVER then return; end
     if O.looks then O.looks.tick(); end
     do                                                               -- (the combat text's place, and the old settings' switch for it, kept together)

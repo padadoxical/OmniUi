@@ -541,6 +541,7 @@ function X.buttons(dl, x, y, W, k, s, gap, lab)                      -- (one of 
         imgui.SetCursorScreenPos({ bx, by });
         if imgui.InvisibleButton('##omni_pb_' .. n, { z, z }) then O.sel = n; end
         local hov = imgui.IsItemHovered();
+        if O.pad and O.pad.item('pb_' .. n, 'button', bx, by, z, z) then O.sel = n; end
         O.button(dl, floor(n / 10) + 1, n % 10, bx, by, z, 1, nil, { edit = true, key = n < 1000 and X.says(X.key(n), true) or '' });
         if n >= 1000 then local r = max(6, z * 0.15); X.glyph(dl, n % 10, bx + z - r - 1, by + r + 1, r, 1); end
         if n == id then DL.R(dl, bx - 2, by - 2, bx + z + 2, by + z + 2, U4(1, 1, 1, 1), 0, 0, 3); elseif hov then DL.R(dl, bx - 1, by - 1, bx + z + 1, by + z + 1, U4(lite[1], lite[2], lite[3], 1), 0, 0, 2); end

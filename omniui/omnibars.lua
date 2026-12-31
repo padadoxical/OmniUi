@@ -611,6 +611,7 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
             words(dl, 'omni', px, buf[1], fx + 4 * k, fy + 4 * k, WH, 1, 0, fw - 8 * k);
             return;
         end
+        if O.pad and O.pad.item('mf_' .. tag_, 'button', fx, fy, fw, 27 * k) then pcall(imgui.SetKeyboardFocusHere); end   -- (confirm: ready to type in)
         imgui.SetCursorScreenPos({ fx, fy });
         imgui.PushItemWidth(fw);
         if l and O.fill then O.fill.box('##omni_mf_' .. tag_ .. '_' .. id, buf, most, id, l, own); if imgui.IsItemActive() then live = l; end
@@ -723,6 +724,7 @@ function O.pictures(dl, x, y, W, H, k)
             imgui.SetCursorScreenPos({ bx, yy });
             if imgui.InvisibleButton('##omni_pb_' .. n, { s, s }) then O.sel = n; end
             local hov = imgui.IsItemHovered();
+            if O.pad and O.pad.item('pb_' .. n, 'button', bx, yy, s, s) then O.sel = n; end
             button(dl, g, b, bx, yy, s, 1, nil, { edit = true });
             if n == id then DL.R(dl, bx - 2, yy - 2, bx + s + 2, yy + s + 2, U4(1, 1, 1, 1), 0, 0, 3); elseif hov then DL.R(dl, bx - 1, yy - 1, bx + s + 1, yy + s + 1, U4(lite[1], lite[2], lite[3], 1), 0, 0, 2); end
         end
@@ -789,6 +791,7 @@ function O.pictures(dl, x, y, W, H, k)
             imgui.SetCursorScreenPos({ cx, cy });
             if imgui.InvisibleButton('##omni_pp_' .. list[n], { cell - 2, cell - 2 }) then O.set_icon(id, list[n]); end
             local hov, on = imgui.IsItemHovered(), now == list[n];
+            if O.pad and O.pad.item('pp_' .. list[n], 'button', cx, cy, cell - 2, cell - 2) then O.set_icon(id, list[n]); end
             if hov or on then DL.RF(dl, cx, cy, cx + cell - 2, cy + cell - 2, U4(deep[1], deep[2], deep[3], on and 0.75 or 0.40), 0); end
             local t = load(list[n], cell - 8);
             if t then DL.I(dl, t.ptr, cx + 3, cy + 3, cx + cell - 5, cy + cell - 5, 0, 0, 1, 1, U4(1, 1, 1, 1)); end
@@ -923,6 +926,8 @@ function O.init(env)
     if okl and type(lk) == 'table' and O.hud then O.looks = lk; lk.init(env, O); else E.err('omnilooks', lk); end
     local okf, fl = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnifill.lua');   -- (Tab in the macro editor)
     if okf and type(fl) == 'table' then O.fill = fl; fl.init(env, O); else E.err('omnifill', fl); end
+    local okd, pd = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnipad.lua');   -- (the controller in /omni)
+    if okd and type(pd) == 'table' and O.hud then O.pad = pd; pd.init(env, O); else E.err('omnipad', pd); end
     local okp, pts = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnipoints.lua');   -- (sparks, accolades, gil and Dynamis time under the map)
     if okp and type(pts) == 'table' and O.hud then O.points = pts; pts.init(env, O); else E.err('omnipoints', pts); end
     local okx, x = pcall(dofile, E.root .. (E.root:find('\\', 1, true) and '\\' or '/') .. 'omnikeys.lua');   -- (the bars with keys of their own, and the controller's cross bar)
