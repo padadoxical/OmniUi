@@ -6,7 +6,7 @@ local H = {};
 local E, O, C, cfg, imgui, DL, U4 = nil, nil, nil, nil, nil, nil, nil;
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs;
 H.DEFAULTS = { omni_you = true, oy_size = 1.0, ot_size = 1.0, omni_party = true, op_buffs = true, omni_enemy = true, omni_loot = true,
-    upd_check = true, omni_afk = true, omni_afk_see = 50, omni_valor = true, vf_size = 1.0, gms_x = -1, gms_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
+    omni_burst = true, bu_who = 'me', bu_size = 1.0, bu_x = -1, bu_y = -1, upd_check = true, omni_afk = true, omni_afk_see = 50, omni_valor = true, vf_size = 1.0, gms_x = -1, gms_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
 local WH, GREY, SOFT = { 1, 1, 1 }, { 0.82, 0.82, 0.85 }, { 0.93, 0.93, 0.95 };
 local RED, REDD, GOLD, GOLDD = { 0.93, 0.27, 0.25 }, { 0.50, 0.07, 0.07 }, { 1.0, 0.88, 0.41 }, { 0.85, 0.45, 0.10 };
 local BLUE, BLUED, BLACK = { 0.21, 0.64, 1.0 }, { 0.0, 0.25, 0.70 }, 4;
@@ -1077,6 +1077,55 @@ function H.valor_flash()
         return W, HH;
     end);
 end
+-- A Magic Burst that landed: how much it did, and the spell. (omnitarget.lua's read_action tells of it)
+local bu = nil;
+local function commas(n) local s = tostring(floor(n)); while true do local r, q = s:gsub('^(%d+)(%d%d%d)', '%1,%2'); s = r; if q == 0 then return s; end end end
+local function spell_name(id)
+    local n = nil;
+    if id then pcall(function() n = AshitaCore:GetResourceManager():GetSpellById(id).Name[1]; end); end
+    return type(n) == 'string' and n or '';
+end
+function H.burst_hit(actor, spell, amount, what)
+    local now, me, who = os.clock(), false, '';
+    local party = AshitaCore:GetMemoryManager():GetParty();
+    me = actor == party:GetMemberServerId(0);
+    if not me then pcall(function()                                  -- (your avatar's or wyvern's is yours)
+        local ent = AshitaCore:GetMemoryManager():GetEntity();
+        local pet = ent:GetPetTargetIndex(party:GetMemberTargetIndex(0));
+        me = pet ~= nil and pet ~= 0 and ent:GetServerId(pet) == actor;
+    end); end
+    if not me then
+        if cfg().bu_who ~= 'party' then return; end
+        for i = 1, 17 do if party:GetMemberIsActive(i) == 1 and party:GetMemberServerId(i) == actor then who = party:GetMemberName(i) or ''; end end
+        if who == '' then return; end
+        if bu and bu.me and now - bu.t < 1.5 then return; end        -- (yours is not pushed off by another's)
+    end
+    if bu and bu.actor == actor and bu.spell == spell and now - bu.t < 0.25 then bu.n = bu.n + (tonumber(amount) or 0);   -- (one spell on several of them: all of it together)
+    else bu = { t = now, actor = actor, spell = spell, name = spell_name(spell), n = tonumber(amount) or 0, what = what, me = me, who = who }; end
+end
+function H.burst()
+    local edit = E.editing();
+    local f = edit and { t = os.clock() - 0.9, n = 1284, what = 'damage', name = 'Blizzard III', who = '' } or bu;
+    if not f or cfg().omni_burst == false then return; end
+    local age, stay = os.clock() - f.t, 2.8;
+    if age > stay or age < 0 then bu = nil; return; end
+    local a = min(1, age / 0.08) * min(1, (stay - age) / 0.5);
+    local k = size('bu_size');
+    local W, HH = floor(260 * k), floor(84 * k);
+    window('OmniUI Magic burst##omni_burst', 'bu_x', 'bu_y', W, HH, function(SW, SH) return (SW - W) / 2, SH * 0.22; end, function(dl, x, y)
+        local up = min(1, max(0, age - 0.05) / 0.35);                -- (the number runs up to what it did)
+        local big, small = 50 * k, 22 * k;
+        local word = f.what:upper();
+        local x0 = x + (W - O.width('omnihead', big, commas(f.n)) - 8 * k - O.width('omnihead', small, word)) / 2;   -- (in the middle, by its last number: it holds still while it runs)
+        local s = commas(up >= 1 and f.n or f.n * (1 - (1 - up) ^ 3));
+        O.words(dl, 'omnihead', big, s, x0, y + 4 * k, WH, a, 0);
+        O.words(dl, 'omnihead', small, word, x0 + O.width('omnihead', big, commas(f.n)) + 8 * k, y + 27 * k, O.ORANGE[1], a, 0);
+        local under = f.name or '';
+        if (f.who or '') ~= '' then under = f.who .. (under ~= '' and '   ' .. under or ''); end
+        if under ~= '' then O.words(dl, 'omni', 14 * k, under, x0, y + 58 * k, { 0.55, 1.0, 0.80 }, a, 0); end
+        return W, HH;
+    end);
+end
 local rg = {};
 function H.regime(said_)                                             -- (a question -> the lines that came with it, or nil: not one about a regime)
     if type(said_) ~= 'string' or not said_:lower():find('regime') then return nil; end
@@ -1866,15 +1915,15 @@ function H.arrange(k)                                                -- (every p
     local SW, SH = E.screen();
     cg.scale = floor(k * max(0.8, SH / 1080) * 100 + 0.5) / 100;
     cg.tip_at = 'menu';
-    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'gms', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
-    for _, key in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size' }) do cg[key] = 1.0; end
+    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'bu', 'gms', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
+    for _, key in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'bu_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size' }) do cg[key] = 1.0; end
     cg.target_w = 520;
     cg.om_x, cg.om_y = floor(SW - 440 * cg.scale), floor(SH - 320 * cg.scale);
     cg.party_up, cg.ally_anchor = false, false;
 end
 local KEEP = { 'scale', 'party_up', 'ally_anchor', 'tip_at', 'tip_size' };                  -- (what the OmniUI layout changes: kept, so "Keep my places" puts it back)
-for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'gms', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
-for _, q in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size', 'target_w' }) do KEEP[#KEEP + 1] = q; end
+for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'bu', 'gms', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
+for _, q in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'bu_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size', 'target_w' }) do KEEP[#KEEP + 1] = q; end
 local function base() local _, SH = E.screen(); return max(0.8, SH / 1080); end
 local function overall(v)                                            -- (Small / Normal / Large, for this screen)
     local cg = cfg();
@@ -2047,7 +2096,7 @@ local function kept() if H.dirty and os.clock() - H.dirty > 1 then H.dirty = nil
 -- /omni: every piece on the left, its settings on the right. The rest of the old settings are one button away.
 local GENERAL = { 'General', nil, "The whole look at once. Changes show right away and are saved by themselves.",
     { { 'num', 'Size of everything', 'scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'pick', 'Highlights', 'ob_tint', { { 'Orange', 'orange' }, { 'My job color', 'job' } } }, { 'on', 'OmniUI effect icons', 'omni_fx' },
-      { 'on', 'Loading screen', 'omni_load' }, { 'on', 'Zone name when you arrive', 'omni_zone' }, { 'on', 'Training regime on screen', 'omni_valor' },
+      { 'on', 'Loading screen', 'omni_load' }, { 'on', 'Zone name when you arrive', 'omni_zone' }, { 'on', 'Training regime on screen', 'omni_valor' }, { 'on', 'Magic bursts on screen', 'omni_burst' },
       { 'on', 'Party health in job color', 'omni_jobhp' }, { 'on', 'Menus in OmniUI style', 'game_menus' }, { 'num', 'Menu size', 'gm_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'on', "The game's own top bar", 'omni_helpbar', true }, { 'on', "OmniUI's letters in the game's windows", 'omni_letters' }, { 'on', 'Lock everything in place', 'locked', true } } };
 function H.zone_failed() H.nozone = true; end
 front = function(what) if H.infront ~= what then H.infront = what; pcall(imgui.SetNextWindowFocus); end end   -- (a card comes up over the rest, once)
@@ -2173,6 +2222,9 @@ function pieces()
         for _, p in ipairs(PIECES) do t[#t + 1] = p; end
         H.vfp = H.vfp or { 'vf_x', 'Training regime', { { 'num', 'Size', 'vf_size', 0.5, 2.5, 0.05, '%.2fx' } }, { 'on', 'Show', 'omni_valor' } };
         t[#t + 1] = H.vfp;
+        if cfg().bu_who == nil then cfg().bu_who = 'me'; end
+        H.bup = H.bup or { 'bu_x', 'Magic burst', { { 'num', 'Size', 'bu_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'pick', 'Whose', 'bu_who', { { 'Mine', 'me' }, { 'My party too', 'party' } } } }, { 'on', 'Show', 'omni_burst' } };
+        t[#t + 1] = H.bup;
         H.gmsp = H.gmsp or { 'gms_x', 'Spells and skills', {} };
         t[#t + 1] = H.gmsp;
         for b = 0, O.X and 6 or -1 do
@@ -2448,6 +2500,7 @@ function H.frame()                                                   -- (each fr
         if me ~= 0 then H.fresh = nil; local ok, err = pcall(H.start); if not ok then H.walk_on = false; cfg().omni_setup = true; E.err('omnihud setup', err); end end
     end
     if E.editing() then local ok, err = pcall(H.list_edit); if not ok then E.err('omnihud lists', err); end end
+    do local ok, err = pcall(H.burst); if not ok then bu = nil; E.err('omnihud burst', err); end end
     do local ok, err = pcall(H.valor_flash); if not ok then H.vf = nil; E.err('omnihud regime', err); end end
     if on then local ok, err = pcall(H.compass); if not ok then E.err('omnihud compass', err); end end
 end
@@ -2498,10 +2551,11 @@ function H.init(env, bars)
     Z.oy_x, Z.ot_x, Z.oc_x = { 'oy_size', 0.5, 2.5 }, { 'ot_size', 0.5, 2.5 }, { 'oc_size', 0.5, 2.5 };
     N.tip_x, Z.tip_x, N.tipi_x, Z.tipi_x = 'Menu tooltip', { 'tip_size', 0.5, 2.5 }, 'Item card', { 'tip_size', 0.5, 2.5 };
     N.gms_x = 'Spells and skills';
+    N.bu_x, Z.bu_x = 'Magic burst', { 'bu_size', 0.5, 2.5 };
     N.vf_x, Z.vf_x = 'Training regime', { 'vf_size', 0.5, 2.5 };
     N.sc_x, Z.sc_x = 'Skillchain', { 'sc_size', 0.5, 2.0 };
     N.strip_x, Z.strip_x = 'Gear', { 'strip_icon', 16, 48 };
-    H.KEYS = { vf_x = 'omni_valor', tip_x = 'omni_tip', tipi_x = 'omni_tip', mobc_x = 'omni_mob', fx_x = 'omni_effects', sc_x = 'omni_chain', oy_x = 'omni_you', ot_x = 'omni_you', oc_x = 'omni_compass' };
+    H.KEYS = { vf_x = 'omni_valor', bu_x = 'omni_burst', tip_x = 'omni_tip', tipi_x = 'omni_tip', mobc_x = 'omni_mob', fx_x = 'omni_effects', sc_x = 'omni_chain', oy_x = 'omni_you', ot_x = 'omni_you', oc_x = 'omni_compass' };
     local pool, where, hide = C.loot_win, C.head_where, YUI_HIDE_STATBARS;
     C.loot_win = function(...) if cfg().loot_win ~= false then return H.loot(); end return pool(...); end;
     C.head_where = function(...) if H.on('omni_you') then return 'fixed'; end return where(...); end;   -- (yours are drawn here: none over your head)

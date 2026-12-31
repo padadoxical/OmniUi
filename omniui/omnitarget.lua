@@ -300,6 +300,10 @@ function FIGHT.fan_size(sc) return 420 * sc, 260 * sc; end
 -- (on a pretend target when you have none), so you can see where they sit
 FIGHT.show = false;
 FIGHT.drawn = {};                                                    -- where the fan, burst card and cast were last drawn ({ x, y, w, h, time })
+-- Magic Burst! ...: the game's own messages for a spell that burst, each with what its number is
+local MBURST = { [252] = 'damage', [265] = 'damage', [379] = 'damage', [650] = 'damage', [747] = 'damage',
+                 [274] = 'HP drained', [748] = 'HP drained', [749] = 'HP drained', [803] = 'HP drained', [275] = 'MP drained', [750] = 'MP drained', [751] = 'MP drained',
+                 [752] = 'TP drained', [753] = 'TP drained' };        -- (a weakening spell's has no number: not shown)
 local function read_action(e)
     local data, pos, max = e.data_raw, 40, e.size * 8;
     local function bits(n)
@@ -336,6 +340,7 @@ local function read_action(e)
             local p = bits(17);
             local m = bits(10);
             bits(31);
+            if MBURST[m] and C.OB.hud.burst_hit then pcall(C.OB.hud.burst_hit, actor, kind == 4 and param or nil, p, MBURST[m]); end
             local is_first = (first == nil);
             if is_first then first = p; cast_event(actor, kind, param, p); pcall(FIGHT.on_action, actor, kind, param, p, m, tid); end
             local fx_ap = nil;

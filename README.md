@@ -10,15 +10,9 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.22
+## New in 0.9.23
 
-- **Updates from inside the game:** OmniUI checks for new versions and asks before it installs one. Type `/omni update` to check right away.
-- **A clearer linkshell list:** Name, location and job each have a column, with a scroll bar, the mouse wheel and a member count.
-- **Training regime pages tidied up:** Each line shows once, and each monster to defeat has its own marker.
-- **Cyan cooldown timers:** On item cards, tooltips, action buttons and the spell and ability lists.
-- **See the game while you are away:** It shows through the away screen's sky. Set how much under General, Away screen.
-- **Your name in orange:** At the top of the Status window.
-- **A big clean-up inside:** About 11,000 lines of unused code are gone.
+- **Magic Burst damage:** Land one and the damage shows big on the screen, with the spell that did it. Show only yours, or your party's too. Move it, resize it or turn it off in `/omni edit`.
 
 ## In the game
 
