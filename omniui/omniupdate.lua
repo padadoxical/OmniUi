@@ -100,7 +100,7 @@ function U.init(env)
 end
 function U.can() return type(rawget(_G, 'vana')) == 'table' and type(vana.http) == 'table' and type(vana.async) == 'function' and type(vana.fs) == 'table'; end
 
--- Is there a newer release? At most one request every 20 minutes (the last answer is kept); force: now.
+-- Is there a newer release? The last answer is good for a minute (GitHub allows 60 requests an hour); force: now.
 function U.use(cfg) if E and cfg then E.cfg = cfg; end end
 function U.check(force)
     if not E or not U.can() or (U.dev and not U.test and not force) then return; end   -- (a development copy: only when asked - Check now)
@@ -108,7 +108,7 @@ function U.check(force)
     if cfg.upd_check == false and not force then return; end
     if U.state ~= 'idle' and U.state ~= 'offer' and U.state ~= 'failed' and U.state ~= 'manual' then return; end
     local now = os.time();
-    if not force and type(cfg.upd_tag) == 'string' and now - (tonumber(cfg.upd_t) or 0) < 1200 then   -- (asked lately: what it said then)
+    if not force and type(cfg.upd_tag) == 'string' and now - (tonumber(cfg.upd_t) or 0) < 60 then   -- (asked lately: what it said then)
         if U.newer(cfg.upd_tag, U.cur) and cfg.upd_skip ~= cfg.upd_tag then
             U.offer = { tag = cfg.upd_tag, notes = type(cfg.upd_notes) == 'table' and cfg.upd_notes or {} };
             U.state = 'offer';
@@ -129,6 +129,10 @@ function U.check(force)
         if U.newer(cfg.upd_tag, U.cur) and (force or cfg.upd_skip ~= cfg.upd_tag) then
             U.offer = { tag = cfg.upd_tag, notes = cfg.upd_notes };
             U.state, U.said = 'offer', JT('%s is out.', cfg.upd_tag);   -- [JP]
+            if not force and U.told ~= cfg.upd_tag then              -- (in the chat too, once: the card waits while you fight)
+                U.told = cfg.upd_tag;
+                E.msg(JT('OmniUI %s is out. A card will ask before it installs. Or type /omni update.', cfg.upd_tag));   -- [JP]
+            end
         else
             U.offer = nil;
             U.state = 'idle';
@@ -406,12 +410,12 @@ function U.panel(D, dl, x, y, w, k)
     end
     yy = yy + 50 * k;
     H.setrows(dl, { { 'on', 'Look for new versions', 'upd_check' } }, 'upp_r', x, yy, w, k, 250);
-    for i, l in ipairs(H.wrap(12.5 * k, 'It looks when OmniUI loads and every half hour, and always asks before it installs anything. Your settings and layout are not touched.', w)) do O.words(dl, 'omni', 12.5 * k, l, x, yy + 44 * k + (i - 1) * 17 * k, GREY, 1, 0); end
+    for i, l in ipairs(H.wrap(12.5 * k, 'It looks when OmniUI loads and every five minutes, and always asks before it installs anything. Your settings and layout are not touched.', w)) do O.words(dl, 'omni', 12.5 * k, l, x, yy + 44 * k + (i - 1) * 17 * k, GREY, 1, 0); end
 end
-function U.tick()                                                    -- (while you play: every half hour, and what you put off for later once more after two)
+function U.tick()                                                    -- (while you play: every five minutes, and what you put off for later once more after two)
     local now = os.clock();
     if U.state ~= 'idle' or now < (U.next or 0) or now < (U.again or 0) then return; end
-    U.next, U.again = now + 1800, nil;
+    U.next, U.again = now + 300, nil;
     U.check();
 end
 return U;
