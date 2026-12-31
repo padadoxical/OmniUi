@@ -455,7 +455,7 @@ end
 local BIT = { [0] = 0x0001, [1] = 0x0002, [2] = 0x0004, [3] = 0x0008, [8] = 0x0100, [9] = 0x0200, [12] = 0x1000, [13] = 0x2000, [14] = 0x4000, [15] = 0x8000 };
 local function rest() P.l, P.r, P.ld, P.rd, P.held, P.lock = 0, 0, nil, nil, {}, {}; end
 function X.pad_state(e)                                              -- (an Xbox pad as the game reads it) -> taken, and nothing else should look at it
-    if not mine() then if P.ld or P.rd or next(P.lock) then rest(); end return false; end
+    if not mine() then rest(); return false; end
     local ffi = require('ffi');
     local ok, out = pcall(function()
         local g = ffi.cast('YUI_XSTATE*', e.state).Gamepad;
@@ -485,7 +485,7 @@ function X.pad_state(e)                                              -- (an Xbox
     return ok and out == true;
 end
 function X.pad_x(e, b, st)                                           -- (an Xbox pad's button) -> taken
-    if not mine() then return false; end
+    if not mine() then rest(); return false; end                     -- (a menu is up: it is all the game's, and nothing stays held for us - its release may come while we are not listening)
     local l1 = C.mb_l1();
     if (l1 and (b == 8 or b == 9)) or (not l1 and (b == 16 or b == 17)) then
         trigger(b == 9 or b == 17, l1 and (st ~= 0 and 255 or 0) or st); X.hold();
@@ -499,7 +499,7 @@ end
 local POV = { [0] = 0, [9000] = 3, [18000] = 1, [27000] = 2 };
 local FACE = { ps = { [48] = 14, [49] = 12, [50] = 13, [51] = 15 }, xbox = { [48] = 12, [49] = 13, [50] = 14, [51] = 15 } };
 function X.pad_d(e, b, st, bl, br)                                   -- (a PlayStation or any other pad's button) -> taken
-    if not mine() then return false; end
+    if not mine() then rest(); return false; end                     -- (a menu is up: it is all the game's, and nothing stays held for us - its release may come while we are not listening)
     if b == bl or b == br then
         trigger(b == br, st >= 128 and 255 or 0); X.hold();
         if st >= 128 then e.blocked = true; end                      -- (a release always reaches the game)

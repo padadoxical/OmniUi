@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.39
+## New in 0.9.40
 
+- **The D-pad moves your menus again:** When a game menu is up, the whole controller belongs to it, even with /omni or the installer open beside it.
+- **No more stuck triggers:** Letting go of L2, R2 or R1 while a menu was open could leave it held for OmniUI. It no longer does.
 - **CrossBar shows everything:** L2 on the left, R2 on the right, with R1 and L2 + R2 between them. A whole macro page is always in view, and the one you hold lights up with a frame.
 - **R1 has its own four:** Hold R1 with a face button for four more macros. R1 still does its own job in the game. You can turn the row off in Configuration.
 - **The game keeps its controller commands:** The CrossBar only takes a press when you have a macro on that button. L1 and R1 stay the game's, and an empty button does what it always did.
 - **Turn the page like in the game:** Hold a trigger and press up or down on the D-pad when those have no macro. Or let L1 and R1 do it, in Configuration.
 - **Every button follows your macro page:** New extra buttons change with both your macro book and its page.
 - **PlayStation controllers:** A DualSense or DualShock 4 works button for button. The two macro buttons follow the game's own controller setup, so if you moved them there, OmniUI moves with you.
-- **Trade and delivery windows:** Their labels no longer run into each other. Those windows are back to the game's own letters.
-- **Action Bars, laid out new:** Three tabs: Layout, Edit buttons and Configuration. Pick Standard, HotBar or CrossBar, then Edit buttons shows that layout for you to set.
 
 ## In the game
 

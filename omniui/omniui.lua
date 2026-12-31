@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.39';
+addon.version = '0.9.40';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -781,7 +781,24 @@ end
 C.NAV = { list = {}, kinds = {}, nxt = {}, nkinds = {}, fire = {}, rects = {}, nrects = {} };
 C.BIND = { held = {} };                                             -- (CONTROLS > Open / close the panel: a key or button being picked, what's held)
 function C.pad_ours() return C.OB ~= nil and C.OB.pad ~= nil and C.OB.pad.open(); end   -- (omnipad.lua: OmniUI's own window has the controller)
-function C.nav_on() if C.pad_ours() then return not C.BIND.listen; end return C.UI and C.UI.open and cfg.panel_pad_nav ~= false and not C.BIND.listen; end
+-- A menu of the game's is up and has its cursor: the controller is that menu's, whole, whatever of ours is open beside it
+C.GMENU = { t = -9, v = false };
+function C.game_menu()
+    local M = C.GMENU;
+    local now = os.clock();
+    if now - M.t < 0.05 and now >= M.t then return M.v; end
+    M.t, M.v = now, false;
+    pcall(function()
+        for _, n in ipairs(vana.gameui.windows() or {}) do
+            if (n == 'playermo' or not C.MB_HUD[n]) and not n:find('^mcr') and not n:find('macro') and not n:find('^log') then
+                local w = vana.gameui.window(n);
+                if w and w.focused and not w.closing and (n ~= 'playermo' or w.drawn == true) then M.v = true; return; end   -- (playermo, the Action Menu: only once it is there to be seen)
+            end
+        end
+    end);
+    return M.v;
+end
+function C.nav_on() if C.BIND.listen or C.game_menu() then return false; end if C.pad_ours() then return true; end return C.UI and C.UI.open and cfg.panel_pad_nav ~= false and not C.BIND.listen; end
 function C.nav_reg(id, kind, x1, y1, x2, y2)                        -- (a control drawn: in the list; the ring round it when it's the one)
     if not YUI_PANEL_TIP then return; end                            -- (the panel's own controls only)
     local N = C.NAV;
@@ -3215,7 +3232,7 @@ ashita.events.register('dinput_button', 'yui_pad_d', function(e)    -- PlayStati
         e.blocked = true;
         return;
     end
-    if not legacy.pad.open then return; end
+    if not legacy.pad.open or C.game_menu() then return; end          -- (a game menu up: not our chat's)
     if id == legacy.pad_btn('d', 'back') and (legacy.pad.mine or legacy.pad.big) then    -- Circle: back (big -> lit -> closed)
         if st >= 128 and legacy.pad_once('close') then legacy.pad_back(); end
         e.blocked = true;
@@ -3333,7 +3350,7 @@ ashita.events.register('xinput_state', 'yui_pad_xs', function(e)    -- Xbox (XIn
     if not ok or not C.mb_mine() or e.state_modified == nil then M.xdlock = false; return; end
     if M.xl > 60 and M.xr > 60 then return; end                       -- (both: the game's - L2 + R2 + up / down turns the page)
     local trig = cfg.mb_pad ~= 'toggle' and ((M.xl or 0) > 20 or (M.xr or 0) > 20);   -- (Hold to show: a trigger down at all - the row this frame, not last frame's)
-    local takebtn = ((M.padrow or 0) ~= 0 or trig) and not C.mb_free();
+    local takebtn = ((M.padrow or 0) ~= 0 or trig) and not C.mb_free() and not (C.OB.X and C.OB.X.cross_on());   -- (the cross bar takes what is its own by itself: a trigger barely touched is nothing)
     pcall(function()
         local g = ffi.cast('YUI_XSTATE*', e.state_modified).Gamepad;
         if C.mb_l1() then g.wButtons = bit.band(g.wButtons, bit.bnot(0x0300));   -- (the game never sees one macro button: its hidden palette stays shut)
@@ -3376,7 +3393,7 @@ ashita.events.register('xinput_button', 'yui_pad_x', function(e)    -- Xbox (XIn
         e.blocked = true;
         return;
     end
-    if not legacy.pad.open then return; end
+    if not legacy.pad.open or C.game_menu() then return; end          -- (a game menu up: not our chat's)
     if id == legacy.pad_btn('x', 'back') and (legacy.pad.mine or legacy.pad.big) then    -- B: back (big -> lit -> closed)
         if st ~= 0 and legacy.pad_once('close') then legacy.pad_back(); end
         e.blocked = true;
