@@ -37,7 +37,7 @@ local function shelf(make)
     return c.ox_sets[k];
 end
 -- One macro, every layout. The cross bar's set 1 is a whole macro page: L2 your Ctrl 1 to 8, R2 your Alt 1 to 8, R1 Ctrl 9, 0 and Alt 9, 0;
--- L2 and R2 together are eight more, bar 2's first eight. Its sets 2 and 3 are bars 3 to 6. (ox_link; off: each has its own)
+-- L2 and R2 together are four more, on the face buttons (bar 2's 5 to 8). Its sets 2 and 3 are bars 3 to 6. (ox_link; off: each has its own)
 local function twin(id)                                              -- (a cross bar's button -> its bar's, and the other way; nil: it has none)
     if id >= 1000 then
         local n = id - 1000;
@@ -178,7 +178,8 @@ function X.home(id)                                                  -- (the sam
         return id < 200 and id - 100 >= X.count(1) and 100 or id;
     elseif how == 'cross' then
         if id < 20 then id = 100 + id; end
-        return id < 1000 and (twin(id) or 1000) or id;
+        id = id < 1000 and (twin(id) or 1000) or id;
+        return floor(id / 10) % 10 == 2 and id % 10 < 4 and id + 4 or id;   -- (both held has only the face buttons)
     elseif how == 'classic' and id >= 100 then local r = X.real(id); return r < 100 and r or 0; end
     return id;
 end
@@ -314,7 +315,7 @@ end
 X.LAYOUTS = {                                                        -- (its words: 1, 2, 3 the triggers' own names)
     { 'classic', 'STAN', 'DARD', { 'Standard macro triggers, Ctrl and Alt, from the base game.', 'Create up to 10 macros per trigger.', '', '2 bars total per macro book page.' } },
     { 'keys', 'HOT', 'BAR', { 'Set custom triggers that work with mouse and keyboard.', 'Bind a key of your own to a button and map the macro.', '', '3 bars total per macro book page.' } },
-    { 'cross', 'CROSS', 'BAR', { '{1} trigger with controller buttons', '{2} trigger with controller buttons', '{1} and {2} together with controller buttons', '{3} with the four face buttons', 'Highlights when you hold the trigger', 'All buttons map to your macro pages', 'Every other game command on the controller still works' } },
+    { 'cross', 'CROSS', 'BAR', { '{1} trigger with controller buttons', '{2} trigger with controller buttons', '{1} and {2} together with the four face buttons', '{3} with the four face buttons', 'Highlights when you hold the trigger', 'All buttons map to your macro pages', 'Every other game command on the controller still works' } },
 };
 function X.layout(how)
     local c = cfg();
@@ -443,9 +444,12 @@ local function control(n, down)                                      -- (one con
         if (tonumber(cfg().ox0_sets) or 1) > 1 then X.turn(n == 8 and -1 or 1);
         elseif cfg().ox0_lr == 'page' then X.page_turn(n == 8 and 'up' or 'down');
         else return false; end
+    elseif h == 3 and n < 4 then                                     -- (both held: the four face buttons are ours; up and down always turn your macro page, left and right are the game's)
+        if n > 1 then return false; end
+        X.page_turn(n == 0 and 'up' or 'down');
     elseif AT[n] then
         if not X.press(1000 + 100 * (X.set_now() - 1) + 10 * (h - 1) + AT[n]) then
-            if n > 1 or h == 3 then return false; end                -- (both held never turns it: those eight are buttons of their own)
+            if n > 1 then return false; end
             X.page_turn(n == 0 and 'up' or 'down');                  -- (up and down with nothing on them: your macro page, as the game's own macro buttons do it)
         end
     else return false; end
@@ -644,20 +648,23 @@ function X.grips()                                                   -- (what th
 end
 local SPOT = { [0] = { 1, 0 }, { 0, 0.5 }, { 2, 0.5 }, { 1, 1 } };   -- (four in a diamond: up, left, right, down)
 -- Where everything on the cross is, for buttons `st` apart: L2's eight at the left, R2's at the right, between them R1's row of four over the
--- eight for both held -> W, H, at(h, k) x, y and how far apart those are, word(h) the middle of its name, frame(h) round all of it
+-- one for both held -> W, H, at(h, k) x, y and how far apart those are, word(h) the middle of its name, frame(h) round all of it
 local function plan(st)
     local ss = 0.62 * st;
     local mid, y0 = 6.1 * st, 0.50 * st;                             -- (where the middle begins; the big ones' top)
     local W = 16.1 * st;
-    local sx, sy, rx, ry = mid + (3.9 * st - 6.15 * ss) / 2, 1.62 * st, W / 2 - 2.2 * ss, 0.42 * st;
+    local sy, rx, ry = 1.90 * st, W / 2 - 2.2 * ss, 0.42 * st;
     local function at(h, k)
-        if h == 3 then return floor(rx + k * 1.1 * ss), floor(ry), ss; end
-        local q, wide, u = SPOT[k % 4], h == 2 and 3.15 * ss or 3.05 * st, h == 2 and ss or st;
-        return floor((h == 0 and 0 or h == 1 and 10 * st or sx) + (k > 3 and wide or 0) + q[1] * u), floor((h == 2 and sy or y0) + q[2] * u), u;
+        if h > 1 then                                                -- (two rows of four, the face buttons in the same order)
+            if h == 2 then k = k == 4 and 1 or k == 5 and 0 or k - 4; end
+            return floor(rx + k * 1.1 * ss), floor(h == 2 and sy or ry), ss;
+        end
+        local q, wide, u = SPOT[k % 4], 3.05 * st, st;
+        return floor(h * 10 * st + (k > 3 and wide or 0) + q[1] * u), floor(y0 + q[2] * u), u;
     end
-    local function word(h) return (h == 0 and 3.02 or h == 1 and 13.02 or 8.02) * st, h < 2 and 0.42 * st or h == 3 and 0 or 1.20 * st; end
+    local function word(h) return (h == 0 and 3.02 or h == 1 and 13.02 or 8.02) * st, h < 2 and 0.42 * st or h == 3 and 0 or 1.46 * st; end
     local function frame(h)
-        if h == 3 then return rx, ry, rx + 4.4 * ss - 0.1 * ss, ry + ss; elseif h == 2 then return sx, sy, sx + 6.15 * ss, sy + 2 * ss; end
+        if h > 1 then local y = h == 2 and sy or ry; return rx, y, rx + 4.3 * ss, y + ss; end
         return h * 10 * st, y0, h * 10 * st + 6.05 * st, y0 + 2 * st;
     end
     return W, 2.95 * st, at, word, frame;
@@ -692,7 +699,7 @@ local function cross()
                 DL.RF(dl, x0 - 8 * sc, y + top - 6 * sc, x1 + 4 * sc, y + top + 2 * step + 2 * sc, U4(0.02, 0.07, 0.13, 0.72 * al), 0);
                 DL.R(dl, x0 - 8 * sc, y + top - 6 * sc, x1 + 4 * sc, y + top + 2 * step + 2 * sc, U4(lite[1], lite[2], lite[3], al), 0, 0, 2);
             end
-            for k = 0, 7 do
+            for k = hold == 3 and 4 or 0, 7 do
                 local q = SPOT[k % 4];
                 draw_one(dl, 1000 + 100 * (set - 1) + 10 * (hold - 1) + k, x0 + (k > 3 and four + floor(0.25 * s) or 0) + floor(q[1] * step), y + top + floor(q[2] * step), s, al, edit);
             end
@@ -728,7 +735,7 @@ local function cross()
                     DL.R(dl, x0 - 2, y0 - 2, x1 + 2, y1 + 2, U4(lite[1], lite[2], lite[3], (0.28 + 0.08 * math.sin(os.clock() * 5)) * a), 0, 0, 5);
                     DL.R(dl, x0, y0, x1, y1, U4(lite[1], lite[2], lite[3], a), 0, 0, 2);
                 end
-                for k = 0, i == 3 and 3 or 7 do
+                for k = i == 2 and 4 or 0, i == 3 and 3 or 7 do
                     local bx, by, u = at(i, k);
                     draw_one(dl, (i == 3 and 1030 or 1000 + 100 * (set - 1) + 10 * i) + k, x + bx, y + top + by, floor(u * s / step), al, edit);
                 end
@@ -818,7 +825,7 @@ function X.cards(dl, x, y, W, k, HH)                                 -- (the thr
             local x0, y0 = mid - (CW - 3 * k) / 2, y + 88 * k;
             local g = X.grips();
             for h_ = 0, 3 do
-                for n = 0, h_ == 3 and 3 or 7 do
+                for n = h_ == 2 and 4 or 0, h_ == 3 and 3 or 7 do
                     local bx, by, u = at(h_, n);
                     local z = floor(u - 2.5 * k);
                     mini(1000 + 10 * h_ + n, x0 + bx, y0 + by, z);
@@ -905,7 +912,7 @@ function X.conf(dl, x, y, W, HH, k)                                  -- (Configu
         choose('bkc_h', 'Show it', 'ox0_show', { { 'always', 'Always' }, { 'hold', 'While held' } }, 128, 'always');
         do
             local o = C.mb_l1() and (cg.ox0_pad == 'xbox' and { 'LT', 'RT' } or { 'L2', 'R2' }) or (cg.ox0_pad == 'xbox' and { 'LB', 'RB' } or { 'L1', 'R1' });
-            O.words(dl, 'omni', 13 * k, 'While a trigger is held. ' .. ((tonumber(cg.ox0_sets) or 1) > 1 and 'With more sets they change the set.' or 'With one held, an empty up or down turns it too.'), x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
+            O.words(dl, 'omni', 13 * k, 'While a trigger is held. ' .. ((tonumber(cg.ox0_sets) or 1) > 1 and 'With more sets they change the set.' or 'Up or down with both held turns the page too.'), x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
             choose('bkc_l', o[1] .. ' and ' .. o[2], 'ox0_lr', { { 'game', "Stay the game's" }, { 'page', 'Turn the page' } }, 128, 'game');
             O.words(dl, 'omni', 13 * k, o[2] .. ' still does its own job in the game.', x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
             choose('bkc_r', o[2] .. ' row', 'ox0_r1', { { true, 'On' }, { false, 'Off' } }, 128, true);
@@ -913,7 +920,7 @@ function X.conf(dl, x, y, W, HH, k)                                  -- (Configu
         line('Size and sets');
         step('bkc_z', 'ox0_size', x + 150 * k, 128 * k, 0.4, 2.5, 0.05, '%.2fx', 1);
         step('bkc_n', 'ox0_sets', x + 284 * k, 128 * k, 1, 3, 1, (tonumber(cg.ox0_sets) or 1) == 1 and '%d set' or '%d sets', 1);
-        O.words(dl, 'omni', 13 * k, 'Each set after the first is 24 more buttons.', x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
+        O.words(dl, 'omni', 13 * k, 'Each set after the first is 20 more buttons.', x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
         yy = yy + rh;
     end
     if how == 'keys' or how == 'cross' then
@@ -1005,7 +1012,7 @@ function X.buttons(dl, x, y, W, k, gap)                              -- (one of 
             local on = floor(id / 10) % 10 == h;
             local wx, wy = word(h);
             O.words(dl, 'omnihead', (h < 2 and 24 or 18) * k, h == 3 and g[3] or h == 2 and g[1] .. ' + ' .. g[2] or g[h + 1], x + wx, y + wy - (h < 2 and 3 or 1) * k, on and lite or GREY, 1, 0.5);
-            for n = 0, h == 3 and 3 or 7 do local bx, by, u = at(h, n); put((h == 3 and 1030 or 1000 + 100 * set + 10 * h) + n, x + bx, y + by, u - 3 * k); end
+            for n = h == 2 and 4 or 0, h == 3 and 3 or 7 do local bx, by, u = at(h, n); put((h == 3 and 1030 or 1000 + 100 * set + 10 * h) + n, x + bx, y + by, u - 3 * k); end
         end
         tx, high = x + CW + 10 * k, CH - 8 * k;
         local sets = tonumber(cfg().ox0_sets) or 1;
