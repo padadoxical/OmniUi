@@ -201,12 +201,13 @@ local function over(a, b) local w, h = min(a[1] + a[3], b[1] + b[3]) - max(a[1],
 -- DLSS, so On turns that on too (and FSR off, as VanaCore's own DLSS switch does)
 -- OmniUI's menus need VanaCore to draw the game (DirectX 12 or 11). Its own start is the game's DirectX 8, and it is kept by each
 -- game client, so a setup brought over does not have it. Asked once for each character, and again when a setup is brought in
-function H.gfx()                                                     -- -> nil: all is well. 'old': not on. 'set': picked, the game has to start again
+function H.gfx()                                                     -- -> nil: all is well. 'old': not on. 'set': picked, the game has to start again. 'fail': the game started with it picked, and it did not come up
     local ok, i = pcall(function() return vana.graphics.info(); end);
     if not ok or type(i) ~= 'table' or i.active ~= false then return nil; end
     local a, v = pcall(function() return vana.config.get('graphics', 'renderer'); end);
     v = a and tostring(v or ''):lower() or '';
-    return (v == 'd3d12' or v == 'd3d11') and 'set' or 'old';
+    if v ~= 'd3d12' and v ~= 'd3d11' then return 'old'; end
+    return (i.renderer == 'd3d12' or i.renderer == 'd3d11') and i.running ~= i.renderer and 'fail' or 'set';
 end
 function H.gfx_set()
     local a, v = pcall(function() return vana.config.get('graphics', 'd3d12.unsupported'); end);
@@ -223,17 +224,18 @@ function H.gfx_card()                                                -- (-> true
     local k = base();
     local SW, SH = E.screen();
     local W, go = floor(560 * k), nil;
-    local t = st == 'set' and "DirectX 12 is on. Close the game and start it again, and OmniUI's menus take over. Until then you see the game's own."
+    local t = st == 'fail' and "DirectX 12 is picked, but it did not start on this game client, so the game's own menus are shown. Close every game window and start this one first. If it stays like this, VanaCore's log says why: logs, vanacore.log."
+        or st == 'set' and "DirectX 12 is picked, but this game window was started without it. Close the game and start it again, and OmniUI's menus take over. Until then you see the game's own."
         or "This game client is on the game's old DirectX. OmniUI can not hide the game's menus there, so you would see both at once. Turn on DirectX 12 and OmniUI's menus take over. It is VanaCore's own switch, the same one as in /vana, Graphics.";
     if H.gfx_bad then t = 'That did not work from here. Open /vana, Graphics, and set Renderer to DirectX 12. Then start the game again.'; end
     H.incard = true;
     front('gfx');
     window('OmniUI Graphics##omni_gfx', 'og_x', 'og_y', W, floor(232 * k), function() return floor((SW - W) / 2), floor((SH - 232 * k) * 0.4); end, function(dl, x, y)
         card(dl, x, y, W, floor(232 * k));
-        two(dl, 36 * k, st == 'set' and 'START AGAIN' or 'ONE MORE THING', x + 26 * k, y + 20 * k, (O.job()), 1);
+        two(dl, 36 * k, st == 'fail' and 'DIRECTX 12' or st == 'set' and 'START AGAIN' or 'ONE MORE THING', x + 26 * k, y + 20 * k, (O.job()), 1);
         for i, l in ipairs(wrap(14 * k, t, W - 52 * k)) do O.words(dl, 'omni', 14 * k, l, x + 26 * k, y + 66 * k + (i - 1) * 20 * k, SOFT, 1, 0); end
         local by = y + 178 * k;
-        if st == 'set' or H.gfx_bad then if tag(dl, 'gf_ok', x + W - 166 * k, by, 140 * k, 36 * k, 'OK', 1.15 * k, true) then go = 'no'; end
+        if st ~= 'old' or H.gfx_bad then if tag(dl, 'gf_ok', x + W - 166 * k, by, 140 * k, 36 * k, 'OK', 1.15 * k, true) then go = 'no'; end
         else
             if tag(dl, 'gf_no', x + 26 * k, by, 130 * k, 36 * k, 'Not now', 1.1 * k) then go = 'no'; end
             if tag(dl, 'gf_yes', x + W - 246 * k, by, 220 * k, 36 * k, 'Turn on DirectX 12', 1.15 * k, true) then go = 'yes'; end

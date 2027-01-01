@@ -81,7 +81,7 @@ function LAYOUT.share_apply(pk, undo)
     if not undo then cfg.share_backup = LAYOUT.ser(LAYOUT.share_pack()); end   -- (what you had: UNDO LAST IMPORT)
     if pk.link ~= nil and (pk.link == true) ~= (cfg.target_fx == 'link') then pcall(C.setmode, pk.link == true); end
     for k in pairs(LAYOUT.share_pack().cfg) do                       -- (what you changed and this one did not: back to how it starts, or it would be a mix of the two)
-        if (pk.cfg or {})[k] == nil and (undo or defaults[k] ~= nil) then
+        if (pk.cfg or {})[k] == nil and (undo or defaults[k] ~= nil or (type(cfg[k]) ~= 'table' and not k:find('^os_'))) then   -- (one with no start of its own too: a screen switched off here stayed off. Your lists of pictures stay)
             if defaults[k] == nil then cfg[k] = nil; else local v = LAYOUT.plain(defaults[k]); if type(v) == 'table' then v = T(v); end cfg[k] = v; end
         end
     end
@@ -91,6 +91,7 @@ function LAYOUT.share_apply(pk, undo)
             if type(v) == 'table' then local ok, tv = pcall(T, v); cfg[k] = (ok and type(tv) == 'table') and tv or v; else cfg[k] = v; end
         end
     end
+    for k, v in pairs(C.OB and C.OB.X and C.OB.X.DEFAULTS or {}) do if cfg[k] == nil then cfg[k] = v; end end
     WATCH.move = 3;
     save();
     if type(pk.eq) == 'table' and YUI_EQ_APPLY then pcall(YUI_EQ_APPLY, LAYOUT.scale_pos(pk.eq, fx, fy)); end

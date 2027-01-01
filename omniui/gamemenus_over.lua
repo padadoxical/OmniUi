@@ -279,7 +279,8 @@ local LEARN = { known = { 0.42, 0.95, 0.50 }, now = { 1.0, 0.90, 0.25 }, later =
 -- What can't be used now: grey, with how long it still takes
 local function mark(name, info)
     brightness(info);
-    for _, r in ipairs(info.rows) do
+    local oksh, shells = pcall(Use.shells, name, info.rows);
+    for i, r in ipairs(info.rows) do
         r.off, r.wait = false, nil;
         if not use_bad then
             local ok, off, wait = pcall(Use.cant, name, r.name.text);
@@ -291,6 +292,10 @@ local function mark(name, info)
         r.learn = nil;
         local oks, how = pcall(Use.scroll, r.name.text, name);
         if oks and how then r.learn = LEARN[how == 'as' and 'no' or how]; r.off, r.name.off, r.name.dim = false, false, false; end   -- (a scroll: its line says whether its spell is yours, or could be)
+        if oksh and shells[i] then                                   -- (a linkpearl you have on: blue, as the game has it)
+            local t = OMNI_THEME and OMNI_THEME.id or 'omni';
+            r.learn = r.cursor and (t == 'pearl' and { 0.72, 0.88, 1.0 } or { 0.05, 0.10, 0.72 }) or t == 'pearl' and { 0.04, 0.28, 0.80 } or { 0.36, 0.72, 1.0 };
+        end
     end
 end
 local function paint(name, w, info, count)

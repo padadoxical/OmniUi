@@ -155,5 +155,44 @@ function U.wear(window, name)
     if job < 1 or lv < 1 then return nil; end
     return lv < g[2] or math.floor(g[1] / 2 ^ job) % 2 == 0;
 end
+-- The linkpearls you have on: the same name on every one, so which row is which goes by their order in your bag (the list keeps it). With
+-- only some of them in sight, those at its top are the last ones, those further down the first. rows, top down -> { row = true }
+local SHELLS = { [512] = true, [513] = true, [514] = true, [515] = true };
+local ls = { at = -9, by = {} };
+function U.shells(window, rows)
+    if window == 'bank' or window == 'mnstorag' or window == 'delivery' then return {}; end   -- (another bag: none is on there)
+    local any = false;
+    for _, r in ipairs(rows) do local n = r.name and r.name.text or ''; if n:find('^Link%a+') or n:find('^Pearlsack') then any = true; end end
+    if not any then return {}; end
+    local now = os.clock();
+    if now - ls.at > 0.3 or now < ls.at then
+        ls = { at = now, by = {} };
+        local inv = AshitaCore:GetMemoryManager():GetInventory();
+        local rm = AshitaCore:GetResourceManager();
+        local worn = {};
+        for _, slot in ipairs({ 16, 17 }) do
+            pcall(function() local i = tonumber(inv:GetEquippedItem(slot).Index) or 0; if i > 0 and i < 256 then worn[i] = true; end end);
+        end
+        for i = 1, 80 do
+            local it = inv:GetContainerItem(0, i);
+            local id = it and tonumber(it.Id) or 0;
+            if SHELLS[id] then
+                local res = rm:GetItemById(id);
+                local n = res and res.Name and res.Name[1] or nil;
+                if type(n) == 'string' then ls.by[n] = ls.by[n] or {}; table.insert(ls.by[n], worn[i] == true or tonumber(it.Flags) == 19); end
+            end
+        end
+    end
+    local out = {};
+    for n, list in pairs(ls.by) do
+        local seen = {};
+        for i, r in ipairs(rows) do if r.name and r.name.text == n then seen[#seen + 1] = i; end end
+        if #seen <= #list then
+            local from = (#seen < #list and seen[1] == 1) and #list - #seen or 0;
+            for j, i in ipairs(seen) do if list[from + j] then out[i] = true; end end
+        end
+    end
+    return out;
+end
 function U.clock(n) n = math.ceil(n); return n >= 3600 and ('%d:%02d:%02d'):format(math.floor(n / 3600), math.floor(n / 60) % 60, n % 60) or ('%d:%02d'):format(math.floor(n / 60), n % 60); end
 return U;
