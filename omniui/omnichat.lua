@@ -684,7 +684,7 @@ function C.soft_ground(dl, x, y, w, h, a, solid_l, solid_r)          -- (classic
     end
     for i = 1, 3 do
         for j = 1, 3 do
-            DL.RFM(dl, xs[i], ys[j], xs[i + 1], ys[j + 1], c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1));
+            DL.RFM(dl, xs[i], ys[j], xs[i + 1], ys[j + 1], c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1), true);
         end
     end
 end

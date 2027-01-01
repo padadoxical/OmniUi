@@ -137,8 +137,7 @@ local function box(dl, x0, y0, x1, y1) DL.R(dl, floor(x0), floor(y0), floor(x1),
 local function corners(dl, x0, y0, x1, y1, c, L, w)
     local o = U4(c[1], c[2], c[3], 1);
     x0, y0, x1, y1, L, w = floor(x0), floor(y0), floor(x1), floor(y1), floor(L), max(2, floor(w));
-    DL.RF(dl, x0, y0, x0 + L, y0 + w, o, 0); DL.RF(dl, x0, y0, x0 + w, y0 + L, o, 0); DL.RF(dl, x1 - L, y0, x1, y0 + w, o, 0); DL.RF(dl, x1 - w, y0, x1, y0 + L, o, 0);
-    DL.RF(dl, x0, y1 - w, x0 + L, y1, o, 0); DL.RF(dl, x0, y1 - L, x0 + w, y1, o, 0); DL.RF(dl, x1 - L, y1 - w, x1, y1, o, 0); DL.RF(dl, x1 - w, y1 - L, x1, y1, o, 0);
+    OMNI_ROUND.corners(DL, dl, x0, y0, x1, y1, L, w, o);
 end
 local function one(dl, id, x, y, W, HH, k, on, hov)
     local q = OMNI_THEME.LOOK[id];

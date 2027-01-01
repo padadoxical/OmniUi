@@ -234,7 +234,7 @@ function C.vline(dl, lx, y0, y1, sc, a)
             local function col(x0, x1, al)
                 pcall(function()
                     local ct, cb = c(ya, al * fa), c(yb, al * fb);
-                    DL.RFM(dl, x0, ya, x1, yb, ct, ct, cb, cb);
+                    DL.RFM(dl, x0, ya, x1, yb, ct, ct, cb, cb, true);
                 end);
             end
             col(X - 2, X - 1, 0.10); col(X + 3, X + 4, 0.10);        -- the faint outer pixels

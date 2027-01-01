@@ -4,6 +4,7 @@
 -- (T.wrap: letters over a light ground are written dark, without their black edge). With Omni on nothing here runs.
 local T = { id = 'omni', LIST = { 'omni', 'dark', 'pearl' }, chat = false };
 local bit = require('bit');
+local ROUND = require('omniround');                                  -- (round corners: under the themes)
 local floor, max, min = math.floor, math.max, math.min;
 local imgui = nil;
 T.NAME = { omni = 'Omni', dark = 'Chad', pearl = 'Pearl' };
@@ -177,6 +178,7 @@ local function put(D)                                                -- (its sha
     end
 end
 function T.wrap(DL)                                                  -- (each file's own drawing table, once)
+    ROUND.wrap(DL);
     local D = { d = DL, was = { RF = DL.RF, RFM = DL.RFM, L = DL.L, T = DL.T, I = DL.I } };
     SETS[#SETS + 1] = D;
     if T.id ~= 'omni' then put(D); end

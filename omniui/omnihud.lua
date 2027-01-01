@@ -6,7 +6,7 @@ local H = {};
 local E, O, C, cfg, imgui, DL, U4 = nil, nil, nil, nil, nil, nil, nil;
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs;
 H.DEFAULTS = { omni_you = true, oy_size = 1.0, ot_size = 1.0, omni_party = true, op_buffs = true, omni_enemy = true, omni_loot = true,
-    omni_burst = true, bu_who = 'me', bu_size = 1.0, bu_x = -1, bu_y = -1, upd_check = true, omni_afk = true, omni_afk_see = 50, omni_valor = true, vf_size = 1.0, oy_thick = 1, ot_thick = 1, party_thick = 1, ally_thick = 1, enemy_thick = 1, target_thick = 1, sub_thick = 1, pet_thick = 1, timers_thick = 1, gms_x = -1, gms_y = -1, gmi_x = -1, gmi_y = -1, gmc_x = -1, gmc_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
+    omni_burst = true, bu_who = 'me', bu_size = 1.0, bu_x = -1, bu_y = -1, upd_check = true, omni_afk = true, omni_afk_see = 50, omni_valor = true, vf_size = 1.0, corners = 'round', oy_thick = 1, ot_thick = 1, party_thick = 1, ally_thick = 1, enemy_thick = 1, target_thick = 1, sub_thick = 1, pet_thick = 1, timers_thick = 1, gms_x = -1, gms_y = -1, gmi_x = -1, gmi_y = -1, gmc_x = -1, gmc_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
 local WH, GREY, SOFT = { 1, 1, 1 }, { 0.82, 0.82, 0.85 }, { 0.93, 0.93, 0.95 };
 local RED, REDD, GOLD, GOLDD = { 0.93, 0.27, 0.25 }, { 0.50, 0.07, 0.07 }, { 1.0, 0.88, 0.41 }, { 0.85, 0.45, 0.10 };
 local BLUE, BLUED, BLACK = { 0.21, 0.64, 1.0 }, { 0.0, 0.25, 0.70 }, 4;
@@ -23,6 +23,7 @@ end
 -- a solid bar, f full, dark end to light end; back: it fills from the right
 local function bar(dl, x, y, w, h, f, deep, lite, a, back, black)
     a = a or 1;
+    OMNI_ROUND.begin(x, y, x + w, y + h);
     DL.RF(dl, x, y, x + w, y + h, U4(deep[1] * 0.12 + 0.030, deep[2] * 0.12 + 0.075, deep[3] * 0.12 + 0.150, 0.86 * a), 0);
     f = clamp(f);
     if f > 0.002 then
@@ -38,6 +39,7 @@ local function bar(dl, x, y, w, h, f, deep, lite, a, back, black)
         end
     end
     DL.R(dl, x, y, x + w, y + h, U4(0, 0, 0, a), 0, 0, 1);
+    OMNI_ROUND.done();
 end
 local function shadow(dl, x, y, w, h, a) for i = 3, 1, -1 do DL.RF(dl, x - i, y - i + 2, x + w + i, y + h + i + 2, U4(0, 0, 0, 0.13 * (a or 1)), 0); end end
 local function two(dl, px, s, x, y, c, a, room)                      -- (a name: its first half white, the rest in a colour)
@@ -102,13 +104,12 @@ end
 local function ground(dl, x, y, w, h, a, k)                         -- (a card's ground: the paint's blue lit from above, orange corners)
     local p, q, r = U4(0.047, 0.180, 0.290, a), U4(0.040, 0.100, 0.188, a), U4(0.028, 0.068, 0.138, a);
     local ym = floor(y + h * 0.35);
+    OMNI_ROUND.begin(x, y, x + w, y + h);
     DL.RFM(dl, x, y, x + w, ym, p, p, q, q); DL.RFM(dl, x, ym, x + w, y + h, q, q, r, r);
     DL.R(dl, x, y, x + w, y + h, U4(0, 0, 0, 1), 0, 0, 1);
+    OMNI_ROUND.done();
     local L, t, o = floor(max(8, 13 * k)), max(2, floor(2.4 * k)), U4(1, 0.50, 0.03, 1);
-    for _, c in ipairs({ { x, y, 1, 1 }, { x + w, y, -1, 1 }, { x, y + h, 1, -1 }, { x + w, y + h, -1, -1 } }) do
-        local x1, y1, x2, y2 = c[1] + c[3] * L, c[2] + c[4] * t, c[1] + c[3] * t, c[2] + c[4] * L;
-        DL.RF(dl, min(c[1], x1), min(c[2], y1), max(c[1], x1), max(c[2], y1), o, 0); DL.RF(dl, min(c[1], x2), min(c[2], y2), max(c[1], x2), max(c[2], y2), o, 0);
-    end
+    OMNI_ROUND.corners(DL, dl, x, y, x + w, y + h, L, t, o);
 end
 H.tools = { window = window, tag = tag, ground = ground, shadow = function(...) return shadow(...); end, bar = function(...) return bar(...); end, two = function(...) return two(...); end };   -- (omnimob.lua's)
 
@@ -793,8 +794,8 @@ function H.chain(st, opts, cols)
             local x0, x1 = floor(x - 8 * k), floor(x + W + 8 * k);
             local t0, t1 = U4(0.050, 0.165, 0.270, a), U4(0.050, 0.165, 0.270, 0);   -- (the title's part a little lighter)
             local b0, b1 = U4(0.022, 0.060, 0.120, a), U4(0.022, 0.060, 0.120, 0);
-            DL.RFM(dl, x0 - f, y0, x0, ym, t1, t0, t0, t1); DL.RF(dl, x0, y0, x1, ym, t0, 0); DL.RFM(dl, x1, y0, x1 + f, ym, t0, t1, t1, t0);
-            DL.RFM(dl, x0 - f, ym, x0, y1, b1, b0, b0, b1); DL.RF(dl, x0, ym, x1, y1, b0, 0); DL.RFM(dl, x1, ym, x1 + f, y1, b0, b1, b1, b0);
+            DL.RFM(dl, x0 - f, y0, x0, ym, t1, t0, t0, t1); DL.RF(dl, x0, y0, x1, ym, t0, 0.01); DL.RFM(dl, x1, y0, x1 + f, ym, t0, t1, t1, t0);
+            DL.RFM(dl, x0 - f, ym, x0, y1, b1, b0, b0, b1); DL.RF(dl, x0, ym, x1, y1, b0, 0.01); DL.RFM(dl, x1, ym, x1 + f, y1, b0, b1, b1, b0);
             local lc = ink({ c[1], c[2], c[3] });
             local l0, l1, h = U4(lc[1], lc[2], lc[3], a > 0.02 and 0.95 or 0), U4(lc[1], lc[2], lc[3], 0), max(2, floor(2 * k));
             for _, ly in ipairs({ y0, y1 - h }) do                   -- (a line over the title and one under the rest, in the title's colour)
@@ -2138,7 +2139,9 @@ H.STEPS = {
     { 'Your layout', nil, "Now what is on your screen. Pick where to start from and how big. After this every piece lights up in turn, the chat first, so you can move it, size it and choose what it shows. Finish now keeps everything as it is.",
         { { 'pick', 'Start from', 'os_places', { { 'OmniUI layout', 'omni' }, { 'As it is now', 'mine' } }, function(v) local cg = cfg(); if v == 'mine' then for _, q in ipairs(KEEP) do if H.old then cg[q] = H.old[q]; end end else H.arrange(cg.os_all or 1.0); end end },
           { 'pick', 'Overall size', 'os_all', { { 'Small', 0.85 }, { 'Normal', 1.0 }, { 'Large', 1.2 } }, overall },
-          { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' }, { 'My own', 'own' } } }, { 'hue', 'Your own color', 'ob_hue' } } },
+          { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' }, { 'My own', 'own' } } }, { 'hue', 'Your own color', 'ob_hue' }, { 'pick', 'Corners', 'corners', { { 'Rounded', 'round' }, { 'Square', 'square' } } } } },
+    { 'DLSS 5', nil, "NVIDIA's DLSS 5 redraws the light and surfaces of the 3D world as you play. It needs an RTX 50 card, and NVIDIA's own file in VanaCore's dlss folder. This is VanaCore's own switch, the same one as in /vana. Leave it if you are not sure.",
+        { { 'dlss', 'DLSS 5' }, { 'room', '' } } },
     { 'Moving things', { 'oy_x' }, "Try it on your health bar. Drag it anywhere: lines show when it lines up with another piece, and it snaps to them. To resize it, drag the three little lines at its bottom right corner. This works the same way for every piece.",
         { { 'on', 'Show your bars', 'omni_you' }, { 'num', 'Size', 'oy_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'num', 'Thickness', 'oy_thick', 0.5, 2.0, 0.1, '%.1fx' } }, 'Health', "Your health bar, with your name and jobs." },
     { 'Your TP', { 'ot_x' }, "TP has its own bar so you can put it where your eyes are in a fight. It turns gold at 1000, when a weapon skill is ready. Your MP is the blue bar right under it, and it hides on jobs with no MP.",
@@ -2202,7 +2205,7 @@ H.STEPS = {
 };
 -- (after the installer: what you look at most first, the chat, your health, your party and who you fight; then the rest as it stands)
 do
-    local first, by, new, used = { 'Chat', 'Moving things', 'Your TP', 'Party', 'Target', "Target's target", 'Action bars', 'Action buttons', 'Your effects', 'Minimap', 'Enemy list', 'Cast bar', 'Timers' }, {}, {}, {};
+    local first, by, new, used = { 'DLSS 5', 'Chat', 'Moving things', 'Your TP', 'Party', 'Target', "Target's target", 'Action bars', 'Action buttons', 'Your effects', 'Minimap', 'Enemy list', 'Cast bar', 'Timers' }, {}, {}, {};
     for i, s in ipairs(H.STEPS) do by[s[1]] = s; if i <= 4 then new[i] = s; used[s] = true; end end
     for _, n in ipairs(first) do new[#new + 1] = by[n]; used[by[n]] = true; end
     for _, s in ipairs(H.STEPS) do if not used[s] then new[#new + 1] = s; end end
@@ -2231,6 +2234,7 @@ local front;
 local ART = 1280 / 697;                                               -- (the user's own art: the moon over the ruins)
 local function card(dl, x, y, W, HH, low)                                 -- (the ground of the settings, the setup and the editor)
     local t = E.tex('omni_bg.png');
+    OMNI_ROUND.begin(x, y, x + W, y + HH, 14);
     DL.RF(dl, x, y, x + W, y + HH, U4(0.022, 0.051, 0.098, 1), 0);
     if t then
         local a, u0, u1, v1 = W / HH, 0, 1, 1;
@@ -2243,6 +2247,7 @@ local function card(dl, x, y, W, HH, low)                                 -- (th
         DL.RFM(dl, x, y, x + W, y + HH * 0.42, p, p, q, q); DL.RF(dl, x, y + HH * 0.42, x + W, y + HH, q, 0);   -- (darker behind the words)
     end
     DL.R(dl, x, y, x + W, y + HH, U4(0, 0, 0, 1), 0, 0, 1);
+    OMNI_ROUND.done();
     local g, L, w = 7, 26, 4;                                        -- (its frame: orange corners, thin lines fading out between them)
     local x0, y0, x1, y1 = x + g, y + g, x + W - g, y + HH - g;
     local o, s0, s1 = U4(1, 0.50, 0.03, 1), U4(0.75, 0.80, 0.88, 0.45), U4(0.75, 0.80, 0.88, 0);
@@ -2252,8 +2257,7 @@ local function card(dl, x, y, W, HH, low)                                 -- (th
     for _, xx in ipairs({ x0, x1 - 1 }) do
         DL.RFM(dl, xx, y0 + L, xx + 1, y0 + HH * 0.32, s0, s0, s1, s1); DL.RFM(dl, xx, y1 - HH * 0.32, xx + 1, y1 - L, s1, s1, s0, s0);
     end
-    DL.RF(dl, x0, y0, x0 + L, y0 + w, o, 0); DL.RF(dl, x0, y0, x0 + w, y0 + L, o, 0); DL.RF(dl, x1 - L, y0, x1, y0 + w, o, 0); DL.RF(dl, x1 - w, y0, x1, y0 + L, o, 0);
-    DL.RF(dl, x0, y1 - w, x0 + L, y1, o, 0); DL.RF(dl, x0, y1 - L, x0 + w, y1, o, 0); DL.RF(dl, x1 - L, y1 - w, x1, y1, o, 0); DL.RF(dl, x1 - w, y1 - L, x1, y1, o, 0);
+    OMNI_ROUND.corners(DL, dl, x0, y0, x1, y1, L, w, o);
 end
 local function num_row(dl, row, id, x, y, w, k)                      -- (- a bar to drag +)
     local v = tonumber(cfg()[row[3]]) or row[4];
@@ -2287,12 +2291,40 @@ local function veil(fg, holes, W, HH)                                -- (all of 
             for _, h in ipairs(holes) do if h[2] < b - 0.25 and h[2] + h[4] > a + 0.25 then cut[#cut + 1] = { h[1], h[1] + h[3] }; end end
             table.sort(cut, function(p, q) return p[1] < q[1]; end);
             local x = 0;
-            for _, q in ipairs(cut) do if q[1] > x then DL.RF(fg, x, a, q[1], b, c, 0); end x = max(x, q[2]); end
-            if x < W then DL.RF(fg, x, a, W, b, c, 0); end
+            for _, q in ipairs(cut) do if q[1] > x then DL.RF(fg, x, a, q[1], b, c, 0.01); end x = max(x, q[2]); end
+            if x < W then DL.RF(fg, x, a, W, b, c, 0.01); end
         end
     end
 end
 local function over(a, b) local w, h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]), min(a[2] + a[4], b[2] + b[4]) - max(a[2], b[2]); return (w > 0 and h > 0) and w * h or 0; end
+-- DLSS 5: VanaCore's own switch ([graphics] dlss5, the one in /vana), with what it needs said. Nothing is changed until it is pressed. It runs on
+-- DLSS, so On turns that on too (and FSR off, as VanaCore's own DLSS switch does)
+function H.dlss()                                                    -- -> can it run here, is it on, what to say
+    local V = rawget(_G, 'vana');
+    if not (V and V.config and V.config.get and V.graphics and V.graphics.info) then return false, false, 'This VanaCore does not have it.'; end
+    local ok, i = pcall(V.graphics.info);
+    if not ok or type(i) ~= 'table' then return false, false, 'VanaCore has not said yet if it can run.'; end
+    local function get(q) local a, v = pcall(V.config.get, 'graphics', q); return a and tostring(v or ''):lower() or ''; end
+    if i.running and i.running ~= 'd3d12' then return false, false, 'Not available: the game has to run in DirectX 12 (/vana, Graphics).'; end
+    if i.dlss5 == false then
+        local why = tostring(i.dlss5_why or ''); if why == '' then why = 'it can not run on this PC'; end
+        return false, false, 'Not available: ' .. why:gsub('%.$', '') .. '.';
+    end
+    if i.dlss_card == false then return false, false, 'Not available: it needs an NVIDIA RTX 50 card.'; end
+    local base = get('dlss'); base = base ~= '' and base ~= 'off' and base ~= '0';
+    local on = base and (tonumber(get('dlss5')) or 0) ~= 0;
+    return true, on, on and 'On.' or base and 'Ready. Press On to start it.' or 'Ready. On turns DLSS on with it, and FSR off.';
+end
+function H.dlss_set(on)
+    local can = H.dlss();
+    if not can then return false; end
+    local function put(q, v) return pcall(vana.config.set, 'graphics', q, v); end
+    if on then
+        local a, v = pcall(vana.config.get, 'graphics', 'dlss'); v = a and tostring(v or ''):lower() or '';
+        if v == '' or v == 'off' or v == '0' then put('fsr', 'off'); put('dlss', 'on'); end
+    end
+    return put('dlss5', on and '1' or '0');
+end
 function H.setrows(dl, list_, pre, x, y, W, k, lab)                  -- (a piece's settings, one under the other)
     local cg = cfg();
     local cx, cw = x + (lab or 188) * k, W - (lab or 188) * k;
@@ -2313,6 +2345,15 @@ function H.setrows(dl, list_, pre, x, y, W, k, lab)                  -- (a piece
                 if on or hov then DL.R(dl, bx - 1, yy - 1, bx + cwd - 1, yy + 28 * k + 1, (YUI_U4K or U4)(1, 1, 1, 1), 0, 0, on and 3 or 1); end
                 if hit then cg.ob_hue, cg.ob_tint = j, 'own'; H.dirty = os.clock(); end
             end
+        elseif row[1] == 'dlss' then
+            local now = os.clock();                                  -- (asked twice a second, not every frame)
+            local S = H.dls; if not S or now - S[4] > 0.5 or now < S[4] then local a, b, c = H.dlss(); S = { a, b, c, now }; H.dls = S; end
+            for j = 1, 2 do
+                local want = j == 1;
+                if tag(dl, id .. '_' .. j, cx + (j - 1) * 77 * k, yy, 72 * k, 28 * k, want and 'On' or 'Off', 1.05 * k, S[1] and S[2] == want or (not S[1] and not want), not S[1]) and S[1] then H.dlss_set(want); H.dls = nil; end
+            end
+            for q, s in ipairs(wrap(13 * k, S[3], W - 4)) do if q < 4 then O.words(dl, 'omni', 13 * k, s, x, yy + 24 * k + q * 18 * k, S[1] and SOFT or GREY, 1, 0); end end
+        elseif row[1] == 'room' then                                 -- (space for the line above)
         elseif row[1] == 'do' then if tag(dl, id, cx, yy, 110 * k, 28 * k, row[3], 1.1 * k) then row[4](); H.dirty = os.clock(); end
         else
             local list, v = row[4], cg[row[3]];
@@ -2328,7 +2369,7 @@ end
 local function kept() if H.dirty and os.clock() - H.dirty > 1 then H.dirty = nil; E.save(); end end
 -- /omni: every piece on the left, its settings on the right. The rest of the old settings are one button away.
 local GENERAL = { 'General', nil, "The whole look at once. Changes show right away and are saved by themselves.",
-    { { 'num', 'Size of everything', 'scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' }, { 'My own', 'own' } } }, { 'hue', 'Your own color', 'ob_hue' }, { 'on', 'OmniUI effect icons', 'omni_fx' },
+    { { 'num', 'Size of everything', 'scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' }, { 'My own', 'own' } } }, { 'hue', 'Your own color', 'ob_hue' }, { 'pick', 'Corners', 'corners', { { 'Rounded', 'round' }, { 'Square', 'square' } } }, { 'on', 'OmniUI effect icons', 'omni_fx' },
       { 'on', 'Loading screen', 'omni_load' }, { 'on', 'Zone name when you arrive', 'omni_zone' }, { 'on', 'Training regime on screen', 'omni_valor' }, { 'on', 'Magic bursts on screen', 'omni_burst' },
       { 'on', 'Party health in job color', 'omni_jobhp' }, { 'on', 'Menus in OmniUI style', 'game_menus' }, { 'num', 'Menu size', 'gm_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'on', "The game's own top bar", 'omni_helpbar', true }, { 'on', "OmniUI's letters in the game's windows", 'omni_letters' }, { 'on', 'Lock everything in place', 'locked', true } } };
 function H.zone_failed() H.nozone = true; end
@@ -2339,7 +2380,7 @@ function H.toggle() H.open = not H.open; H.infront = nil; end
 local function set_of(t) local o = {}; for _, v in ipairs(t or {}) do o[v] = true; end return o; end
 local function old(tab, show, only, drop) return { old = tab, show = show and set_of(show) or nil, only = only and set_of(only) or nil, drop = drop and set_of(drop) or nil }; end
 H.GROUPS = {
-    { 'General', { { 'Themes', 'Pick your theme' }, { 'Menus and apps', 'Extend your theme' }, { 'Look', GENERAL }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Updates', 'updates' }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
+    { 'General', { { 'Themes', 'Pick your theme' }, { 'Menus and apps', 'Extend your theme' }, { 'Look', GENERAL }, { 'DLSS 5', 'DLSS 5' }, { 'Menu tooltip', 'Menu tooltip' }, { 'Game menus', 'Game menus' }, { 'Letters', 'Game letters' }, { 'Zones', 'Changing zone' }, { 'Party Finder', 'Party Finder' }, { 'Screen and menus', old(1, { 'SIZE', 'GAME MENUS', 'MOVING' }) }, { 'Away screen', old(1, { 'AFK SCREEN' }) }, { 'Updates', 'updates' }, { 'Saved layouts', old(1, { 'MY LAYOUTS' }) } } },
     { 'Action bars', { { 'Layout', 'bars' }, { 'Edit buttons', 'pictures' }, { 'Configuration', 'barconf' } } },
     { 'You', { { 'Health', 'Moving things' }, { 'TP and MP', 'Your TP' }, { 'Effects', 'Your effects' }, { 'Cast bar', 'Cast bar' }, { 'Gear', 'Gear strip' }, { 'Pet', 'Pet' } } },
     { 'Target', { { 'Target', 'Target' }, { 'Its target', "Target's target" }, { 'Monster card', 'Monster card' }, { 'Skillchains', 'Skillchains' }, { 'Enemy list', 'Enemy list' }, { 'Over monsters', old(2, { 'ENEMY PLATES' }) } } },
@@ -2721,6 +2762,7 @@ function H.walk()                                                    -- (drawn l
     elseif H.dirty and os.clock() - H.dirty > 1 then H.dirty = nil; E.save(); end
 end
 function H.frame()                                                   -- (each frame, with the action bars)
+    OMNI_ROUND.on = cfg().corners ~= 'square'; OMNI_ROUND.frame(E.screen());
     if O.pad then local ok, err = pcall(O.pad.frame); if not ok then E.err('omnipad', err); end end
     if YUI_MAPCOVER then return; end
     if O.looks then O.looks.tick(); end

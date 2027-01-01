@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.44
+## New in 0.9.45
 
+- **Rounded corners:** Windows, menus, bars and buttons have a soft curve now, in all three themes. Like it square? General, Look, Corners, or pick it in the installer.
+- **DLSS 5 switch:** VanaCore's own switch, now in /omni and the installer too. It needs an RTX 50 card and NVIDIA's own file, and it tells you if something is missing.
+- **Thickness sliders start in the right place:** One you have not touched reads 1.0x, so the first click no longer makes the bar jump thin.
 - **Cancel your buffs:** Right-click an effect to cancel it. The one under the game's own cursor is ringed, so you can see it from the keyboard or controller too.
 - **Move the game's lists:** Items, spells and trusts each have a piece of their own in Edit layout. Drag it and the real list opens there.
 - **The party list drags from anywhere:** You can take hold of any card now, not only the gaps. The same goes for the alliance, enemy list and treasure.
 - **Lock button in Edit layout:** Locks everything in place when you press Done.
 - **Macros fire as you press:** The first line goes out at once, with the rest right behind it.
-- **Bar thickness:** Health, TP, party, alliance, target, enemies, timers and pet each have a Thickness slider.
-- **Pick your own color:** Under General, Look, or in the installer.
-- **A bar that never changes:** Any extra bar, or the L2 + R2 row, can stay the same in every macro book and page.
 
 ## In the game
 

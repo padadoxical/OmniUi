@@ -3550,6 +3550,7 @@ omnipad.lua
 omnipages.lua
 omniparty.lua
 omnipoints.lua
+omniround.lua
 omnitarget.lua
 omnitheme.lua
 omnitimers.lua

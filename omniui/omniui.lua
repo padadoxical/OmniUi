@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.44';
+addon.version = '0.9.45';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -155,7 +155,7 @@ local defaults = T{
     target_scale = 1.0, party_scale = 1.0, alliance_scale = 1.0, buff_scale = 1.0,
     game_menus = true, game_windows = true, gm_scale = 1.0, gm_alpha = 0.92,
     omni_bars = true, ob_show = 'always', ob1_size = 1.0, ob2_size = 1.0, ob_gap = 6, ob_names = true, ob_keys = true, ob_empty = true, ob_label = true, ob_pic = 'job', ob_tint = 'orange', omni_jobhp = true, omni_meter = true, om_size = 1.0, om_rows = 6, om_dps = true, om_dark = 0.62,
-    omni_tip = true, tip_at = 'menu', tip_size = 1.0, tip_x = -1, tip_y = -1, tipi_x = -1, tipi_y = -1, omni_you = true, oy_size = 1.0, ot_size = 1.0, omni_party = true, op_buffs = true, omni_enemy = true, omni_loot = true, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_me = 'mandy', ow_cone = true, oc_sign = 1, omni_setup = false, os_step = 1, omni_theme = 'omni', omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, omni_mob = true, mobc_size = 1.0, mobc_rows = 6, mobc_drops = true, mobc_fight = false, fx_size = 1.0, fx_cols = 16, omni_helpbar = false, chat_combat = 'tab',
+    omni_tip = true, tip_at = 'menu', tip_size = 1.0, tip_x = -1, tip_y = -1, tipi_x = -1, tipi_y = -1, omni_you = true, oy_size = 1.0, ot_size = 1.0, corners = 'round', oy_thick = 1.0, ot_thick = 1.0, party_thick = 1.0, ally_thick = 1.0, enemy_thick = 1.0, target_thick = 1.0, sub_thick = 1.0, pet_thick = 1.0, timers_thick = 1.0, omni_party = true, op_buffs = true, omni_enemy = true, omni_loot = true, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_me = 'mandy', ow_cone = true, oc_sign = 1, omni_setup = false, os_step = 1, omni_theme = 'omni', omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, omni_mob = true, mobc_size = 1.0, mobc_rows = 6, mobc_drops = true, mobc_fight = false, fx_size = 1.0, fx_cols = 16, omni_helpbar = false, chat_combat = 'tab',
     locked = false, panel_scale = 1.0, panel_alpha = 0.95, mini_x = -1, mini_y = -1,
     scale = 1.0,
 };

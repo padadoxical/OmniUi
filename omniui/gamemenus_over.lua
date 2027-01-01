@@ -321,12 +321,13 @@ local function paint(name, w, info, count)
     local glass = U4(0.034, 0.078, 0.149, 1);
     for q = 1, 3 do DL.R(dl, x0 - q, y0 - q, x1 + q, y1 + q, U4(0, 0, 0, 0.30 - 0.08 * q), 0, E.rall, 1); end
     local function hue(y) local t = math.max(0, math.min(1, (y - y0) / math.max(1, y1 - y0))); return U4(0.045 - 0.017 * t, 0.160 - 0.090 * t, 0.262 - 0.120 * t, 1); end   -- (the paint's blue, lit from above)
+    OMNI_ROUND.begin(x0, y0, x1, y1);
     V.around(x0, y0, x1, y1, holes, function(a, b, c, d) local p, q = hue(b), hue(d); DL.RFM(dl, a, b, c, d, p, p, q, q); end);
+    OMNI_ROUND.done();
     DL.R(dl, x0, y0, x1, y1, U4(0, 0, 0, 1), 0, 0, 1);
     do                                                               -- (OmniUI's corners)
         local L, w, o = f(math.max(8, 13 * k)), math.max(2, f(2.4 * k)), U4(1, 0.50, 0.03, 1);
-        DL.RF(dl, x0, y0, x0 + L, y0 + w, o, 0); DL.RF(dl, x0, y0, x0 + w, y0 + L, o, 0); DL.RF(dl, x1 - L, y0, x1, y0 + w, o, 0); DL.RF(dl, x1 - w, y0, x1, y0 + L, o, 0);
-        DL.RF(dl, x0, y1 - w, x0 + L, y1, o, 0); DL.RF(dl, x0, y1 - L, x0 + w, y1, o, 0); DL.RF(dl, x1 - L, y1 - w, x1, y1, o, 0); DL.RF(dl, x1 - w, y1 - L, x1, y1, o, 0);
+        OMNI_ROUND.corners(DL, dl, x0, y0, x1, y1, L, w, o);
     end
     for _, r in ipairs(info.rows) do
         if r.cursor then

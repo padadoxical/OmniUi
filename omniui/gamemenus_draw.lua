@@ -130,12 +130,13 @@ local function ground(DL, U4, dl, x0, y0, x1, y1, alpha, k)          -- (OmniUI'
     for q = 1, 3 do DL.RF(dl, x0 - q, y0 - q + 1, x1 + q, y1 + q + 1, U4(0, 0, 0, 0.12), 0); end
     local a, b, c = U4(0.047, 0.180, 0.290, alpha), U4(0.040, 0.100, 0.188, alpha), U4(0.028, 0.068, 0.138, alpha);
     local ym = math.floor(y0 + (y1 - y0) * 0.35);
+    OMNI_ROUND.begin(x0, y0, x1, y1);
     DL.RFM(dl, x0, y0, x1, ym, a, a, b, b); DL.RFM(dl, x0, ym, x1, y1, b, b, c, c);
     DL.R(dl, x0, y0, x1, y1, U4(0, 0, 0, 1), 0, 0, 1);
+    OMNI_ROUND.done();
     DL.R(dl, x0 + 1, y0 + 1, x1 - 1, y1 - 1, U4(0.188, 0.45, 0.60, 0.35), 0, 0, 1);
     local L, w, o = math.floor(math.max(8, 13 * k)), math.max(2, math.floor(2.4 * k)), U4(1, 0.50, 0.03, 1);
-    DL.RF(dl, x0, y0, x0 + L, y0 + w, o, 0); DL.RF(dl, x0, y0, x0 + w, y0 + L, o, 0); DL.RF(dl, x1 - L, y0, x1, y0 + w, o, 0); DL.RF(dl, x1 - w, y0, x1, y0 + L, o, 0);
-    DL.RF(dl, x0, y1 - w, x0 + L, y1, o, 0); DL.RF(dl, x0, y1 - L, x0 + w, y1, o, 0); DL.RF(dl, x1 - L, y1 - w, x1, y1, o, 0); DL.RF(dl, x1 - w, y1 - L, x1, y1, o, 0);
+    OMNI_ROUND.corners(DL, dl, x0, y0, x1, y1, L, w, o);
 end
 local function picked(DL, U4, dl, x0, y0, x1, y1)                    -- (the row the cursor is on: solid orange)
     x0, y0, x1, y1 = math.floor(x0), math.floor(y0), math.floor(x1), math.floor(y1);
