@@ -82,7 +82,7 @@ footer p{max-width:90ch;margin:.5em 0}
   <h1>One look for <b>all of Vana'diel</b></h1>
   <p>OmniUI is a free interface for Final Fantasy XI on CatsEyeXI. It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.</p>
   <div class="go"><a class="btn main" href="https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip">Download the beta</a><a class="btn" href="#install">How to install</a><a class="btn" href="https://github.com/padadoxical/OmniUi">Source on GitHub</a></div>
-  <p class="ver"><b class="beta">Beta</b> Version 0.9.51, December 31, 2026. <a href="#new">See what's new</a><br>Still being tested, and not reviewed by CatsEyeXI staff yet. Check the server's <a href="https://new.catseyexi.com/addon-policy">addon policy</a> before you use it.</p>
+  <p class="ver"><b class="beta">Beta</b> Version 0.9.52, December 31, 2026. <a href="#new">See what's new</a><br>Still being tested, and not reviewed by CatsEyeXI staff yet. Check the server's <a href="https://new.catseyexi.com/addon-policy">addon policy</a> before you use it.</p>
   <a href="img/screen.jpg"><img class="frame" src="img/screen.jpg" width="1920" height="1080" alt="The whole interface: alliance and party on the left, a skillchain card at the top, target and enemies on the right, two action bars below"></a>
 </div></header>
 <main>
@@ -155,16 +155,16 @@ footer p{max-width:90ch;margin:.5em 0}
   </div>
 </section>
 <section class="wrap pair new" id="new">
-  <div><h2>New in <b>0.9.51</b></h2>
+  <div><h2>New in <b>0.9.52</b></h2>
     <ul>
+      <li><strong>One menu, not two</strong>On a game client that still uses the game's old DirectX, OmniUI could not hide the game's menus, so both showed at once. OmniUI now leaves the game's own there and offers a button for DirectX 12. Start the game again after it and OmniUI's menus take over.</li>
+      <li><strong>Bringing a setup to another client</strong>DirectX does not come along with a setup, so OmniUI checks for it after an import and asks.</li>
+      <li><strong>Menus stay hidden</strong>If one of the game's menus comes back while OmniUI shows its own, it is hidden again by itself.</li>
       <li><strong>Action bars after the setup</strong>OmniUI looked for your macros once, and if the game was not ready the bars stayed away until you reloaded. It keeps looking now, and the bars show meanwhile. Picking a bar layout also turns the bars back on if they were off.</li>
       <li><strong>Bars that stopped</strong>If the HotBar or CrossBar hits a problem it starts again by itself. /omni bars prints what your bars are doing, to send in if something is still missing.</li>
       <li><strong>DLSS 5 already on</strong>OmniUI sees when DLSS or DLSS 5 is on already and leaves it alone. The setup skips that page when it is on.</li>
       <li><strong>Tidied up inside</strong>The biggest file is four smaller ones now, and every release is checked for missing parts before it goes out. Nothing looks or works differently.</li>
       <li><strong>One chat line less</strong>The technical line about game menus no longer shows when you log in.</li>
-      <li><strong>Import and export works again</strong>It is the new name of My setups. Copy your setup or save it as a file, and bring one in the same two ways. Undo puts your own back.</li>
-      <li><strong>Import a picture</strong>Under Action bars, Edit buttons. Pick any .png, .jpg or .bmp on your PC and it goes straight on the button. No more looking for folders.</li>
-      <li><strong>Burst now, from start to end</strong>The skillchain callout says Burst now from the moment a skillchain is made until the window closes, with the elements to use. It used to switch to Chain now after three seconds.</li>
     </ul></div>
   <img class="frame" loading="lazy" src="img/home-points.jpg" width="500" height="280" style="width:100%" alt="The home point list for Ru'Aun Gardens, with all six choices showing">
 </section>

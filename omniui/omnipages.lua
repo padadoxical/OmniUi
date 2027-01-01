@@ -712,7 +712,7 @@ end
 -- GENERAL > SHARE MY UI: your whole UI as one code to send to someone - every setting you changed (not the defaults),
 -- every place, your HP / MP / TP bars and the Damage Meter. Places are kept with your screen's size, so on another
 -- screen everything lands in the same spot. Importing keeps what you had first (UNDO puts it back).
-LAYOUT.SKIP = { cm_v1 = true, setup_done = true, welcomed = true, mode_v1 = true, mode_v2 = true, mode_v3 = true, md_backup = true, g_backup = true, g_dps0 = true, layouts = true,
+LAYOUT.SKIP = { gfx_asked = true, cm_v1 = true, setup_done = true, welcomed = true, mode_v1 = true, mode_v2 = true, mode_v3 = true, md_backup = true, g_backup = true, g_dps0 = true, layouts = true,
     layout_names = true, share_backup = true, locked = true };
 LAYOUT.NOKEEP = { chat_want = true, undo = true, undo_stack = true, ms_norm = true, ms_hex = true, ms_soul = true, ws_prev = true };                  -- (MY LAYOUTS: not kept in a layout)
 C.LAYOUT = LAYOUT;                                                   -- (for testing from the console)
@@ -1237,7 +1237,7 @@ local function draw_window(host)                                     -- (host: o
                     row_slider('##yui_gmz', 'Size', 'gm_scale', 0.6, 2.0, 0.05, '%.2fx');
                     row_slider('##yui_gma', 'Background', 'gm_alpha', 0.3, 1.0, 0.02, '%.2f');
                 end
-                hint(C.GM.why or "Move them in Edit Mode: the NPC choices, the Action Menu and the main menu each have their own place. The game's other windows are recoloured where they are.");
+                hint(C.GM.why or not C.GM.can() and "The game's own menus are shown: this game client is on the game's old DirectX. In /vana, Graphics, set Renderer to DirectX 12 and start the game again." or "Move them in Edit Mode: the NPC choices, the Action Menu and the main menu each have their own place. The game's other windows are recoloured where they are.");
             end
              section('AFK SCREEN');                                   -- (the game dimmed while you're away: the time, your tells and invites)
             row_switch('##yui_afkw', 'Mandy runs around', 'omni_afk', 'On: Mandy has the place to herself while you are away. Off: the game is just dimmed.');

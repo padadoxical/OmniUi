@@ -399,7 +399,31 @@ function M.over(x, y, w, h)
     end
     return false;
 end
-function M.on() return watch_id ~= nil and E.cfg().game_menus ~= false; end
+-- VanaCore leaves a window's picture out only when it draws the game itself (DirectX 12 or 11). On the game's own DirectX 8, or 9, the
+-- window stays on the screen however often it is hidden: its menu and ours showed at once. The game's own are used there
+local can, can_at = true, -9;
+function M.can()
+    local now = os.clock();
+    if now - can_at > 2 or now < can_at then
+        can_at = now;
+        local ok, i = pcall(function() return vana.graphics.info(); end);
+        can = not (ok and type(i) == 'table' and i.active == false);
+    end
+    return can;
+end
+local seen_at = -9;
+local function keep_hidden()                                         -- (one that is up and no longer hidden: hidden again)
+    local now = os.clock();
+    if now - seen_at < 0.3 and now >= seen_at then return; end
+    seen_at = now;
+    for name in pairs(up) do
+        if List.menus[name] and not lent[name] then
+            local ok, w = pcall(api().window, name);
+            if ok and w and w.hidden == false and not w.closing then pcall(api().hide, name); end
+        end
+    end
+end
+function M.on() return watch_id ~= nil and E.cfg().game_menus ~= false and M.can(); end
 function M.guard(now)                                                -- (first thing every frame)
     if hidden and (not M.on() or now - drawn_at > M.dead) then hide_all(false); end
 end
@@ -407,6 +431,7 @@ function M.draw()                                                    -- (every f
     if not M.on() then if Names then Names.off(); Over.listen(false); end return; end
     drawn_at = os.clock();
     hide_all(true);
+    keep_hidden();
     local shown = {};
     Names.listen(up);
     local ok, err = show_open(shown);
@@ -468,6 +493,7 @@ function M.dump()
     add('drawn over: %s%s', table.concat(over_order, ' '), over_bad and (' (stopped: ' .. over_bad .. ')') or '');
     add('macro lists: %s', Names and Names.why or '-');
     if E.skin then out[#out + 1] = E.skin(); end
+    pcall(function() local i = vana.graphics.info(); add('graphics: %s picked, %s running, can hide windows: %s', tostring(i.renderer), tostring(i.running), tostring(i.active)); end);
     pcall(function() for _, q in ipairs(E.hud().hud.told()) do add('said (kind %d, %.1f s ago): %s', q.mode, os.clock() - q.t, q.s); end end);   -- (to see why something a page says didn't show)
     pcall(function() add('OmniUI %s', tostring(addon and addon.version)); for _, q in ipairs(E.hud().hud.vsaid()) do add('regime (%.0f s ago) %s', os.clock() - q.t, q.s); end end);
     local names = g.windows();

@@ -185,7 +185,7 @@ function S.take(code)                                                -- (a setup
     if not pk then return false, why; end
     local ok, err = pcall(LAYOUT.share_apply, pk);
     if not ok then return false, tostring(err); end
-    cfg.omni_setup, cfg.os_ever, cfg.os_step, cfg.os_places, cfg.os_all, cfg.os_old = true, true, 1, nil, nil, nil;
+    cfg.omni_setup, cfg.os_ever, cfg.os_step, cfg.os_places, cfg.os_all, cfg.os_old, cfg.gfx_asked = true, true, 1, nil, nil, nil, nil;   -- (the last: this game client is looked at again, its DirectX does not come with a setup)
     save();
     return true;
 end

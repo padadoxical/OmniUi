@@ -199,6 +199,51 @@ end
 local function over(a, b) local w, h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]), min(a[2] + a[4], b[2] + b[4]) - max(a[2], b[2]); return (w > 0 and h > 0) and w * h or 0; end
 -- DLSS 5: VanaCore's own switch ([graphics] dlss5, the one in /vana), with what it needs said. Nothing is changed until it is pressed. It runs on
 -- DLSS, so On turns that on too (and FSR off, as VanaCore's own DLSS switch does)
+-- OmniUI's menus need VanaCore to draw the game (DirectX 12 or 11). Its own start is the game's DirectX 8, and it is kept by each
+-- game client, so a setup brought over does not have it. Asked once for each character, and again when a setup is brought in
+function H.gfx()                                                     -- -> nil: all is well. 'old': not on. 'set': picked, the game has to start again
+    local ok, i = pcall(function() return vana.graphics.info(); end);
+    if not ok or type(i) ~= 'table' or i.active ~= false then return nil; end
+    local a, v = pcall(function() return vana.config.get('graphics', 'renderer'); end);
+    v = a and tostring(v or ''):lower() or '';
+    return (v == 'd3d12' or v == 'd3d11') and 'set' or 'old';
+end
+function H.gfx_set()
+    local a, v = pcall(function() return vana.config.get('graphics', 'd3d12.unsupported'); end);
+    local ok, r = pcall(function() return vana.config.set('graphics', 'renderer', a and tostring(v) == '1' and 'd3d11' or 'd3d12'); end);   -- (a PC that can't run 12: 11)
+    return ok and r ~= false;
+end
+function H.gfx_card()                                                -- (-> true while it is up)
+    local cg = cfg();
+    if cg.gfx_asked == true or cg.game_menus == false then return false; end
+    local now = os.clock();
+    if not H.gf or now - H.gf[2] > 1 or now < H.gf[2] then H.gf = { H.gfx(), now }; end
+    local st = H.gf[1];
+    if not st then return false; end
+    local k = base();
+    local SW, SH = E.screen();
+    local W, go = floor(560 * k), nil;
+    local t = st == 'set' and "DirectX 12 is on. Close the game and start it again, and OmniUI's menus take over. Until then you see the game's own."
+        or "This game client is on the game's old DirectX. OmniUI can not hide the game's menus there, so you would see both at once. Turn on DirectX 12 and OmniUI's menus take over. It is VanaCore's own switch, the same one as in /vana, Graphics.";
+    if H.gfx_bad then t = 'That did not work from here. Open /vana, Graphics, and set Renderer to DirectX 12. Then start the game again.'; end
+    H.incard = true;
+    front('gfx');
+    window('OmniUI Graphics##omni_gfx', 'og_x', 'og_y', W, floor(232 * k), function() return floor((SW - W) / 2), floor((SH - 232 * k) * 0.4); end, function(dl, x, y)
+        card(dl, x, y, W, floor(232 * k));
+        two(dl, 36 * k, st == 'set' and 'START AGAIN' or 'ONE MORE THING', x + 26 * k, y + 20 * k, (O.job()), 1);
+        for i, l in ipairs(wrap(14 * k, t, W - 52 * k)) do O.words(dl, 'omni', 14 * k, l, x + 26 * k, y + 66 * k + (i - 1) * 20 * k, SOFT, 1, 0); end
+        local by = y + 178 * k;
+        if st == 'set' or H.gfx_bad then if tag(dl, 'gf_ok', x + W - 166 * k, by, 140 * k, 36 * k, 'OK', 1.15 * k, true) then go = 'no'; end
+        else
+            if tag(dl, 'gf_no', x + 26 * k, by, 130 * k, 36 * k, 'Not now', 1.1 * k) then go = 'no'; end
+            if tag(dl, 'gf_yes', x + W - 246 * k, by, 220 * k, 36 * k, 'Turn on DirectX 12', 1.15 * k, true) then go = 'yes'; end
+        end
+    end, true);
+    H.incard = false;
+    if go == 'yes' then H.gfx_bad = not H.gfx_set() or nil; H.gf = nil; if not H.gfx_bad and H.gfx() ~= 'set' then H.gfx_bad = true; end
+    elseif go == 'no' then cg.gfx_asked = true; E.save(); end
+    return true;
+end
 function H.dlss()                                                    -- -> can it run here, is it on, what to say
     local V = rawget(_G, 'vana');
     if not (V and V.config and V.config.get and V.graphics and V.graphics.info) then return false, false, 'This VanaCore does not have it.'; end
@@ -691,6 +736,10 @@ function H.frame()                                                   -- (each fr
     H.setup_tick();
     if O.mob then local ok, err = pcall(O.mob.frame); if not ok then E.err('omnimob', err); end end
     if H.walk_on and not E.EDIT.on then E.EDIT.on = true; end        -- (/omni edit in the middle of it: carried on)
+    if cfg().omni_setup == true and not H.walk_on and not E.editing() then   -- (after the setup, and only with OmniUI's menus picked)
+        local me = 0; pcall(function() me = AshitaCore:GetMemoryManager():GetParty():GetMemberTargetIndex(0) or 0; end);
+        if me ~= 0 then local ok, r = pcall(H.gfx_card); if not ok then H.incard = false; cfg().gfx_asked = true; E.err('omnihud graphics', r); end end
+    end
     if cfg().omni_setup ~= true and not H.walk_on then
         local me = 0; pcall(function() me = AshitaCore:GetMemoryManager():GetParty():GetMemberTargetIndex(0) or 0; end);
         if me ~= 0 and not H.fresh then                              -- (set up on another character already: offered here first)

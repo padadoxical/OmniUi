@@ -363,15 +363,16 @@ function X.ensure()
     if not (how == 'classic' and a or how == 'keys' and b or how == 'cross' and x) then X.layout(how or (b and 'keys' or x and 'cross' or 'classic')); end
     X.dead = nil;
 end
+local function H_gfx() local ok, i = pcall(function() return vana.graphics.info(); end); return ok and type(i) == 'table' and tostring(i.running) .. (i.active == false and ' (too old for the menus)' or '') or 'not known'; end
 function X.state()                                                   -- (/omni bars: what the bars are doing, to send to whoever helps)
     local c, M = cfg(), C.MB;
     local a, b, x = kinds();
     local SW, SH = E.screen();
     local at = c.ox_layout == 'cross' and 'ox0' or c.ox_layout == 'keys' and 'ox1' or 'ob1';
     local n = 0; for i = 0, 19 do if (M.names and M.names[i] or '') ~= '' then n = n + 1; end end
-    return ('OmniUI %s. Bars: %s, picked %s (standard %s, HotBar %s, CrossBar %s). Your macros: %s, %d with a name, book %s page %s. At %s, %s on a %d x %d screen, size %s.%s'):format(
+    return ('OmniUI %s. Bars: %s, picked %s (standard %s, HotBar %s, CrossBar %s). Your macros: %s, %d with a name, book %s page %s. At %s, %s on a %d x %d screen, size %s. DirectX: %s.%s'):format(
         tostring(addon and addon.version or ''), c.macrobar == false and 'OFF' or YUI_MAPCOVER and 'hidden by the map' or 'on', tostring(c.ox_layout or 'none'), a and 'on' or 'off', b and 'on' or 'off', x and 'on' or 'off',
-        M.ok and 'found' or 'NOT FOUND', n, tostring(M.book or '?'), tostring(M.page or '?'), tostring(c[at .. '_x']), tostring(c[at .. '_y']), SW, SH, tostring(c.scale or 1), X.why and ' Last problem: ' .. tostring(X.why) or '');
+        M.ok and 'found' or 'NOT FOUND', n, tostring(M.book or '?'), tostring(M.page or '?'), tostring(c[at .. '_x']), tostring(c[at .. '_y']), SW, SH, tostring(c.scale or 1), H_gfx(), X.why and ' Last problem: ' .. tostring(X.why) or '');
 end
 function X.start_keys()
     if not (vana and vana.binds and vana.binds.capture_begin) then print('OmniUI: this VanaCore is too old to set keys. Update it with the launcher.'); return; end

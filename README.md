@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.51
+## New in 0.9.52
 
+- **One menu, not two:** On a game client that still uses the game's old DirectX, OmniUI could not hide the game's menus, so both showed at once. OmniUI now leaves the game's own there and offers a button for DirectX 12. Start the game again after it and OmniUI's menus take over.
+- **Bringing a setup to another client:** DirectX does not come along with a setup, so OmniUI checks for it after an import and asks.
+- **Menus stay hidden:** If one of the game's menus comes back while OmniUI shows its own, it is hidden again by itself.
 - **Action bars after the setup:** OmniUI looked for your macros once, and if the game was not ready the bars stayed away until you reloaded. It keeps looking now, and the bars show meanwhile. Picking a bar layout also turns the bars back on if they were off.
 - **Bars that stopped:** If the HotBar or CrossBar hits a problem it starts again by itself. /omni bars prints what your bars are doing, to send in if something is still missing.
 - **DLSS 5 already on:** OmniUI sees when DLSS or DLSS 5 is on already and leaves it alone. The setup skips that page when it is on.
 - **Tidied up inside:** The biggest file is four smaller ones now, and every release is checked for missing parts before it goes out. Nothing looks or works differently.
 - **One chat line less:** The technical line about game menus no longer shows when you log in.
-- **Import and export works again:** It is the new name of My setups. Copy your setup or save it as a file, and bring one in the same two ways. Undo puts your own back.
-- **Import a picture:** Under Action bars, Edit buttons. Pick any .png, .jpg or .bmp on your PC and it goes straight on the button. No more looking for folders.
-- **Burst now, from start to end:** The skillchain callout says Burst now from the moment a skillchain is made until the window closes, with the elements to use. It used to switch to Chain now after three seconds.
 
 ## In the game
 
