@@ -777,13 +777,14 @@ end
 
 ------------------------------------------------------------------ the skillchain open on your target: when, and with what
 local ELP = { Fire = 'fire', Ice = 'ice', Wind = 'wind', Earth = 'earth', Thunder = 'thunder', Water = 'water', Light = 'light', Dark = 'dark' };
-function H.chain(st, opts, cols)
+function H.chain(st, opts, cols, who)
     local t = os.clock() - st.ts;
     if t < 0 or t > st.dur then return; end
     local k = size('sc_size');
     local go, burst = t >= st.wait, st.chain ~= nil;
     local n = (not st.closed) and min(#opts, 3) or 0;
-    local W, HH = floor(396 * k), floor((74 + n * 25 + (burst and 34 or 0)) * k);
+    who = who and who ~= '' and who or nil;                          -- (not your target: its name too)
+    local W, HH = floor(396 * k), floor((74 + n * 25 + (burst and 34 or 0) + (who and 20 or 0)) * k);
     window('OmniUI Skillchain##omni_chain', 'sc_x', 'sc_y', W, HH, function(SW, SH) return SW / 2 - W / 2, SH * 0.15; end, function(dl, x, y)
         local lite, deep = O.job();
         local title = st.chain or 'Skillchain';
@@ -805,13 +806,17 @@ function H.chain(st, opts, cols)
         local tw = O.width('omnihead', 36 * k, title);
         two(dl, 36 * k, title, x + (W - tw) / 2, y, ink({ c[1], c[2], c[3] }), 1);
         local pulse = 0.72 + 0.28 * math.sin(os.clock() * 8);
-        local say = st.closed and 'Magic burst' or go and 'Chain now' or 'Get ready';
-        if burst and not go then say = 'Magic burst'; end
-        O.words(dl, 'omni', 15 * k, say, x + 4 * k, y + 16 * k, (go or burst) and { 1, 0.80, 0.35 } or GREY, (go or burst) and pulse or 1, 0);
-        O.words(dl, 'omni', 24 * k, ('%.1f'):format(go and (st.dur - t) or (st.wait - t)), x + W - 4 * k, y + 8 * k, go and WH or GREY, 1, 1);
+        local now_ = burst and not (st.early and not go);            -- (a skillchain is made: the burst is open from that moment to the very end, not only until the next chain can be)
+        local say = now_ and 'Burst now' or go and not burst and 'Chain now' or 'Get ready';
+        local lit = now_ or go;
+        O.words(dl, 'omni', 15 * k, say, x + 4 * k, y + 16 * k, (lit or burst) and { 1, 0.80, 0.35 } or GREY, lit and pulse or 1, 0);
+        local left = lit and st.dur - t or st.wait - t;
+        O.words(dl, 'omni', 24 * k, ('%.1f'):format(left), x + W - 4 * k, y + 8 * k, lit and WH or GREY, 1, 1);
         local by = y + 46 * k;
-        bar(dl, x, by, W, 9 * k, go and (st.dur - t) / max(0.1, st.dur - st.wait) or t / max(0.1, st.wait), go and deep or { 0.30, 0.30, 0.34 }, go and lite or { 0.62, 0.62, 0.68 });
+        local from = (now_ and not st.early) and 0 or st.wait;
+        bar(dl, x, by, W, 9 * k, lit and (st.dur - t) / max(0.1, st.dur - from) or t / max(0.1, st.wait), lit and deep or { 0.30, 0.30, 0.34 }, lit and lite or { 0.62, 0.62, 0.68 });
         local yy = by + 17 * k;
+        if who then O.words(dl, 'omni', 14 * k, 'on ' .. who, x + W / 2, yy - 1 * k, SOFT, 1, 0.5, W); yy = yy + 20 * k; end
         for i = 1, n do                                              -- (your weapon skills that chain, best first)
             local o = opts[i];
             local w1 = O.width('omnihead', 21 * k, tostring(o[1]));
@@ -1220,7 +1225,7 @@ function H.burst_line(line)
 end
 function H.burst_test()                                              -- (/omni burst: a sample, and whether any have been seen)
     bu = { t = os.clock(), by = '', name = 'Blizzard III', n = 1284, what = 'damage', me = true, who = '', via = 'packet' };
-    return ('OmniUI %s. Magic bursts on screen: %s. Seen since it loaded: %d in the battle messages, %d in the chat.'):format(tostring(addon and addon.version or ''), cfg().omni_burst == false and 'off (/omni edit)' or 'on', seen.packet, seen.line);
+    return ('OmniUI %s. Magic bursts on screen: %s. Seen since it loaded: %d in the battle messages, %d in the chat. Last moves: %s'):format(tostring(addon and addon.version or ''), cfg().omni_burst == false and 'off (/omni edit)' or 'on', seen.packet, seen.line, C.fight_said and C.fight_said() or '');
 end
 function H.burst()
     local edit = E.editing();

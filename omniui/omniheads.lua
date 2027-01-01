@@ -355,12 +355,7 @@ if JP.ws then pcall(JP.ws, FIGHT, C); end   -- [JP]
 function C.mb_fight(now)                                             -- (what's open on your target now: { close = { ws lower -> { result, level } }, burst = { element -> true }, go })
     local M = C.MB;
     if M.fakesc and now - M.fakesc.ts < M.fakesc.dur then return M.fakesc; end
-    local st = nil;
-    pcall(function()
-        local mm = AshitaCore:GetMemoryManager();
-        local idx = mm:GetTarget():GetTargetIndex(0) or 0;
-        if idx ~= 0 then st = FIGHT.sc[mm:GetEntity():GetServerId(idx)]; end
-    end);
+    local st = FIGHT.live and FIGHT.live() or nil;
     if not st then return nil; end
     local t = now - (st.ts or now);
     if t < 0 or t > (st.dur or 0) then return nil; end

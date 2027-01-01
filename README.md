@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.47
+## New in 0.9.48
 
+- **Burst now, from start to end:** The skillchain callout says Burst now from the moment a skillchain is made until the window closes, with the elements to use. It used to switch to Chain now after three seconds.
+- **It shows without a target:** With a party member or nothing targeted it shows your party's newest chain, and the monster it is on.
+- **Trusts' chains are not missed:** A skillchain made by a move OmniUI does not know is called out too.
+- **Scholars:** A Cure between Immanence and your nuke no longer hides the chain, and it lists which element chains next.
 - **Your controller's own buttons:** The CrossBar finds out if you have an Xbox or a PlayStation controller and shows its letters or signs. You can also pick it, in the installer or under Action bars, Configuration.
 - **An Xbox wireless controller is an Xbox one:** It was taken for a PlayStation one by its name.
 - **An empty button opens nothing:** With both triggers held, a face button with no macro does nothing now. It used to open the game's main menu.
 - **L2 + R2 and a button plays your macro:** Three ways the press could reach the game and open its main menu are closed: pressing it again quickly, a target arrow opening while it was still down, and R2 only part way in.
-- **Rounded corners:** Windows, menus, bars and buttons have a soft curve now, in all three themes. Like it square? General, Look, Corners, or pick it in the installer.
-- **DLSS 5 switch:** VanaCore's own switch, now in /omni and the installer too. It needs an RTX 50 card and NVIDIA's own file, and it tells you if something is missing.
-- **Thickness sliders start in the right place:** One you have not touched reads 1.0x, so the first click no longer makes the bar jump thin.
-- **Cancel your buffs:** Right-click an effect to cancel it. The one under the game's own cursor is ringed, so you can see it from the keyboard or controller too.
 
 ## In the game
 

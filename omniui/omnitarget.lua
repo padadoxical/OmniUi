@@ -49,18 +49,31 @@ function FIGHT.early(actor, param, spell, tid, rdy)
     FIGHT.pre[actor] = { tid = tid, st = st };
 end
 -- A party member's skill on a monster (its first target and action, with the added effect's property if any)
-function FIGHT.on_skill(actor, kind, param, m, tid, ap, first)
+function C.fight_said() return #FIGHT.said > 0 and table.concat(FIGHT.said, ', ') or 'none seen yet'; end
+FIGHT.said = {};                                                     -- (the last moves seen, for /omni burst)
+function FIGHT.on_skill(actor, kind, param, m, tid, ap, first, am)
     if tid == nil or tid == 0 or not is_party_id(actor) then return; end
     local rdy = FIGHT.ready[actor] ~= nil and os.clock() - FIGHT.ready[actor] < 60;
-    if kind == 6 and FIGHT.READY[param] then FIGHT.ready[actor] = os.clock(); return; end
+    if kind == 6 and FIGHT.READY[param] then
+        FIGHT.ready[actor] = os.clock();
+        if param == 317 then pcall(function() if actor == AshitaCore:GetMemoryManager():GetParty():GetMemberServerId(0) then FIGHT.imm = os.clock(); end end); end
+        return;
+    end
     if kind == 8 then return FIGHT.early(actor, param, first, tid, rdy); end
     local cat = FIGHT.PETMSG[m] and 13 or kind;
     local sk = FIGHT.SKILLS[cat] and FIGHT.SKILLS[cat][bit.band(param or 0, 0xFFFF)] or nil;
-    if sk == nil then return; end
-    local prop = ap and FIGHT.PROP[bit.band(ap, 0x3F)] or nil;
+    local prop = ap and FIGHT.PROP[bit.band(ap, 0x3F)] or nil;       -- (which skillchain it made: by its animation, or by the message that tells its damage)
+    if am and FIGHT.SC[am] and not (prop and FIGHT.CHAIN[prop]) then prop = FIGHT.SC[am][1]; end
+    if kind == 3 or kind == 11 or kind == 13 or prop or (kind == 4 and sk) then
+        table.insert(FIGHT.said, 1, ('%d/%d msg %d%s%s'):format(kind, bit.band(param or 0, 0xFFFF), m or 0, prop and ' = ' .. prop or '', sk and '' or ' (unknown)')); FIGHT.said[7] = nil;
+    end
+    if sk == nil then
+        if not prop then return; end
+        sk = { en = '' };                                            -- (a trust's or another move of no list: the game itself says it made one)
+    end
     local now, old = os.clock(), FIGHT.sc[tid];
     local pre = (kind == 4) and FIGHT.pre[actor] or nil;
-    if kind == 4 then FIGHT.ready[actor], FIGHT.pre[actor] = nil, nil; end
+    if kind == 4 then FIGHT.ready[actor], FIGHT.pre[actor] = nil, nil; end   -- (only a spell that chains uses it up: a Cure in between does not)
     if old and old.early then                                        -- (the early one: the real thing replaces it)
         if pre and FIGHT.sc[tid] == pre.st then FIGHT.sc[tid] = old.prev; end
         old = old.prev;
@@ -71,7 +84,7 @@ function FIGHT.on_skill(actor, kind, param, m, tid, ap, first)
         if level == 3 and old and old.property and old.property[1] == prop then level = 4; end
         FIGHT.sc[tid] = { en = sk.en, property = { prop }, ts = now, dur = math.max(3, 11 - step), wait = 3, step = step,   -- (the server: 10 s less 1 per chain, next one after 3)
                           closed = (level == 4), chain = prop, elems = FIGHT.CHAIN[prop][2] };
-    elseif FIGHT.MSG[m] and (kind ~= 4 or rdy) then                  -- the first step: it opens its own properties (a spell: under Immanence / Chain Affinity)
+    elseif (FIGHT.MSG[m] or (kind == 4 and (m == 252 or m == 265))) and (kind ~= 4 or rdy) then                  -- the first step: it opens its own properties (a spell: under Immanence / Chain Affinity)
         FIGHT.sc[tid] = { en = sk.en, property = sk.skillchain or {}, ts = now, dur = 10, wait = 3, step = 1 };   -- (the server: 10 s, a chain from 3 s)
     elseif m == 529 then                                             -- "... is chainbound" (SAM Konzen-ittai, DNC Wild Flourish): opens theirs
         FIGHT.sc[tid] = { en = sk.en, property = sk.skillchain or {}, ts = now, dur = 9, wait = 2, step = 1 };
@@ -95,10 +108,42 @@ function FIGHT.mine()
     FIGHT.mine_list = out;
     return out;
 end
+-- The one to show: your target's. With no monster targeted (a healer on the party, a <bt> macro): the newest your party has open -> it, whose
+function FIGHT.live()
+    local now, mob, sid = os.clock(), false, nil;
+    pcall(function()
+        local mm = AshitaCore:GetMemoryManager();
+        local idx, ent = mm:GetTarget():GetTargetIndex(0) or 0, mm:GetEntity();
+        if idx ~= 0 then sid = ent:GetServerId(idx); mob = bit.band(ent:GetSpawnFlags(idx) or 0, 0x10) ~= 0; end
+    end);
+    local function open(s) return s and now >= s.ts and now - s.ts <= s.dur; end
+    if sid and open(FIGHT.sc[sid]) then return FIGHT.sc[sid], sid, false; end
+    if mob then return nil; end
+    local best, bid = nil, nil;
+    for id, s in pairs(FIGHT.sc) do
+        if not open(s) then if now - s.ts > 30 or now < s.ts then FIGHT.sc[id] = nil; end
+        elseif best == nil or s.ts > best.ts then best, bid = s, id; end
+    end
+    return best, bid, best ~= nil;
+end
+function FIGHT.show_chain()
+    local hud_ = C.OB.hud;
+    if not hud_.on('omni_chain') or cfg.fight_info == false then return; end
+    local st, id, other = FIGHT.live();
+    if not st then return; end
+    local who = nil;
+    if other then pcall(function() local i = index_of(id); who = i and C.mob_name(AshitaCore:GetMemoryManager():GetEntity():GetName(i)) or nil; end); end
+    hud_.chain(st, FIGHT.options(st), FIGHT.PCOL or {}, who);
+end
 -- What each of your weapon skills would make on what's open now (best first): { name, result, level }
 function FIGHT.options(st)
     local res = {};
-    for _, ws in ipairs(FIGHT.mine()) do
+    local list = FIGHT.mine();
+    if FIGHT.imm and os.clock() - FIGHT.imm < 120 and os.clock() >= FIGHT.imm then   -- (a Scholar chaining with Immanence: the spells too, by element)
+        list = { unpack(list) };
+        for _, s in ipairs(FIGHT.SKILLS.immanence or {}) do list[#list + 1] = { en = (s.en == 'Lightning' and 'Thunder' or s.en) .. ' spell', skillchain = s.skillchain }; end
+    end
+    for _, ws in ipairs(list) do
         for _, p1 in ipairs(st.property or {}) do
             local row, hit = FIGHT.CHAIN[p1], nil;
             if row then for _, p2 in ipairs(ws.skillchain or {}) do if row[p2] then hit = row[p2]; break; end end end
@@ -343,14 +388,14 @@ local function read_action(e)
             if MBURST[m] and C.OB.hud.burst_hit then pcall(C.OB.hud.burst_hit, actor, kind == 4 and param or nil, p, MBURST[m]); end
             local is_first = (first == nil);
             if is_first then first = p; cast_event(actor, kind, param, p); pcall(FIGHT.on_action, actor, kind, param, p, m, tid); end
-            local fx_ap = nil;
+            local fx_ap, fx_am = nil, nil;
             if bits(1) == 1 then                                    -- an added effect
                 local aa = bits(10);                                 -- (its animation: for a skillchain, which one, 1..16)
                 local ap, am = bits(17), bits(10);
                 if am == 160 or am == 164 then enemy_add(tid, ap); end
-                if FIGHT.SCMSG[am] then fx_ap = aa; end              -- (a skillchain's own message only; its param is the damage)
+                if FIGHT.SCMSG[am] then fx_ap, fx_am = aa, am; end              -- (a skillchain's own message only; its param is the damage)
             end
-            if is_first then pcall(FIGHT.on_skill, actor, kind, param, m, tid, fx_ap, first); end   -- skillchains (the Chains way)
+            if is_first or fx_ap then pcall(FIGHT.on_skill, actor, kind, param, m, tid, fx_ap, first, fx_am); end   -- skillchains (the Chains way)
             if bits(1) == 1 then                                    -- spikes: the one hit has them - a monster's shown even when its cast was missed
                 local sa = bits(10); bits(14); bits(10);             --  (cast before you came, or out of range: the server never lists its buffs)
                 local sst = C.SPIKES[sa];
@@ -362,7 +407,7 @@ local function read_action(e)
             if C.STEPMSG[m] and not is_party_id(tid) then pcall(C.step_hit, tid, p, m, param, actor); end   -- (TARGET: a Dancer's steps on the monster)
             if MSG_ON[m] then enemy_add(tid, p, debuff_secs(kind, param, p)); pcall(C.esrc, tid, p, kind, param, actor);
             elseif MSG_OFF[m] then enemy_off(tid, p);
-            elseif MSG_DEATH[m] then enemies[tid] = nil;
+            elseif MSG_DEATH[m] then enemies[tid] = nil; FIGHT.sc[tid] = nil;
             elseif kind == 4 and MSG_SPELLDMG[m] and SPELL_DEBUFF[param] then enemy_add(tid, SPELL_DEBUFF[param], debuff_secs(4, param, SPELL_DEBUFF[param])); pcall(C.esrc, tid, SPELL_DEBUFF[param], 4, param, actor); end
         end
     end
@@ -376,7 +421,7 @@ local function read_message(e)
     local m = struct.unpack('H', e.data, 0x18 + 1);
     if C.valor_add and C.OB.hud.valor_msg then pcall(function() local v_ = C.OB.hud.valor_msg(m, param, struct.unpack('I4', e.data, 0x10 + 1)); if v_ then C.valor_add(v_); end end); end   -- (Fields and Grounds of Valor: one more down)
     if MSG_OFF[m] then enemy_off(target, param);
-    elseif MSG_DEATH[m] then enemies[target] = nil; end
+    elseif MSG_DEATH[m] then enemies[target] = nil; FIGHT.sc[target] = nil; end
 end
 function C.locked_on()                                              -- (the camera locked on your target: the game's own flag)
     local ok, v = pcall(function()
@@ -745,6 +790,7 @@ local function draw_target(dt)
     local idx = target_index() or 0;
         local ent, now = AshitaCore:GetMemoryManager():GetEntity(), os.clock();
         local fake = idx == 0;
+        if not fake or not EDIT.on then FIGHT.show_chain(); end
         if fake and not EDIT.on then return; end
         local t, sid = nil, 0;
         if fake then
@@ -772,10 +818,8 @@ local function draw_target(dt)
             end
         end
         if cfg.target then hud_.target(t); end
-        if hud_.on('omni_chain') and cfg.fight_info ~= false then
-            local st = FIGHT.sc[sid];
-            if fake then st = { ts = now - (now % 9), dur = 10, wait = 3, chain = 'Fusion', elems = { 'Fire', 'Light' }, property = {} }; end
-            if st then hud_.chain(st, fake and { { 'Upheaval', 'Light', 3 }, { 'Resolution', 'Fragmentation', 2 } } or FIGHT.options(st), FIGHT.PCOL or {}); end
+        if fake then
+            if hud_.on('omni_chain') and cfg.fight_info ~= false then hud_.chain({ ts = now - (now % 9), dur = 10, wait = 3, chain = 'Fusion', elems = { 'Fire', 'Light' }, property = {} }, { { 'Upheaval', 'Light', 3 }, { 'Resolution', 'Fragmentation', 2 } }, FIGHT.PCOL or {}); end
         end
         return;
 end
