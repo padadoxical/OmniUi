@@ -16,9 +16,8 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 - **Magic burst callout:** The damage is almost twice as big, with a slam of its own. The words drift off first and the number stays a little longer. BURST! and DAMAGE are in your theme's color.
 - **Game settings pages:** Your party and other pieces make room for the game's settings pages now, and come back when you close them.
 - **Cleaned up:** Old parts that did nothing any more are gone, among them the fight log upload.
-- **DirectX 12 in the setup:** OmniUI's menus need the game to run on DirectX 12. The setup now checks for it, right after the theme, and can turn it on. With DirectX 12 running already, the page does not show.
-- **Away screen in Chad and Pearl:** The game shows through the middle now, as it does in Omni, so you can see you are still in it. The faint square around the characters is gone.
-- **No update card in a fight:** The update card and its chat line wait until nobody in your party has fought for 20 seconds. Healers and mages who never draw a weapon saw it in the middle of a fight.
+
+[All patch notes](https://github.com/padadoxical/OmniUi/blob/main/CHANGELOG.md)
 
 ## In the game
 
