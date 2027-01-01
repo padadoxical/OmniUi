@@ -17,7 +17,7 @@ OmniUI is an interface addon for CatsEyeXI on the VanaCore client. It draws the 
 | Does it show hidden players or GMs? | No. Other players are never put on the map. Monsters get a name plate or a dot only when the game is showing them. |
 | Does it show more than the game's own screen? | Yes: cooldowns, distance, party HP/MP/TP, an enmity estimate, skillchain and magic burst hints, gathering points near you and monster data from catseyexi.com. |
 
-We read that as **T0 and T2** in the [addon policy](https://new.catseyexi.com/addon-policy). The action bars are the part to look at for T1: they send your own macro lines when you press a button. The tier is yours to decide.
+We read that as **T1 (Sanctioned Active)** in the [addon policy](https://catseyexi.com/addon-policy), the tier of the full interfaces and button bars already on the approved list: yunaui, xiui, tcrossbar and ashitabars. The look and the information on screen are T0 and T2 on their own. What makes it T1 is that buttons send the player's own macros and a few menu choices, one per press. The tier is yours to decide.
 
 ## What it sends to the server
 
