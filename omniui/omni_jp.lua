@@ -270,7 +270,7 @@ local function fonts_dir_win()
     local base = tostring((addon and addon.path) or '.'):gsub('/', '\\'):gsub('\\+$', '');
     return base .. '\\fonts\\';
 end
-local FLIST = { at = -100, list = nil, how = nil, popen_done = false, popen = nil };
+local FLIST = { at = -100, list = nil, how = nil };
 local KNOWN_FONTS = { 'texgyreadventor-regular.otf', 'TeXGyreAdventor-Regular.otf', 'AvantGarde-Book.ttf', 'AvantGarde-Book.otf',
     'AvantGardeBook.ttf', 'avantgarde.ttf', 'AVGARDN.TTF' };
 function JP.font_list()
@@ -315,19 +315,6 @@ function JP.font_list()
             if #list > 0 then break; end
         end
     end
-    if #list == 0 and not FLIST.popen_done then                      -- (最後の手段: dir /b。黒い窓が一瞬出ることがあるので1回だけ)
-        FLIST.popen_done = true;
-        pcall(function()
-            if type(io.popen) ~= 'function' then return; end
-            local h = io.popen('dir /b /a-d "' .. fonts_dir_win() .. '" 2>nul');
-            if not h then return; end
-            local t = {};
-            for line in h:lines() do t[#t + 1] = (line:gsub('[\r\n]+$', '')); end
-            h:close();
-            FLIST.popen = t;
-        end);
-    end
-    if FLIST.popen then take(FLIST.popen, 'dir'); end
     local probe = {};                                                -- (公式が使うフォント名と、保存されている選択)
     for _, n in ipairs(KNOWN_FONTS) do probe[#probe + 1] = n; end
     if type(JP.cfg.font) == 'string' and JP.cfg.font ~= 'default' and JP.cfg.font ~= 'meiryo' then probe[#probe + 1] = JP.cfg.font; end

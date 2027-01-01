@@ -1,25 +1,25 @@
 ![OmniUI](docs/img/logo.png)
 
-# OmniUI (beta)
+# OmniUI
 
-> **Beta client.** Still being tested, and not reviewed by CatsEyeXI staff yet. Check the server's [addon policy](https://new.catseyexi.com/addon-policy) before you use it.
+> **Version 1.0.** Not reviewed by CatsEyeXI staff yet. Check the server's [addon policy](https://new.catseyexi.com/addon-policy) before you use it. Reviewers: [what it sends, reads and writes](REVIEW.md).
 
 A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore client). It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.
 
-**[See the website](https://padadoxical.github.io/OmniUi/)** · **[Download the beta](https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip)**
+**[See the website](https://padadoxical.github.io/OmniUi/)** · **[Download OmniUI](https://github.com/padadoxical/OmniUi/releases/latest/download/OmniUI.zip)**
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.55
+## New in 1.0.0
 
+- **Version 1.0:** OmniUI is out of beta. A page for reviewers lists everything it sends, reads, writes and downloads.
+- **Magic burst callout:** The damage is almost twice as big, with a slam of its own. The words drift off first and the number stays a little longer. BURST! and DAMAGE are in your theme's color.
+- **Game settings pages:** Your party and other pieces make room for the game's settings pages now, and come back when you close them.
+- **Cleaned up:** Old parts that did nothing any more are gone, among them the fight log upload.
 - **Magic burst in your theme's color:** The MAGIC BURST! callout is all red in Pearl and all green in Chad.
 - **DirectX 12 in the setup:** OmniUI's menus need the game to run on DirectX 12. The setup now checks for it, right after the theme, and can turn it on. With DirectX 12 running already, the page does not show.
 - **Away screen in Chad and Pearl:** The game shows through the middle now, as it does in Omni, so you can see you are still in it. The faint square around the characters is gone.
 - **No update card in a fight:** The update card and its chat line wait until nobody in your party has fought for 20 seconds. Healers and mages who never draw a weapon saw it in the middle of a fight.
-- **Unity and Records of Eminence pages:** Long objective names came in thick letters on a dark patch, and the picked one had no name at all. They are in OmniUI's letters now.
-- **Magic burst callout:** MAGIC BURST! slams in big, beats twice and is gone, with your damage and the spell under it. Size and place are yours in /omni edit. If one does not show, /omni burst says why.
-- **Import brings everything:** A few switches that were off on the other character stayed off after an import, the zone screens among them. Every setting now ends up the same as where it came from.
-- **Zone names in Chad and Pearl:** The picture behind the name is an outline of crystals or mushrooms now, with no box, so the name stands out.
 
 ## In the game
 
@@ -51,8 +51,8 @@ Type `/omni edit` and drag any piece. Each one has its own size, and you can hid
 
 ## Install
 
-1. [Download OmniUI](https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip) (about 140 MB: it comes with its maps and icons).
-2. Open the zip and the `OmniUi-main` folder in it. Copy the `omniui` folder from there into `catseyexi-client\Vanacore\addons\ashita`. You should end up with `ashita\omniui\omniui.lua`.
+1. [Download OmniUI](https://github.com/padadoxical/OmniUi/releases/latest/download/OmniUI.zip) (about 160 MB: it comes with its maps and icons).
+2. Open the zip and copy the `omniui` folder from it into `catseyexi-client\Vanacore\addons\ashita`. You should end up with `ashita\omniui\omniui.lua`.
 3. In the launcher, edit your game account, set **Renderer** to **DirectX 12** and press **Save Changes**. OmniUI's menus need it. If the game is open, close it all the way and start it again. Each account has its own, so do this for every one you play on.
 4. In game, type `/addon load omniui ashita` and press **Install**. Then pick your theme, your bars and how far the theme goes.
 

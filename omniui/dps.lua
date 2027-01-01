@@ -845,8 +845,6 @@ end
 function lg.start()
     local install = addon.path .. '/logs/';
     pcall(function() if ashita.fs and ashita.fs.create_directory then ashita.fs.create_directory(install); end end);
-    local f = io.open(install .. '.probe', 'w');
-    if f then f:close(); os.remove(install .. '.probe'); else pcall(os.execute, 'mkdir "' .. install:gsub('/', '\\'):gsub('\\$', '') .. '"'); end
     lg.path = install .. os.date('enmity_%Y%m%d_%H%M%S.txt');
     lg.f = io.open(lg.path, 'w');
     if lg.f == nil then lg.path = addon.path .. '/' .. os.date('enmity_%Y%m%d_%H%M%S.txt'); lg.f = io.open(lg.path, 'w'); end
@@ -2172,10 +2170,7 @@ ashita.events.register('command', 'ym_command', function(e)
         settings.save('dps'); elseif sub == 'hide' then ui.open[1], s.visible = false, false;
         settings.save('dps'); elseif sub == 'reset' then reset();
         msg('Every number cleared.'); elseif sub == 'min' or sub == 'mini' then s.minimized, ui.open[1], s.visible, ui.place = not s.minimized, true, true, true;
-        settings.save('dps'); elseif sub == 'fight' or sub == 'current' or sub == 'total' or sub == 'damage' then s.mode = 1; settings.save('dps'); elseif sub == 'web' then local w = (args[3] or ''):lower();
-        if w == 'test' then s.web_test = true; elseif w == 'live' then s.web_test = nil; end
-        if w == 'test' or w == 'live' then s.web_key = nil; settings.save('dps'); end   -- (each site has its own login: link again there)
-        msg('Fight logs site: ' .. (meter.FR and meter.FR.base() or '?') .. ((w == 'test' or w == 'live') and '  (type /omni link CODE again for it)' or '  (/dps web test | live)')); elseif sub == 'fights' or sub == 'review' then if meter.FR then if (args[3] or ''):lower() == 'demo' then meter.FR.demo(); else meter.FR.open(nil); end end elseif sub == 'enmity' or sub == 'hate' then ui.toggle_hate(); elseif sub == 'bright' and tonumber(args[4]) then local key = ({ title = 'bright_title', detail = 'bright_detail' })[(args[3] or ''):lower()];
+        settings.save('dps'); elseif sub == 'fight' or sub == 'current' or sub == 'total' or sub == 'damage' then s.mode = 1; settings.save('dps'); elseif sub == 'fights' or sub == 'review' then if meter.FR then if (args[3] or ''):lower() == 'demo' then meter.FR.demo(); else meter.FR.open(nil); end end elseif sub == 'enmity' or sub == 'hate' then ui.toggle_hate(); elseif sub == 'bright' and tonumber(args[4]) then local key = ({ title = 'bright_title', detail = 'bright_detail' })[(args[3] or ''):lower()];
         if key then s[key] = math.max(0.4, math.min(1.8, tonumber(args[4]))); settings.save('dps'); end elseif sub == 'backdrop' and tonumber(args[3]) then s.backdrop = math.max(0, math.min(1, tonumber(args[3])));
         settings.save('dps'); elseif sub == 'color' or sub == 'colour' then local which = (args[3] or ''):lower();
         local key = ({ name = 'col_name', bar1 = 'col_bar1', bar2 = 'col_bar2', title = 'col_title', detail = 'col_detail' })[which];
@@ -2236,7 +2231,6 @@ do                                                                   -- (the fig
 end
 YUI_DPS = {
     fight_report = function() if meter.FR then meter.FR.open(nil); end end,
-    web_link = function(code) if meter.FR then meter.FR.link(code); end end,
     FR = function() return meter.FR; end,                             -- (the fight report itself: for tests)   -- (/yui link CODE: yunaui.com's Log in)
     get = function() return s; end,                                  -- (s can be replaced when the file changes)
     rect = function() if ui.ww and ui.wh then return { s.x, s.y, ui.ww, ui.wh }; end return nil; end,   -- (its window as drawn: the guide's picture)

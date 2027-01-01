@@ -4,9 +4,9 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.55';
+addon.version = '1.0.0';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
-addon.link    = '';
+addon.link    = 'https://github.com/padadoxical/OmniUi';
 
 -- YunaUI is a VanaCore addon: VanaCore\addons\vanacore\yunaui. Loaded any other way (as an Ashita addon, where `vana`
 -- isn't there) it says so and does nothing else. Its code uses Ashita's addon API names: native.lua sets them up first,

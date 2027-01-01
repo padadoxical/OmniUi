@@ -318,17 +318,20 @@ function H.burst_test()                                              -- (/omni b
     return ('OmniUI %s. Magic bursts on screen: %s. Seen since it loaded: %d in the battle messages, %d in the chat. The last one: %s. Last moves: %s'):format(tostring(addon and addon.version or ''), cfg().omni_burst == false and 'off (/omni edit)' or 'on', seen.packet, seen.line, seen.last, C.fight_said and C.fight_said() or '');
 end
 function H.burst_off() bu = nil; end
--- It lands like a shout: MAGIC BURST! slams in from twice its size with a flash, beats twice, and is gone
+-- It lands like a shout: MAGIC BURST! slams in from twice its size with a flash, beats twice with the number
+-- under it, and drifts off: the words first, the number a little after
 function H.burst()
     local edit = E.editing();
-    local f = edit and { t = os.clock() - 0.35, n = 1284, what = 'damage', name = 'Blizzard III', who = '' } or bu;
+    local f = edit and { t = os.clock() - 1.70, n = 1284, what = 'damage', name = 'Blizzard III', who = '' } or bu;
     if not f or cfg().omni_burst == false then return; end
-    local age, stay = os.clock() - f.t, 2.0;
+    local age, stay = os.clock() - f.t, 3.5;
     if age > stay or age < 0 then bu = nil; return; end
     local LAND = 0.13;
-    local a = min(1, age / 0.07) * min(1, (stay - age) / 0.25);
+    local function ease(v) v = max(0, min(1, v)); return v * v * (3 - 2 * v); end
+    local off, off2 = ease((age - stay + 1.45) / 1.0), ease((age - stay + 0.95) / 0.95);   -- (how far gone: the words, the number)
+    local a = min(1, age / 0.07) * (1 - off);
     local k = size('bu_size') * 1.25;
-    local W, HH = floor(460 * k), floor(150 * k);
+    local W, HH = floor(460 * k), floor(186 * k);
     local cg = cfg();
     if cg.bu_v2 ~= true then                                         -- (it was smaller: the same middle as before)
         cg.bu_v2 = true;
@@ -338,13 +341,13 @@ function H.burst()
     local s = 1;                                                     -- (how big: it falls in, then two beats)
     if age < LAND then local u = 1 - age / LAND; s = 1 + 1.15 * u * u;
     else for _, at in ipairs({ 0.55, 1.00 }) do local u = (age - at) / 0.34; if u > 0 and u < 1 then s = s + 0.17 * math.sin(u * math.pi) ^ 2; end end end
-    if age > stay - 0.25 then s = s + 0.35 * (age - stay + 0.25) / 0.25; end
     local hit = max(0, 1 - max(0, age - LAND) / 0.28) * (age >= LAND and 1 or 0);   -- (the flash as it lands)
     window('OmniUI Magic burst##omni_burst', 'bu_x', 'bu_y', W, HH, function(SW, SH) return (SW - W) / 2, SH * 0.20; end, function(dl, x, y)
-        local cx, cy = x + W / 2, y + 46 * k;
+        local cx, cy = x + W / 2, y + (46 - 22 * off) * k;
         local hi, lo = O.ORANGE[1], O.ORANGE[2];
         local bh, bw = (34 + 10 * hit) * k * s, W * 0.5 * min(1.25, 0.55 + 0.45 * min(1, age / LAND) + 0.25 * hit);
-        local c0, c1 = U4(0.02, 0.05, 0.10, 0), U4(0.02, 0.05, 0.10, 0.62 * a);
+        local dark = YUI_U4K or U4;                                  -- (dark in Pearl too: the white letters need it)
+        local c0, c1 = dark(0.02, 0.05, 0.10, 0), dark(0.02, 0.05, 0.10, 0.62 * a);
         DL.RFM(dl, cx - bw, cy - bh, cx, cy + bh, c0, c1, c1, c0); DL.RFM(dl, cx, cy - bh, cx + bw, cy + bh, c1, c0, c0, c1);
         local g0, g1 = U4(hi[1], hi[2], hi[3], 0), U4(hi[1], hi[2], hi[3], (0.16 + 0.60 * hit + 0.9 * max(0, s - 1)) * a);
         DL.RFM(dl, cx - bw, cy - bh * 0.7, cx, cy + bh * 0.7, g0, g1, g1, g0); DL.RFM(dl, cx, cy - bh * 0.7, cx + bw, cy + bh * 0.7, g1, g0, g0, g1);
@@ -357,20 +360,28 @@ function H.burst()
         local w1, w2 = O.width('omnihead', px, 'MAGIC '), O.width('omnihead', px, 'BURST!');
         local tx, ty = cx - (w1 + w2) / 2, cy - px * 0.53;
         local mix = { hi[1] + (1 - hi[1]) * hit, hi[2] + (1 - hi[2]) * hit, hi[3] + (1 - hi[3]) * hit };
-        local own = OMNI_THEME and OMNI_THEME.id ~= 'omni';          -- (Chad: green, Pearl: red, both words and the number)
-        O.words(dl, 'omnihead', px, 'MAGIC ', tx, ty, own and mix or WH, a, 0);
+        O.words(dl, 'omnihead', px, 'MAGIC ', tx, ty, WH, a, 0);
         O.words(dl, 'omnihead', px, 'BURST!', tx + w1, ty, mix, a, 0);
-        local up = min(1, max(0, age - LAND) / 0.30);                -- (the number runs up to what it did)
-        local b = a * min(1, max(0, age - LAND * 0.6) / 0.10);
-        local big, small = 40 * k, 19 * k;
+        local q = age - 0.45;                                        -- (the number: a slam of its own, then it beats with the words)
+        if q < 0 then return W, HH; end
+        local b, ns = min(1, q / 0.06) * (1 - off2), 1;
+        if q < 0.14 then ns = 1 + (1 - q / 0.14) ^ 2; else local u = (age - 1.00) / 0.34; if u > 0 and u < 1 then ns = 1 + 0.17 * math.sin(u * math.pi) ^ 2; end end
+        local nhit = q >= 0.14 and max(0, 1 - (q - 0.14) / 0.28) or 0;
+        local ny = y + (124 - 22 * off2) * k;
+        local nb, nh = 190 * k, 36 * k * ns;
+        local d0, d1 = dark(0.02, 0.05, 0.10, 0), dark(0.02, 0.05, 0.10, 0.62 * b);
+        DL.RFM(dl, cx - nb, ny - nh, cx, ny + nh, d0, d1, d1, d0); DL.RFM(dl, cx, ny - nh, cx + nb, ny + nh, d1, d0, d0, d1);
+        local e0, e1 = U4(hi[1], hi[2], hi[3], 0), U4(hi[1], hi[2], hi[3], (0.05 + 0.55 * nhit) * b);
+        DL.RFM(dl, cx - nb, ny - nh * 0.8, cx, ny + nh * 0.8, e0, e1, e1, e0); DL.RFM(dl, cx, ny - nh * 0.8, cx + nb, ny + nh * 0.8, e1, e0, e0, e1);
+        local big, small = 76 * k * ns, 30 * k * ns;
         local word, all = f.what:upper(), commas(f.n);
         local nw = O.width('omnihead', big, all);
-        local x0 = cx - (nw + 7 * k + O.width('omnihead', small, word)) / 2;   -- (in the middle, by its last number: it holds still while it runs)
-        O.words(dl, 'omnihead', big, commas(up >= 1 and f.n or f.n * (1 - (1 - up) ^ 3)), x0, y + 84 * k, own and hi or WH, b, 0);
-        O.words(dl, 'omnihead', small, word, x0 + nw + 7 * k, y + 101 * k, hi, b, 0);
+        local x0 = cx - (nw + 8 * k + O.width('omnihead', small, word)) / 2;
+        O.words(dl, 'omnihead', big, all, x0, ny - big * 0.53, WH, b, 0);
+        O.words(dl, 'omnihead', small, word, x0 + nw + 8 * k, ny + big * 0.35 - small * 0.88, hi, b, 0);
         local under = f.name or '';
         if (f.who or '') ~= '' then under = f.who .. (under ~= '' and '   ' .. under or ''); end
-        if under ~= '' then O.words(dl, 'omni', 15 * k, under, cx, y + 127 * k, own and WH or { 0.55, 1.0, 0.80 }, b, 0.5); end
+        if under ~= '' then O.words(dl, 'omni', 15 * k, under, cx, y + (164 - 22 * off2) * k, { 0.55, 1.0, 0.80 }, b, 0.5); end
         return W, HH;
     end);
 end

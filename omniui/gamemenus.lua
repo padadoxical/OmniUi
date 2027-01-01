@@ -386,9 +386,25 @@ function M.box(name) local w = up[name]; return w and w.box or nil; end   -- (wh
 -- The lists with pictures (weapon skills, magic, items) that are open: does one lie over this place? They come first: the chat and the
 -- other pieces under one aren't drawn meanwhile (and a moment longer, so nothing blinks between one list and the next)
 local lain = {};
+local pages, pages_at = {}, -9;                                      -- (the game's settings pages, and any other big window of its own with the keys)
 function M.over(x, y, w, h)
     if not M.on() or E.editing() then return false; end
     local now = os.clock();
+    if now - pages_at > 0.1 or now < pages_at then
+        pages, pages_at = {}, now;
+        pcall(function()
+            for _, n in ipairs(api().windows() or {}) do
+                if not List.HUD[n] and not List.menus[n] and not over[n] then
+                    local o = api().window(n);
+                    local s = o and tonumber(o.scale) or 1;
+                    if o and not o.closing and not o.hidden and (n:find('^conf') or n:find('^cfilter') or n:find('^fxfilter') or n:find('^textcol') or (o.focused and #(o.rows or {}) > 0 and o.w >= 200 * s and o.h >= 180 * s)) then
+                        pages[#pages + 1] = { o.x, o.y, o.w, o.h };
+                    end
+                end
+            end
+        end);
+    end
+    for _, o in ipairs(pages) do if x < o[1] + o[3] and o[1] < x + w and y < o[2] + o[4] and o[2] < y + h then return true; end end
     for _, n in ipairs(over_order) do
         local o = up[n];
         if o and not List.menus[n] and not o.closing and overs_on() then lain[n] = { o.x, o.y, o.w, o.h, now }; end
