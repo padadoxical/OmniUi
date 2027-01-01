@@ -1455,114 +1455,14 @@ function H.help_card(T, X, Y, W, HH, SW, SH, k, edit)
     cg._oh_x, cg._oh_y = nil, nil;
 end
 
------------------------------------------------------------------- your setups: kept in the addon's own setups folder, one for each character
-local SETS = { at = -99, auto = 0 };
-local function my_name() local n = ''; pcall(function() n = AshitaCore:GetMemoryManager():GetParty():GetMemberName(0) or ''; end); return n; end
-local function set_dir() return E.root .. '/setups'; end
-function H.setup_list()
-    if os.clock() - SETS.at < 2 and SETS.list then return SETS.list; end
-    SETS.at, SETS.list = os.clock(), {};
-    pcall(function()
-        local l = ashita.fs.get_directory((set_dir() .. '/'):gsub('/', E.root:find('\\', 1, true) and '\\' or '/'), '.*\\.txt$');
-        for _, f in pairs(type(l) == 'table' and l or {}) do local n = tostring(f):match('([^\\/]+)%.txt$'); if n then SETS.list[#SETS.list + 1] = n; end end
-    end);
-    table.sort(SETS.list);
-    return SETS.list;
-end
-function H.setup_save(name)                                          -- (this character's, as it is now)
-    name = name or SETS.me or my_name();
-    if name == '' or cfg().omni_setup ~= true then return false; end
-    SETS.me = name;
-    local ok, code = pcall(E.C.LAYOUT.share_code);
-    if not ok or type(code) ~= 'string' then return false; end
-    if code == SETS.last then return true; end
-    pcall(function() if not ashita.fs.exists(set_dir()) then ashita.fs.create_directory(set_dir()); end end);
-    local f = io.open(set_dir() .. '/' .. name .. '.txt', 'wb');
-    if not f then return false; end
-    f:write(code); f:close();
-    SETS.last, SETS.at = code, -99;
-    return true;
-end
-function H.setup_take(code)                                          -- (a code -> this character's from now on)
-    local pk, why = E.C.LAYOUT.share_read(code);
-    if not pk then return false, why; end
-    local ok, err = pcall(E.C.LAYOUT.share_apply, pk);
-    if not ok then return false, tostring(err); end
-    local cg = cfg();
-    cg.omni_setup, cg.os_ever, cg.os_step, cg.os_places, cg.os_all, cg.os_old = true, true, 1, nil, nil, nil;
-    E.save();
-    return true;
-end
-function H.setup_use(name)
-    local f = io.open(set_dir() .. '/' .. name .. '.txt', 'rb');
-    if not f then return false, 'That setup is gone.'; end
-    local s = f:read('*a'); f:close();
-    return H.setup_take(s);
-end
-function H.setups(new, pane)                                               -- (new: a character OmniUI hasn't been set up on yet)
-    local k = max(0.8, select(2, E.screen()) / 1080);
-    local list = H.setup_list();
-    local shown = min(#list, 8);
-    local W, HH = floor(560 * k), floor((new and 190 or 268) * k) + max(1, shown) * floor(40 * k);
-    local go = nil;
-    H.incard = true;
-    if pane then W = pane.W; end
-    local function body(dl, x, y)
-        if not pane then H.sheet(dl, x, y, W, HH); end
-        local lite = O.job();
-        local L, R_ = x + 26 * k, x + W - 26 * k;
-        two(dl, 36 * k, new and 'WELCOME BACK' or 'MY SETUPS', L, y + (pane and 26 or 18) * k, lite, 1);
-        local say = new and 'OmniUI is already set up on another character. Use the same setup here?' or 'Every character\'s setup is saved here by itself. Use one on this character, or take it to another PC.';
-        local yy = y + 66 * k;
-        for _, l in ipairs(H.wrap(13.5 * k, say, W - 52 * k)) do O.words(dl, 'omni', 13.5 * k, l, L, yy, SOFT, 1, 0); yy = yy + 19 * k; end
-        yy = yy + 8 * k;
-        if #list == 0 then O.words(dl, 'omni', 13.5 * k, 'Nothing saved yet. Press Save this one.', L, yy + 8 * k, GREY, 1, 0); yy = yy + 40 * k; end
-        for i = 1, shown do
-            local n = list[i];
-            local me = n == my_name();
-            DL.RF(dl, L, yy, R_, yy + 34 * k, U4(0.045, 0.120, 0.215, 0.92), 0);
-            O.words(dl, 'omni', 15 * k, n .. (me and '  (this character)' or ''), L + 12 * k, yy + 8 * k, WH, 1, 0, W - 330 * k);
-            local sure = SETS.sure == n and os.clock() - (SETS.sure_t or -9) < 4;
-            if tag(dl, 'su' .. i, R_ - 110 * k, yy + 3 * k, 106 * k, 28 * k, (sure and not new) and 'Sure?' or 'Use this', 1.1 * k, true) then
-                if new or sure then
-                    SETS.sure = nil;
-                    local ok, why = H.setup_use(n);
-                    SETS.word = ok and ('Now using ' .. n .. "'s setup.") or why;
-                    if ok and new then go = 'used'; end
-                else SETS.sure, SETS.sure_t = n, os.clock(); end
-            end
-            if not new and tag(dl, 'sc' .. i, R_ - 226 * k, yy + 3 * k, 112 * k, 28 * k, 'Copy its code', 1.05 * k) then
-                local f = io.open(set_dir() .. '/' .. n .. '.txt', 'rb');
-                if f then local s = f:read('*a'); f:close(); SETS.word = E.C.LAYOUT.clip_set(s) and 'Copied. On the other PC, copy it again and press Paste a code.' or 'Could not copy it.'; end
-            end
-            yy = yy + 40 * k;
-        end
-        if new then
-            if tag(dl, 'su_new', L, y + HH - 52 * k, W - 52 * k, 34 * k, 'No, set it up from scratch', 1.15 * k) then go = 'fresh'; end
-            return;
-        end
-        local bw = (W - 52 * k - 16 * k) / 3;
-        yy = yy + 6 * k;
-        if tag(dl, 'su_save', L, yy, bw, 34 * k, 'Save this one', 1.1 * k, true) then SETS.last = nil; SETS.word = H.setup_save() and 'Saved.' or 'Finish the guided setup first, then save.'; end
-        if tag(dl, 'su_paste', L + bw + 8 * k, yy, bw, 34 * k, 'Paste a code', 1.1 * k) then local ok, why = H.setup_take(E.C.LAYOUT.clip_get()); SETS.word = ok and 'Done. This character uses that setup now.' or why; end
-        if tag(dl, 'su_undo', L + 2 * (bw + 8 * k), yy, bw, 34 * k, 'Undo', 1.1 * k, false, type(cfg().share_backup) ~= 'string') and type(cfg().share_backup) == 'string' then pcall(E.C.LAYOUT.share_undo); SETS.word = 'Your setup from before is back.'; end
-        yy = yy + 42 * k;
-        for i, l in ipairs(H.wrap(12.5 * k, SETS.word or 'For another PC you can also copy the setups folder inside the omniui folder.', W - 52 * k)) do O.words(dl, 'omni', 12.5 * k, l, L, yy + (i - 1) * 17 * k, SETS.word and lite or GREY, 1, 0); end
-        if not pane and tag(dl, 'su_x', R_ - 36 * k, y + 20 * k, 36 * k, 32 * k, 'X', 1.2 * k) then go = 'x'; end
-    end
-    if pane then body(pane.dl, pane.x, pane.y); return; end
-    window('OmniUI Setups##omni_setups', 'ou_x', 'ou_y', W, HH, function(SW, SH) return (SW - W) / 2, (SH - HH) * 0.4; end, body);
-    H.incard = false;
-    if go == 'x' then H.setups_open = false; SETS.word = nil; end
-    return go;
-end
-function H.setup_tick()                                              -- (kept up to date by itself: every two minutes when something changed, and as it unloads)
-    local now = os.clock();
-    if SETS.auto == 0 then SETS.auto = now + 20; end
-    if now < SETS.auto then return; end
-    SETS.auto = now + 120;
-    if cfg().omni_setup == true and not H.walk_on and not E.editing() then SETS.me = nil; pcall(H.setup_save); end
-end
+------------------------------------------------------------------ your setups (omnishare.lua)
+local function share(f, none, ...) local S = E.C.SHARE; if not S then return none; end return S[f](...); end
+function H.setup_list() return share('list', {}); end
+function H.setup_save(name) return share('save', false, name); end
+function H.setup_take(code) return share('take', false, code); end
+function H.setup_use(name) return share('use', false, name); end
+function H.setup_tick() return share('tick', nil, H.walk_on or E.editing()); end
+function H.setups(new, pane) return share('page', nil, H, E, O, new, pane); end
 
 ------------------------------------------------------------------ what you just won; a party invite and a trade use the same card
 function H.got(show)                                                 -- (show: the settings' own preview)
@@ -2402,7 +2302,7 @@ H.GROUPS = {
     { 'Chat', { { 'Chat', 'Chat' }, { 'Windows', old(5, { 'CHAT', 'HISTORY' }, nil, { 'yui_sanc', 'yui_c2' }) }, { 'Combat text', old(5, { 'COMBAT LOG' }) }, { 'Tabs and text', old(5, { 'LOOK', 'TEXT' }) }, { 'Colors', old(5, { 'COLOURS' }) } } },
     { 'Timers', { { 'Timers', 'Timers' }, { 'What they show', old(7, { 'COOLDOWNS' }, nil, { 'yui_tm' }) } } },
     { 'Sounds', { { 'Sounds', old(11, { 'YOUR TP', 'YOU', 'PARTY', 'TREASURE POOL', 'ACTION BARS' }) } } },
-    { 'My setups', { { 'My setups', 'setups' } } },
+    { 'Import and export', { { 'Import and export', 'setups' } } },
     { 'Keys', { { 'Keys', old(14, { 'OPEN / CLOSE THE PANEL' }) } } },
 };
 H.BARCONF = { 'Bars', 'Buttons', 'Controller' };                      -- (Action bars > Configuration: its three parts)
@@ -2474,7 +2374,7 @@ function H.panel()
         elseif w == 'bars' then O.X.page(dl, rx, ry, rw, rh_, k);
         elseif w == 'barconf' then O.X.conf(dl, rx, ry, rw, rh_, k);
         elseif w == 'updates' then if E.C.UPD and E.C.UPD.D then E.C.UPD.panel(E.C.UPD.D, dl, rx, ry, rw, k); else O.words(dl, 'omni', 14 * k, 'Updates are not available here.', rx, ry, WH, 1, 0); end
-        elseif w == 'setups' then H.setups(false, { dl = dl, x = rx - 26 * k, y = ry - 60 * k, W = min(rw + 52 * k, 760 * k) });
+        elseif w == 'setups' then H.setups(false, { dl = dl, x = rx - 26 * k, y = ry - 26 * k, W = min(rw + 52 * k, 760 * k) });
         elseif w.old then
             local ok, err = pcall(E.C.oldpage, { x = rx - 4 * k, y = ry, w = rw + 8 * k, h = rh_, tab = w.old, id = H.grp .. '_' .. (H.pgs[H.grp] or 1), ps = k * 0.98, show = w.show, only = w.only, drop = w.drop });
             if not ok then E.err('omnihud page', err); O.words(dl, 'omni', 14 * k, 'This page could not be shown.', rx, ry, WH, 1, 0); end
@@ -2817,7 +2717,7 @@ function H.frame()                                                   -- (each fr
     if on then local ok, err = pcall(H.compass); if not ok then E.err('omnihud compass', err); end end
 end
 function H.late()                                                    -- (after everything else)
-    if H.setups_open then H.setups_open = false; H.show('My setups'); end
+    if H.setups_open then H.setups_open = false; H.show('Import and export'); end
     H.sync();
     if H.open and not E.editing() then local ok, err = pcall(H.panel); H.incard = false; if not ok then H.open = false; E.err('omnihud settings', err); end end
 end
@@ -2872,6 +2772,6 @@ function H.init(env, bars)
     C.loot_win = function(...) if cfg().loot_win ~= false then return H.loot(); end return pool(...); end;
     C.head_where = function(...) if H.on('omni_you') then return 'fixed'; end return where(...); end;   -- (yours are drawn here: none over your head)
     YUI_HIDE_STATBARS = function() if H.on('omni_you') then return true; end return hide and hide(); end;
-    ashita.events.register('unload', 'omnihud_unload', function() SETS.last = nil; if my_name() ~= '' then pcall(H.setup_save, my_name()); end H.game_compass(false); pcall(function() vana.config.release(); end); end);
+    ashita.events.register('unload', 'omnihud_unload', function() if cfg().omni_setup == true then pcall(H.setup_save); end H.game_compass(false); pcall(function() vana.config.release(); end); end);
 end
 return H;

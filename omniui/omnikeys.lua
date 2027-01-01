@@ -28,6 +28,7 @@ function X.key_of_set()                                              -- (whose b
     if not X.bk then return nil; end                                 -- (not known yet: none, rather than another book's)
     return by == 'page' and ('b%dp%d'):format(X.bk, X.pg or 1) or 'b' .. X.bk;
 end
+function X.plate(dl, x0, y0, x1, y1) DL.RF(dl, x0, y0, x1, y1, U4(0.045, 0.120, 0.215, 0.92), 0); end   -- (a row's ground)
 function X.same(b) return cfg()['ox' .. b .. '_all'] == true; end    -- (a bar that is the same on every book and page)
 local function shelf(make, id)
     local k = X.now;

@@ -556,16 +556,7 @@ function O.draw()
     else group(1, 1, held); group(2, 1, held); end
 end
 ------------------------------------------------------------------ right-click a button: its picture
-local own_at, own = -9, {};
-local function mine()                                                -- (the pictures in images\\custom, looked for again every 3 seconds)
-    if os.clock() - own_at < 3 then return own; end
-    own_at = os.clock();
-    local ok, l = pcall(function() return ashita.fs.get_directory(E.root .. '\\images\\custom\\', '.*\\.png$'); end);
-    own = {};
-    if ok and type(l) == 'table' then for _, n in pairs(l) do if type(n) == 'string' then own[#own + 1] = n; end end end
-    table.sort(own);
-    return own;
-end
+local function mine() return C.SHARE and C.SHARE.pictures() or {}; end   -- (the pictures in images\\custom: omnishare.lua)
 -- /omni > Action bars > Edit buttons: every button of both bars, and every picture there is for it
 O.sel = 0;
 -- 'Change pictures', just over the bars while the mouse is on them or one of the game's macro menus is open
@@ -772,7 +763,11 @@ function O.pictures(dl, x, y, W, H, k)
     DL.RF(dl, x - 14 * k, yy, x - 13 * k, y + H, U4(0.30, 0.45, 0.65, 0.35), 0);
     local now = O.icon(id);
     words(dl, 'omnihead', 26 * k, 'PICTURE', x, yy, WH, 1, 0);
-    if tag(dl, 'pic_auto', x + W - 180 * k, yy, 180 * k, 30 * k, 'Choose it by itself', 1.05 * k, now == nil) then O.set_icon(id, nil); end
+    if tag(dl, 'pic_auto', x + W - 160 * k, yy, 160 * k, 30 * k, 'Choose it by itself', 1.05 * k, now == nil) then O.set_icon(id, nil); end
+    if tag(dl, 'pic_add', x + W - 312 * k, yy, 146 * k, 30 * k, 'Import a picture', 1.05 * k) then   -- (from anywhere on the PC: copied in, and on this button at once)
+        local f, why = C.SHARE.add_picture();
+        if f then O.set_icon(id, 'custom/' .. f); O.shelf_, O.pic_say = 'From a folder', nil; elseif why then O.pic_say = { why, os.clock() }; end
+    end
     yy = yy + floor(40 * k);
     if not O.jobpics then
         O.jobpics, O.basics = {}, {};
@@ -784,13 +779,14 @@ function O.pictures(dl, x, y, W, H, k)
     -- which pictures: yours by the sheet, or the jobs and the basic ones
     O.shelf_ = O.shelf_ or 'Icons 1';
     local fx = x;
-    for _, q in ipairs({ { 'Icons 1', 'Set 1' }, { 'Icons 2', 'Set 2' }, { 'Icons 3', 'Set 3' }, { 'Icons 4', 'Set 4' }, { 'Jobs and basic', 'Basic' }, { 'From a folder', 'Folder' } }) do
+    for _, q in ipairs({ { 'Icons 1', 'Set 1' }, { 'Icons 2', 'Set 2' }, { 'Icons 3', 'Set 3' }, { 'Icons 4', 'Set 4' }, { 'Jobs and basic', 'Basic' }, { 'From a folder', 'My own' } }) do
         local t = q[1];
         local tw = floor(O.width('omni', 13 * k, q[2]) + 24 * k);
         if tag(dl, 'pic_t' .. t, fx, yy, tw, 28 * k, q[2], 1.08 * k, O.shelf_ == t) then O.shelf_ = t; end
         fx = fx + tw + 5 * k;
     end
     yy = yy + floor(38 * k);
+    if O.pic_say and os.clock() - O.pic_say[2] < 8 then words(dl, 'omni', 13 * k, O.pic_say[1], x, yy, { 1.0, 0.55, 0.45 }, 1, 0, W); yy = yy + floor(22 * k); end
     local set = nil;
     for _, m in ipairs(O.MINE) do if m[1] == O.shelf_ then
         if not m.list then m.list = {}; for r, n in ipairs(m[3]) do for c = 0, n - 1 do m.list[#m.list + 1] = ('mine/%d.%d.%d'):format(m[2], r - 1 + (m[4] or 0), c); end end end
@@ -820,7 +816,7 @@ function O.pictures(dl, x, y, W, H, k)
         end
         yy = yy + math.ceil(min(max(#list, 1), rows * per) / per) * cell + floor(4 * k);
     end
-    if set then shelf(nil, set, 99, 'Put .png pictures in the images\\custom folder inside the omniui folder and they show here.');
+    if set then shelf(nil, set, 99, 'Press Import a picture to add your own.');
     else shelf('JOBS', O.jobpics, 99); shelf('BASIC', O.basics, 99); end
 end
 function O.shift() local ok, v = pcall(C.mb_key, 0x10); return ok and v == true; end
@@ -899,7 +895,7 @@ function O.picker()
             for n, f in ipairs(mine()) do cust[n] = 'custom/' .. f; end
             shelf('JOBS', O.jobpics, 2);
             shelf('BASIC', O.basics, 5);
-            shelf('YOUR OWN', cust, 2, 'Put .png pictures in images\\custom in the omniui folder and they show here.');
+            shelf('YOUR OWN', cust, 2, 'Import your own under Action bars, Edit buttons.');
         end);
         if not ok then E.err('omniicons', err); O.pick = nil; print('OmniUI: the icon window could not open: ' .. tostring(err)); end
     end

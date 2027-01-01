@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.48';
+addon.version = '0.9.49';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -2584,6 +2584,7 @@ local LAYOUT, PANEL = part('omnipages.lua',
     spaced_w, switch, row_switch, row_slider, section, accent_button, row_pick, plain_window, end_plain, JOBS, PREVIEW, member,
     buff_icon, buff_name, BUFFS, FIGHT, target_index, ALLY, cw, CHAT_COLS, clean, CHANNELS, CHATLOG, legacy,
     item_icon, ui, TIMERS);
+part('omnishare.lua', LAYOUT, cfg, defaults, C, WATCH, save, imgui);
 local last = os.clock();
 part('omnimap.lua',
     imgui, ffi, d3d, JP, cfg, WATCH, save, msg, C, u32, U4, DL,

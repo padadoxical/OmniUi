@@ -3551,6 +3551,7 @@ omnipages.lua
 omniparty.lua
 omnipoints.lua
 omniround.lua
+omnishare.lua
 omnitarget.lua
 omnitheme.lua
 omnitimers.lua

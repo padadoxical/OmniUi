@@ -1,2 +1,1 @@
-Put your own .png pictures in this folder. Right-click an action bar button in game to use them.
-Square pictures of 128 x 128 work best.
+Pictures you import in /omni (Action bars, Edit buttons, Import a picture) are kept here.
