@@ -425,7 +425,8 @@ X.P = P;
 function X.cross_on() return cfg().ox_cross == true and cfg().macrobar ~= false and O.on(); end
 local function mine() return X.cross_on() and os.clock() - (X.drawn or -9) < 0.5 and not E.editing() and not X.keying and C.mb_mine() and true or false; end
 function X.hold()                                                    -- (0 neither, 1 L2, 2 R2, 3 both: down past 60, kept down to 20)
-    P.ld, P.rd = P.l > (P.ld and 20 or 60), P.r > (P.rd and 20 or 60);
+    local a, b = P.ld, P.rd;                                         -- (one held: the other counts sooner, or a quick L2 + R2 + button was L2 + button)
+    P.ld, P.rd = P.l > (a and 20 or b and 25 or 60), P.r > (b and 20 or a and 25 or 60);
     return P.ld and P.rd and 3 or P.ld and 1 or P.rd and 2 or 0;
 end
 local function trigger(right, v) if cfg().mb_padswap then right = not right; end if right then P.r = v; else P.l = v; end end
@@ -443,7 +444,15 @@ local function control(n, down)                                      -- (one con
     if not down then local l = P.lock[n]; P.lock[n] = nil; return l == true; end
     if was then return P.lock[n] == true; end
     local h = X.hold();
-    if C.mb_free() then return false; end
+    if C.mb_free() then                                              -- (a target is being picked, or is about to be: confirm, cancel and the D-pad are the game's)
+        local B = C.padbtn and C.padbtn() or {};
+        if h == 0 or n < 4 or n == 8 or n == 9 or not AT[n] or n == (B.x_ok or 12) or n == (B.x_back or 13) then return false; end
+        local id = 1000 + 100 * (X.set_now() - 1) + 10 * (h - 1) + AT[n];   -- (any other button with a macro is still yours: the game's answer to it is its main menu)
+        if C.mb_picking and C.mb_picking() then if O.what(X.real(id)).kind == 'empty' then return false; end
+        elseif not X.press(id) then return false; end
+        P.lock[n] = true;
+        return true;
+    end
     if h == 0 then                                                   -- (no trigger: the controller is the game's, but for R1 held with a face button that has a macro)
         if cfg().ox0_r1 == false or not (P.held[9] and AT[n] and AT[n] > 3) then return false; end
         for q = 0, 3 do if X.ROW1[q] == AT[n] and X.press(1030 + q) then P.lock[n] = true; return true; end end
@@ -467,9 +476,21 @@ local function control(n, down)                                      -- (one con
     return true;
 end
 local BIT = { [0] = 0x0001, [1] = 0x0002, [2] = 0x0004, [3] = 0x0008, [8] = 0x0100, [9] = 0x0200, [12] = 0x1000, [13] = 0x2000, [14] = 0x4000, [15] = 0x8000 };
-local function rest() P.l, P.r, P.ld, P.rd, P.held, P.lock = 0, 0, nil, nil, {}, {}; end
+P.over = {};                                                         -- (the bar's buttons still down as a menu or a target arrow opened: not the game's until let go)
+local function rest() for n in pairs(P.lock) do P.over[n] = true; end P.l, P.r, P.ld, P.rd, P.held, P.lock = 0, 0, nil, nil, {}, {}; end
+local function leftover(e)
+    if next(P.over) == nil or e.state == nil then return; end
+    pcall(function()
+        local ffi = require('ffi');
+        local b = tonumber(ffi.cast('YUI_XSTATE*', e.state).Gamepad.wButtons) or 0;
+        local keep = 0xFFFF;
+        for n in pairs(P.over) do if BIT[n] and bit.band(b, BIT[n]) ~= 0 then keep = bit.band(keep, bit.bnot(BIT[n])); else P.over[n] = nil; end end
+        if e.state_modified ~= nil then local w = ffi.cast('YUI_XSTATE*', e.state_modified).Gamepad; w.wButtons = bit.band(tonumber(w.wButtons) or 0, keep); end
+    end);
+end
 function X.pad_state(e)                                              -- (an Xbox pad as the game reads it) -> taken, and nothing else should look at it
-    if not mine() then rest(); return false; end
+    if not mine() then rest(); leftover(e); return false; end
+    if next(P.over) ~= nil then leftover(e); end
     local ffi = require('ffi');
     local ok, out = pcall(function()
         local g = ffi.cast('YUI_XSTATE*', e.state).Gamepad;
