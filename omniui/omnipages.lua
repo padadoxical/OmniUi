@@ -1864,6 +1864,7 @@ function C.mb_play(lines)                                           -- (lines pl
                                                                        --  a spell sent 1 s after one was refused - so after one, a little longer)
         end
     end
+    pcall(C.mb_tick);                                                -- (what is due goes out as the button goes down, not a frame later)
 end
 -- ACTION BARS > edit a macro (right-click a button): its name and 6 lines written with the game's own functions and the
 -- page saved as the game saves it (its mcr<n>.dat, checksum and all) - the game's macro menu shows the change too.
@@ -2464,7 +2465,10 @@ function C.mb_assist(line)                                          -- (/assist:
     end);
     return ok and r;
 end
-function C.mb_tick()                                                -- (the playing macro's next line, when its time comes)
+function C.mb_tick()                                                -- (the playing macro's lines whose time has come: up to one that acts on someone. VanaCore turns
+    for _ = 1, 6 do if C.mb_line_out() ~= true then return; end end  --  round the order of those sent together, so never two of them at once)
+end
+function C.mb_line_out()                                            -- (the next line, when its time comes) -> sent, and another may go with it
     local M = C.MB;
     local Q = M.queue;
     if Q == nil or #Q == 0 then return; end
@@ -2490,6 +2494,7 @@ function C.mb_tick()                                                -- (the play
     if mode == 2 and (bare:match('<st>') or bare:match('<stal>') or bare:match('<stnpc>') or bare:match('<stpc>') or bare:match('<stpt>')) then
         M.stwait = { t0 = now, pre = C.mb_stflags() };
     end
+    return mode ~= 2 and not done_;
 end
 function C.mb_l1()                                                  -- (ACTION BARS > Macro buttons: L1 / R1 in place of L2 / R2 - as the player set the game's pad)
     return cfg.mb_btn == 'l1' or C.pad_game().l1 == true;            -- (picked here, or that is how the game's own pad settings have it)

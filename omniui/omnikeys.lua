@@ -28,8 +28,10 @@ function X.key_of_set()                                              -- (whose b
     if not X.bk then return nil; end                                 -- (not known yet: none, rather than another book's)
     return by == 'page' and ('b%dp%d'):format(X.bk, X.pg or 1) or 'b' .. X.bk;
 end
-local function shelf(make)
+function X.same(b) return cfg()['ox' .. b .. '_all'] == true; end    -- (a bar that is the same on every book and page)
+local function shelf(make, id)
     local k = X.now;
+    if k and id and id >= 200 and id < 1000 and X.same(floor(id / 100)) then k = 'all'; end
     if not k then return nil; end
     local c = cfg();
     if type(c.ox_sets) ~= 'table' then if not make then return nil; end c.ox_sets = {}; end
@@ -162,7 +164,7 @@ function X.link_step()                                               -- (sharing
     X.now = nil;                                                     -- (every button read again)
     E.save();
 end
-function X.slot(id) local t = shelf(); local s = t and t['m' .. kept(id)]; return type(s) == 'table' and s or nil; end
+function X.slot(id) local t = shelf(nil, kept(id)); local s = t and t['m' .. kept(id)]; return type(s) == 'table' and s or nil; end
 -- Bar 1 is your macro page: Ctrl 1 to 0, then Alt 1 to 0, the game's own macros, written in one place, on every layout.
 -- (One of ours already on such a button stays, until it is emptied.)
 function X.real(id)                                                  -- (-> the button whose macro this one plays)
@@ -193,7 +195,7 @@ local function forget(id)                                            -- (read ag
     if O.forget then O.forget(id); end
 end
 function X.put(id, name, lines, pic)                                 -- (its macro and its picture; all of it empty: no button at all)
-    local t = shelf(true);
+    local t = shelf(true, kept(id));
     if not t then return false, 'your macro book is not known yet'; end
     local l, any = {}, false;
     for i = 1, 6 do l[i] = tostring(lines and lines[i] or ''); any = any or l[i]:find('%S') ~= nil; end
@@ -208,6 +210,14 @@ local function kinds()                                               -- (which o
     local c, any = cfg(), false;
     for b = 1, BARS do any = any or c['ox' .. b] == true; end
     return c.ob_use ~= false, any, c.ox_cross == true;
+end
+function X.set_same(b, on)                                           -- (what is on it now stays on it: a button that has none of its own in the other place takes it along)
+    local c, had = cfg(), {};
+    for q = 0, MOST - 1 do had[q] = X.slot(100 * b + q); end
+    c['ox' .. b .. '_all'] = on and true or nil;
+    for q = 0, MOST - 1 do local s = had[q]; if s and not X.slot(100 * b + q) then local l = {}; for i = 1, 6 do l[i] = s.l and s.l[i] or ''; end X.put(100 * b + q, s.n, l, s.p); end end
+    X.now = nil;                                                     -- (every button read again)
+    E.save();
 end
 function X.sync()
     X.link_step();
@@ -903,6 +913,8 @@ function X.conf(dl, x, y, W, HH, k)                                  -- (Configu
                 step(id .. '_n', 'ox' .. b .. '_n', bx + 86 * k, 138 * k, 1, most(b), 1, '%d buttons', 12);
                 step(id .. '_z', 'ox' .. b .. '_size', bx + 234 * k, 116 * k, 0.4, 2.5, 0.05, '%.2fx', 1);
                 turn(id .. '_h', 'ox' .. b .. '_show', bx + 360 * k, 128 * k, { { 'always', 'Always shown' }, { 'fight', 'In a fight' }, { 'mouse', 'Mouse over it' } }, 'always');
+                if b > 1 then if tag(dl, id .. '_g', bx + 494 * k, yy, 150 * k, 28 * k, X.same(b) and 'On every page' or 'Changes with page', 1.0 * k, X.same(b)) then X.set_same(b, not X.same(b)); dirty = true; end
+                else O.words(dl, 'omni', 12 * k, 'Your macro page', bx + 498 * k, yy + 6 * k, GREY, 1, 0, 150 * k); end
             end
             yy = yy + rh;
         end
@@ -916,6 +928,13 @@ function X.conf(dl, x, y, W, HH, k)                                  -- (Configu
             choose('bkc_l', o[1] .. ' and ' .. o[2], 'ox0_lr', { { 'game', "Stay the game's" }, { 'page', 'Turn the page' } }, 128, 'game');
             O.words(dl, 'omni', 13 * k, o[2] .. ' still does its own job in the game.', x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
             choose('bkc_r', o[2] .. ' row', 'ox0_r1', { { true, 'On' }, { false, 'Off' } }, 128, true);
+        end
+        if cg.ox_link ~= false then
+            line(X.grips()[1] .. ' + ' .. X.grips()[2] .. ' row');
+            if tag(dl, 'bkc_g1', x + 150 * k, yy, 128 * k, 28 * k, 'Changes with page', 1.0 * k, not X.same(2)) and X.same(2) then X.set_same(2, false); dirty = true; end
+            if tag(dl, 'bkc_g2', x + 284 * k, yy, 128 * k, 28 * k, 'On every page', 1.0 * k, X.same(2)) and not X.same(2) then X.set_same(2, true); dirty = true; end
+            O.words(dl, 'omni', 13 * k, 'Four buttons that can stay the same in every macro book.', x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
+            yy = yy + rh;
         end
         line('Size and sets');
         step('bkc_z', 'ox0_size', x + 150 * k, 128 * k, 0.4, 2.5, 0.05, '%.2fx', 1);
@@ -1034,6 +1053,7 @@ function X.buttons(dl, x, y, W, k, gap)                              -- (one of 
         end
         if X.real(id) >= 100 then
             local by = cfg().ox_by or 'page';
+            if src > 1 and X.same(src) then by = 'none'; end
             for i, t in ipairs(H.wrap(12.5 * k, by == 'none' and 'An extra button. It stays the same in every macro book.' or by == 'page' and 'An extra button. It changes with your macro book and page.' or 'An extra button. It changes with your macro book.', x + W - tx)) do O.words(dl, 'omni', 12.5 * k, t, tx, y + (66 + (i - 1) * 17) * k, GREY, 1, 0); end
         end
     end

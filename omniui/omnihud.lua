@@ -6,7 +6,7 @@ local H = {};
 local E, O, C, cfg, imgui, DL, U4 = nil, nil, nil, nil, nil, nil, nil;
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs;
 H.DEFAULTS = { omni_you = true, oy_size = 1.0, ot_size = 1.0, omni_party = true, op_buffs = true, omni_enemy = true, omni_loot = true,
-    omni_burst = true, bu_who = 'me', bu_size = 1.0, bu_x = -1, bu_y = -1, upd_check = true, omni_afk = true, omni_afk_see = 50, omni_valor = true, vf_size = 1.0, gms_x = -1, gms_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
+    omni_burst = true, bu_who = 'me', bu_size = 1.0, bu_x = -1, bu_y = -1, upd_check = true, omni_afk = true, omni_afk_see = 50, omni_valor = true, vf_size = 1.0, oy_thick = 1, ot_thick = 1, party_thick = 1, ally_thick = 1, enemy_thick = 1, target_thick = 1, sub_thick = 1, pet_thick = 1, timers_thick = 1, gms_x = -1, gms_y = -1, gmi_x = -1, gmi_y = -1, gmc_x = -1, gmc_y = -1, omni_compass = true, oc_size = 1.0, oc_look = 'camera', oc_party = true, oc_place = true, omni_map = true, ow_size = 1.0, ow_look = 'paint', ow_cone = true, oc_sign = 1, omni_fx = true, omni_target = true, omni_cast = true, omni_timers = true, omni_pet = true, omni_chain = true, sc_size = 1.0, sc_dark = 0.7, omni_gear = true, omni_letters = true, omni_effects = true, fx_size = 1.0, fx_cols = 16, omni_helpbar = false };
 local WH, GREY, SOFT = { 1, 1, 1 }, { 0.82, 0.82, 0.85 }, { 0.93, 0.93, 0.95 };
 local RED, REDD, GOLD, GOLDD = { 0.93, 0.27, 0.25 }, { 0.50, 0.07, 0.07 }, { 1.0, 0.88, 0.41 }, { 0.85, 0.45, 0.10 };
 local BLUE, BLUED, BLACK = { 0.21, 0.64, 1.0 }, { 0.0, 0.25, 0.70 }, 4;
@@ -76,10 +76,11 @@ local function window(name, kx, ky, W, HH, home, fn, still)
     E.done(kx, ky);
 end
 local function size(key) return (tonumber(cfg().scale) or 1) * max(0.4, min(3, tonumber(cfg()[key]) or 1)); end
+local function thick(key) return max(0.5, min(2, tonumber(cfg()[key]) or 1)); end   -- (how thick a piece's bars are, beside its size)
 local function press(id, x, y, w, h)
+    if E.editing() and not H.incard then return false, false; end    -- (the layout being edited: nothing over the piece, or it could not be taken hold of)
     imgui.SetCursorScreenPos({ x, y });
     local hit = imgui.InvisibleButton('##oh_' .. id, { w, h });
-    if E.editing() and not H.incard then return false, false; end
     local hov = imgui.IsItemHovered();
     if H.incard and O.pad and not H.nopad then                       -- (the controller: its ring, its press)
         local zone = id:find('^grp%d') and 'rail' or id:find('^sub%d') and 'tabs' or (id == 'p_x' or id == 'p_edit' or id == 'p_walk') and 'top' or nil;
@@ -120,7 +121,7 @@ function H.you(member)
     pcall(function() local p = AshitaCore:GetMemoryManager():GetPlayer(); mh, mm = tonumber(p:GetHPMax()) or 0, tonumber(p:GetMPMax()) or 0; end);
     if mh > 0 then m.hpp = (m.hp or 0) / mh; end
     if E.editing() and mm == 0 then mm, m.mp, m.mpp = 100, 78, 0.78; end   -- (Edit Mode: the MP bar's place)
-    local W, bh = floor(360 * k), floor(46 * k);
+    local W, bh = floor(360 * k), floor(46 * k * thick('oy_thick'));
     window('OmniUI You##omni_you', 'oy_x', 'oy_y', W, floor(32 * k) + bh + floor(24 * k), function(SW, SH) return SW / 2 - 540 * k, SH * 0.60; end, function(dl, x, y)
         local lite, deep = O.job();
         local by = y + floor(32 * k);
@@ -137,10 +138,11 @@ function H.you(member)
     -- TP, on its own: gold from 1000 on, a line at each thousand; your MP right under it when your job has any
     local t = size('ot_size');
     local tw = floor(300 * t);
-    local mph = (mm > 0) and floor(15 * t) or 0;
-    window('OmniUI TP##omni_tp', 'ot_x', 'ot_y', tw, floor(44 * t) + (mph > 0 and mph + floor(3 * t) or 0), function(SW, SH) return SW / 2 - 150 * t, SH * 0.60 + 34 * t; end, function(dl, x, y)
+    local tk = thick('ot_thick');
+    local mph = (mm > 0) and floor(15 * t * max(0.8, tk)) or 0;
+    window('OmniUI TP##omni_tp', 'ot_x', 'ot_y', tw, floor((28 + 16 * tk) * t) + (mph > 0 and mph + floor(3 * t) or 0), function(SW, SH) return SW / 2 - 150 * t, SH * 0.60 + 34 * t; end, function(dl, x, y)
         local tp = tonumber(m.tp) or 0;
-        local by, h = y + floor(24 * t), floor(16 * t);
+        local by, h = y + floor(24 * t), floor(16 * t * tk);
         local ready = tp >= 1000;
         shadow(dl, x, by, tw, h);
         bar(dl, x, by, tw, h, tp / 3000, ready and GOLDD or { 0.30, 0.30, 0.34 }, ready and GOLD or { 0.62, 0.62, 0.68 });
@@ -168,7 +170,8 @@ function H.party(member, A)
     for i = 0, 5 do local m = member(i); if m then list[#list + 1] = { m, i }; end end
     if #list == 0 then return; end
     local k = size('party_scale');
-    local W, step = floor(184 * k), floor(43 * k);
+    local pb = floor(17 * k * thick('party_thick'));
+    local W, step = floor(184 * k), floor(43 * k) + pb - floor(17 * k);
     window('OmniUI Party##omni_party', 'party_x', 'party_y', W, #list * step, function(SW, SH) return 40, SH * 0.36; end, function(dl, x, y)
         local left = x + W / 2 > (E.screen()) / 2;                   -- (on the right half of the screen: the buffs go to its left)
         for n, v in ipairs(list) do
@@ -180,7 +183,7 @@ function H.party(member, A)
             local hit, hov = press('p' .. i, x, yy, W, step - 4);
             local dead = m.inzone and (m.hp or 0) == 0;
             local low = m.inzone and not dead and clamp(m.hpp) < 0.25;
-            local bh = floor(17 * k);
+            local bh = pb;
             local by = yy + floor(18 * k);
             shadow(dl, x, by, W, bh, a);
             job_icon(dl, m.job, x + 1 * k, yy - 2 * k, 21 * k, a);
@@ -229,7 +232,7 @@ function H.alliance(member, A)
         if #list > 0 then
             local kx, ky = (g == 1) and 'alliance_x' or 'ally2_x', (g == 1) and 'alliance_y' or 'ally2_y';
             local k = size(g == 1 and 'ally1_scale' or 'ally2_scale');
-            local tw, th, gp = floor(148 * k), floor(52 * k), floor(6 * k);
+            local tw, th, gp = floor(148 * k), floor(52 * k * max(0.85, thick('ally_thick'))), floor(6 * k);
             local W, HH = tw * 3 + gp * 2, floor(28 * k) + math.ceil(#list / 3) * (th + gp) - gp;
             window('OmniUI Alliance ' .. g .. '##omni_ally' .. g, kx, ky, W, HH, function(SW, SH) return 40, 40 + (g - 1) * (HH + 26 * k); end, function(dl, x, y)
                 local tl = O.words(dl, 'omnihead', 24 * k, 'ALLI', x, y, WH, 1, 0);
@@ -275,7 +278,8 @@ H.on_whom = on_whom;
 function H.enemies(list, A)                                          -- (list: { idx, name, hp }, as omniui.lua found them)
     local most = max(1, floor(tonumber(cfg().enemy_max) or 8));
     local k = size('enemy_scale');
-    local W, step = floor(230 * k), floor(42 * k);
+    local eb = floor(15 * k * thick('enemy_thick'));
+    local W, step = floor(230 * k), floor(42 * k) + eb - floor(15 * k);
     local n = min(#list, most);
     window('OmniUI Enemies##omni_enemy', 'enemy_x', 'enemy_y', W, floor(28 * k) + n * step, function(SW, SH) return SW - W - 60, SH * 0.45; end, function(dl, x, y)
         local tl = O.words(dl, 'omnihead', 24 * k, 'ENE', x, y, WH, 1, 0);
@@ -285,7 +289,7 @@ function H.enemies(list, A)                                          -- (list: {
             local e = list[q];
             local yy = y + floor(28 * k) + (q - 1) * step;
             local hit, hov = press('e' .. e.idx, x, yy, W, step - 4);
-            local by, bh = yy + floor(19 * k), floor(15 * k);
+            local by, bh = yy + floor(19 * k), eb;
             local sid = 0;
             pcall(function() if e.idx > 0 then sid = A.ent:GetServerId(e.idx) or 0; end end);
             local who = (e.idx > 0) and on_whom(sid) or (e.idx == -1 and 'me') or nil;
@@ -458,6 +462,42 @@ function H.list_want(want)
     end
     if H.lp then for _, id in ipairs({ 'actionlist', 'actionmount' }) do want[id .. '.move'], want[id .. '.x'], want[id .. '.y'] = '1', H.lp[1], H.lp[2]; end end
 end
+-- ... and the other two places the game opens lists in: Items, and whatever the main menu opens (spells, trusts, abilities, Status, quests).
+-- VanaCore's inventory and menucontent: X their left edge, Y their top one
+H.PLACES = { { 'gmi', 'inventory', 'Items' }, { 'gmc', 'menucontent', 'Main menu lists' } };
+local function put_at(q)                                             -- (where it was dragged to; nil: the game's own place)
+    local cg = cfg();
+    local x, y = tonumber(cg[q .. '_x']) or -1, tonumber(cg[q .. '_y']) or -1;
+    return x >= 0 and y >= 0 and not (x == cg[q .. '_hx'] and y == cg[q .. '_hy']) and { x, y } or nil;
+end
+H.placed = put_at;
+function H.places_want(want)
+    local SW, SH = E.screen();
+    H.pl = H.pl or {};
+    for _, p in ipairs(H.PLACES) do
+        if not E.editing() then local at = put_at(p[1]); H.pl[p[1]] = at and { ('%.3f'):format(max(0, min(100, at[1] / SW * 100))), ('%.3f'):format(max(0, min(100, at[2] / SH * 100))) } or nil; end
+        local v = H.pl[p[1]];
+        if v then want[p[2] .. '.move'], want[p[2] .. '.x'], want[p[2] .. '.y'] = '1', v[1], v[2]; end
+    end
+end
+local ROWS_OF = { gmi = { 'Echo Drops', 'Hi-Potion', 'Instant Warp', 'Prism Powder', 'Remedy', 'Silent Oil', 'Shihei', 'Fire Crystal', 'Ice Crystal', 'Wind Crystal' }, gmc = { 'Cure', 'Cure II', 'Protect', 'Shell', 'Trust', 'Haste', 'Regen', 'Blink', 'Aquaveil', 'Stoneskin' } };
+function H.places_edit()                                             -- (Edit layout: a pretend one of each, to drag)
+    local cg = cfg();
+    local W, HH = H.list_size();
+    for i, p in ipairs(H.PLACES) do
+        local q = p[1];
+        local kx, ky = q .. '_x', q .. '_y';
+        local fresh = not put_at(q) and not E.EDIT.drag;
+        if fresh then cg[kx], cg[ky] = -1, -1; end
+        window('OmniUI Place ' .. q .. '##omni_' .. q, kx, ky, W, HH, function(SW, SH) return SW * 0.006 + (i - 1) * (W + 12), SH * 0.03; end, function(dl, x, y)
+            if fresh then cg[q .. '_hx'], cg[q .. '_hy'] = cg[kx], cg[ky]; end
+            local k = max(0.7, W / 182);
+            ground(dl, x, y, W, HH, 0.97, k);
+            O.words(dl, 'omnihead', 18 * k, p[3]:upper(), x + 8 * k, y + 6 * k, WH, 1, 0, W - 16 * k);
+            for n = 1, floor((HH - 34 * k) / (17 * k)) do O.words(dl, 'omni', 12.5 * k, ROWS_OF[q][(n - 1) % 10 + 1], x + 12 * k, y + (30 + (n - 1) * 17) * k, SOFT, 1, 0, W - 20 * k); end
+        end);
+    end
+end
 local PRETEND = { 'Cure', 'Cure II', 'Cure III', 'Dia', 'Dia II', 'Protect', 'Shell', 'Haste', 'Regen', 'Stoneskin', 'Blink', 'Aquaveil' };
 function H.list_edit()                                               -- (Edit layout: a pretend one, to drag)
     local cg = cfg();
@@ -495,6 +535,7 @@ function H.native()
         if cfg().omni_letters ~= false and H.lent then want['status.name.font'], want['status.name.font.family'], want['status.name.font.size'], want['status.name.font.outline'] = 'sharp', 'Montserrat', '15', '2'; end
     end
     pcall(H.list_want, want);
+    pcall(H.places_want, want);
     local same = true;
     if cfg().omni_letters ~= false and H.lend() then                 -- (the game's own windows in OmniUI's letters)
         for a, px in pairs({ menu = '12.5', lists = '12.5', help = '12.5', tips = '12.5', buttons = '10', titles = '10', mainmenu = '10', status = '10', gil = '10', profile = '10', equip = '9', ['equip.stats'] = '10' }) do
@@ -658,7 +699,7 @@ local VIO, VIOD = { 0.72, 0.50, 1.0 }, { 0.30, 0.14, 0.62 };
 function H.target(t)                                                 -- (t: idx, name, hp, kind mob / pc / npc, job, dist, buffs, left, cast, aim, info)
     local k = size('target_scale');
     local W = floor(360 * k * max(0.3, min(1.6, (tonumber(cfg().target_w) or 520) / 520)));
-    local bh, bz = floor(46 * k), floor(26 * k * max(0.6, min(2.5, tonumber(cfg().target_buff_scale) or 1)));
+    local bh, bz = floor(46 * k * thick('target_thick')), floor(26 * k * max(0.6, min(2.5, tonumber(cfg().target_buff_scale) or 1)));
     local n = min(#t.buffs, floor((W + 3) / (bz + 3)) * 2);
     local per = max(1, floor((W + 3) / (bz + 3)));
     local HH = floor(32 * k) + bh + floor(24 * k) + (E.editing() and (floor(20 * k) + bz + floor(14 * k)) or 0);
@@ -721,15 +762,15 @@ function H.target(t)                                                 -- (t: idx,
 end
 function H.sub(name, hp, tag)
     local k = size('sub_scale');
-    local W, h = floor(170 * k), floor(16 * k);
-    window('OmniUI Subtarget##omni_sub', 'sub_x', 'sub_y', W, floor(38 * k), function(SW, SH) return SW / 2 + 370 * k, SH * 0.60 - 34 * k; end, function(dl, x, y)
+    local W, h = floor(170 * k), floor(16 * k * thick('sub_thick'));
+    window('OmniUI Subtarget##omni_sub', 'sub_x', 'sub_y', W, floor(22 * k) + h, function(SW, SH) return SW / 2 + 370 * k, SH * 0.60 - 34 * k; end, function(dl, x, y)
         local lite, deep = O.job();
         if tag ~= 'SUB' then lite, deep = BLUE, BLUED; end
         local pw = O.words(dl, 'omni', 13 * k, floor(clamp(hp) * 100 + 0.5) .. '%', x + W, y + 3 * k, WH, 1, 1);
         two(dl, 18 * k, name, x + 1, y, ink(lite), 1, W - pw - 6 * k);
         shadow(dl, x, y + 20 * k, W, h);
         bar(dl, x, y + 20 * k, W, h, hp, deep, lite);
-        O.words(dl, 'omni', 10.5 * k, tag == 'SUB' and 'CHOOSING' or 'ITS TARGET', x + 5 * k, y + 21 * k, WH, 0.9, 0);
+        O.words(dl, 'omni', 10.5 * k, tag == 'SUB' and 'CHOOSING' or 'ITS TARGET', x + 5 * k, y + 20 * k + h / 2 - 7 * k, WH, 0.9, 0);
     end);
 end
 
@@ -813,7 +854,8 @@ function H.timers(list, clock, mob)
     local cg = cfg();
     local kx, ky = mob and 'mobt_x' or 'timer_x', mob and 'mobt_y' or 'timer_y';
     local k = (tonumber(cg.scale) or 1) * max(0.5, min(2, tonumber(mob and cg.timers_mob_scale or cg.timers_scale) or 1));
-    local W, step = floor(210 * k), floor(29 * k);
+    local th_ = floor(24 * k * max(0.8, thick('timers_thick')));
+    local W, step = floor(210 * k), th_ + floor(5 * k);
     local n = min(#list, max(1, floor(tonumber(cg.timers_max) or 10)));
     window(mob and 'OmniUI Debuff timers##omni_mobt' or 'OmniUI Timers##omni_timers', kx, ky, W, n * step, function(SW, SH) return SW / 2 + 330 * k - (mob and W + 20 or 0), SH * 0.30; end, function(dl, x, y)
         for i = 1, n do
@@ -825,13 +867,13 @@ function H.timers(list, clock, mob)
             if e[5] then                                             -- (ready: it flashes, then goes)
                 local a = 1 - e[5] / 2;
                 bar(dl, x, yy, W, h, 1, { 0.10, 0.42, 0.16 }, { 0.30, 0.80, 0.36 }, a * (0.7 + 0.3 * math.sin(e[5] * 12)));
-                O.words(dl, 'omni', 14 * k, e[1], x + 7 * k, yy + 3 * k, WH, a, 0, W - 66 * k);
-                O.words(dl, 'omni', 14 * k, 'Ready', x + W - 6 * k, yy + 3 * k, WH, a, 1);
+                O.words(dl, 'omni', 14 * k, e[1], x + 7 * k, yy + h / 2 - 9 * k, WH, a, 0, W - 66 * k);
+                O.words(dl, 'omni', 14 * k, 'Ready', x + W - 6 * k, yy + h / 2 - 9 * k, WH, a, 1);
             else
                 shadow(dl, x, yy, W, h, 0.8);
                 bar(dl, x, yy, W, h, e[2] / max(1, e[3]), deep, lite);
-                local tw = O.words(dl, 'omni', 14 * k, clock(e[2]), x + W - 6 * k, yy + 3 * k, e[2] < 600 and { 1, 0.90, 0.55 } or WH, 1, 1);
-                O.words(dl, 'omni', 14 * k, e[1] .. ((e[6] and e[6] ~= '') and (' > ' .. e[6]) or ''), x + 7 * k, yy + 3 * k, WH, 1, 0, W - tw - 20 * k);
+                local tw = O.words(dl, 'omni', 14 * k, clock(e[2]), x + W - 6 * k, yy + h / 2 - 9 * k, e[2] < 600 and { 1, 0.90, 0.55 } or WH, 1, 1);
+                O.words(dl, 'omni', 14 * k, e[1] .. ((e[6] and e[6] ~= '') and (' > ' .. e[6]) or ''), x + 7 * k, yy + h / 2 - 9 * k, WH, 1, 0, W - tw - 20 * k);
             end
         end
     end);
@@ -839,7 +881,8 @@ end
 function H.pet(d, clock)
     local k = size('pet_scale');
     local W = floor((tonumber(cfg().pet_w) or 260) * 0.85 * k);
-    local HH = floor((22 + 17 + 8 + 4) * k) + #d.timers * floor(25 * k) + (d.tname and floor(40 * k) or 0);
+    local pt = floor(17 * k * thick('pet_thick'));
+    local HH = floor((22 + 8 + 4) * k) + pt + #d.timers * floor(25 * k) + (d.tname and floor(40 * k) or 0);
     window('OmniUI Pet##omni_pet', 'pet_x', 'pet_y', W, HH, function(SW, SH) return SW / 2 - 540 * k, SH * 0.60 - HH - 26 * k; end, function(dl, x, y)
         local lite, deep = O.job();
         local low = clamp(d.hp) < 0.25;
@@ -847,10 +890,10 @@ function H.pet(d, clock)
         local dw = O.words(dl, 'omni', 11.5 * k, ('%.1f'):format(d.dist or 0), x + W - pw - 8 * k, y + 5 * k, GREY, 1, 1);
         two(dl, 22 * k, d.name, x + 1, y - 1, lite, 1, W - pw - dw - 20 * k);
         local yy = y + 22 * k;
-        shadow(dl, x, yy, W, 17 * k);
-        bar(dl, x, yy, W, floor(17 * k), d.hp, low and REDD or deep, low and RED or lite);
+        shadow(dl, x, yy, W, pt);
+        bar(dl, x, yy, W, pt, d.hp, low and REDD or deep, low and RED or lite);
         local mw = floor((W - 12 * k) / 2);
-        local my = yy + floor(17 * k) - 2;
+        local my = yy + pt - 2;
         if (d.mp or 0) > 0 then bar(dl, x + 5 * k, my, mw, floor(7 * k), d.mp, BLUED, BLUE); end
         local tr = (d.tp or 0) >= 1000;
         bar(dl, x + W - 5 * k - mw, my, mw, floor(7 * k), (d.tp or 0) / 3000, tr and GOLDD or { 0.30, 0.30, 0.34 }, tr and GOLD or { 0.62, 0.62, 0.68 });
@@ -1579,6 +1622,21 @@ end
 
 ------------------------------------------------------------------ what is on you, in place of the game's own row of icons
 local PRETEND_FX = { { 56, 171 }, { 68, 174 }, { 33, 95 }, { 40, 1500 }, { 249, 5400 }, { 4, 8 } };
+-- An effect of yours ended, as confirming it in the game's own row of icons does (0x0F1 and its number). One that can't be ended stays: the
+-- game decides
+function H.cancel(id)
+    id = tonumber(id);
+    if not id or id < 1 or id >= 1024 then return false; end
+    local now = os.clock();
+    if H.cancelled and H.cancelled[1] == id and now - H.cancelled[2] < 0.5 and now >= H.cancelled[2] then return false; end
+    H.cancelled = { id, now };
+    return (pcall(function() AshitaCore:GetPacketManager():AddOutgoingPacket(0x0F1, { 0xF1, 0x04, 0x00, 0x00, id % 256, floor(id / 256), 0x00, 0x00 }); end));
+end
+local function fx_cursor()                                           -- (the game's own cursor in its row, hidden under ours: numpad + or the controller goes there -> which one)
+    local n = nil;
+    pcall(function() local w = vana.gameui.window('buff'); if w and w.focused and not w.closing then n = tonumber(w.cursor); end end);
+    return n;
+end
 function H.fx()
     local list, edit = {}, E.editing();
     pcall(function()
@@ -1601,6 +1659,7 @@ function H.fx()
     if not edit and (tonumber(cfg().fx_x) or -1) >= 0 and H.covered(cfg().fx_x, cfg().fx_y, W, rows * step) then return; end   -- (one of the game's windows is open there: it comes first)
     window('OmniUI Effects##omni_fx', 'fx_x', 'fx_y', W, rows * step, function(SW, SH) return 24 * k, 24 * k; end, function(dl, x, y)
         local mx, my = imgui.GetMousePos();
+        local at = not edit and fx_cursor() or nil;
         for i, e in ipairs(list) do
             local bx, by = x + ((i - 1) % per) * (S + g), y + floor((i - 1) / per) * step;
             local t = E.buff_icon(e[1], S);
@@ -1608,7 +1667,12 @@ function H.fx()
             local a = soon and 0.55 + 0.45 * math.abs(math.sin(os.clock() * 4)) or 1;   -- (nearly gone: it breathes)
             if t then DL.I(dl, t.ptr, bx, by, bx + S, by + S, 0, 0, 1, 1, U4(1, 1, 1, a)); end
             if e[2] and e[2] > 0 then O.words(dl, 'omni', 11.5 * k, O.time(e[2]), bx + S / 2, by + S, soon and { 1, 0.62, 0.52 } or WH, 1, 0.5); end
-            if E.bname and mx >= bx and mx < bx + S and my >= by and my < by + S and not edit and YUI_TIP then YUI_TIP(E.bname(e[1])); end
+            if mx >= bx and mx < bx + S and my >= by and my < by + S and not edit then
+                DL.R(dl, bx - 1, by - 1, bx + S + 1, by + S + 1, U4(1, 1, 1, 0.8), 0, 0, 1);
+                if E.bname and YUI_TIP then YUI_TIP(E.bname(e[1]) .. '\nRight-click to cancel it'); end
+                if imgui.IsMouseClicked(1) and imgui.IsWindowHovered() then H.cancel(e[1]); end
+            end
+            if at == i then local c = O.job(); DL.R(dl, bx - 3, by - 3, bx + S + 3, by + S + 3, U4(c[1], c[2], c[3], 1), 0, 0, 3); end
         end
     end);
 end
@@ -2051,14 +2115,14 @@ function H.arrange(k)                                                -- (every p
     local SW, SH = E.screen();
     cg.scale = floor(k * max(0.8, SH / 1080) * 100 + 0.5) / 100;
     cg.tip_at = 'menu';
-    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'bu', 'gms', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
+    for _, key in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'bu', 'gms', 'gmi', 'gmc', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'omm' }) do cg[key .. '_x'], cg[key .. '_y'] = -1, -1; end   -- (-1: each finds its place)
     for _, key in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'bu_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size' }) do cg[key] = 1.0; end
     cg.target_w = 520;
     cg.om_x, cg.om_y = floor(SW - 440 * cg.scale), floor(SH - 320 * cg.scale);
     cg.party_up, cg.ally_anchor = false, false;
 end
 local KEEP = { 'scale', 'party_up', 'ally_anchor', 'tip_at', 'tip_size' };                  -- (what the OmniUI layout changes: kept, so "Keep my places" puts it back)
-for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'bu', 'gms', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
+for _, q in ipairs({ 'tip', 'tipi', 'mobc', 'got', 'fx', 'strip', 'target', 'sub', 'cast', 'timer', 'mobt', 'pet', 'sc', 'oy', 'ot', 'oc', 'party', 'alliance', 'ally2', 'enemy', 'loot', 'vf', 'bu', 'gms', 'gmi', 'gmc', 'map', 'ob1', 'ob2', 'ox0', 'ox1', 'ox2', 'ox3', 'ox4', 'ox5', 'ox6', 'om', 'omm' }) do KEEP[#KEEP + 1] = q .. '_x'; KEEP[#KEEP + 1] = q .. '_y'; end
 for _, q in ipairs({ 'mobc_size', 'fx_size', 'oy_size', 'ot_size', 'oc_size', 'ow_size', 'party_scale', 'ally1_scale', 'ally2_scale', 'enemy_scale', 'loot_scale', 'vf_size', 'bu_size', 'ob1_size', 'ob2_size', 'ox0_size', 'ox1_size', 'ox2_size', 'ox3_size', 'ox4_size', 'ox5_size', 'ox6_size', 'om_size', 'target_scale', 'sub_scale', 'cast_scale', 'timers_scale', 'pet_scale', 'sc_size', 'target_w' }) do KEEP[#KEEP + 1] = q; end
 local function base() local _, SH = E.screen(); return max(0.8, SH / 1080); end
 local function overall(v)                                            -- (Small / Normal / Large, for this screen)
@@ -2068,18 +2132,18 @@ end
 -- Every step: the piece it lights up, what to know about it, and its settings. Rows: { 'pick', words, setting, choices },
 -- { 'on', words, setting }, { 'num', words, setting, least, most, step, how it's written }.
 H.STEPS = {
-    { 'Pick your theme', nil, "Welcome to OmniUI. Three quick picks and you are ready. First, your theme: frames, menus, bars, chat, zone names and the away screen all follow it.", {}, 'Themes', "Three looks for everything: frames, menus, bars, chat, zone names and the away screen. Click one and all of it changes at once. You can switch any time.", look = 'themes', wide = 980 },
+    { 'Pick your theme', nil, "Welcome to OmniUI. This takes you through everything once, from the look to every piece on your screen. First, your theme: frames, menus, bars, chat, zone names and the away screen all follow it.", {}, 'Themes', "Three looks for everything: frames, menus, bars, chat, zone names and the away screen. Click one and all of it changes at once. You can switch any time.", look = 'themes', wide = 980 },
     { 'Pick your bars', nil, "How do you play? Pick a layout and the others hide. The macros on it are your own Ctrl and Alt macros, the same on all three, so you can change your mind any time. To pick keys for the HotBar later, type /omni keys.", {}, look = 'bars', wide = 980 },
     { 'Extend your theme', nil, "Your theme can reach the game's own windows and your VanaCore apps too. It is up to you: only what you pick here changes. The pictures show how each one looks now. Click one to change it, and click again to go back.", {}, 'Menus and apps', "How far your theme goes: the game's own windows, and the VanaCore apps that can wear it. The pictures show how each one looks now. Click one to change it.", look = 'reach', wide = 980 },
-    { 'Ready', nil, "You are set. Press Done and play. Or fine-tune: every piece lights up on your screen in turn, so you can move it, size it and choose what it shows. You can run this again any time with Run installer, at the top of /omni.",
+    { 'Your layout', nil, "Now what is on your screen. Pick where to start from and how big. After this every piece lights up in turn, the chat first, so you can move it, size it and choose what it shows. Finish now keeps everything as it is.",
         { { 'pick', 'Start from', 'os_places', { { 'OmniUI layout', 'omni' }, { 'As it is now', 'mine' } }, function(v) local cg = cfg(); if v == 'mine' then for _, q in ipairs(KEEP) do if H.old then cg[q] = H.old[q]; end end else H.arrange(cg.os_all or 1.0); end end },
           { 'pick', 'Overall size', 'os_all', { { 'Small', 0.85 }, { 'Normal', 1.0 }, { 'Large', 1.2 } }, overall },
-          { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' } } } }, logo = true },
+          { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' }, { 'My own', 'own' } } }, { 'hue', 'Your own color', 'ob_hue' } } },
     { 'Moving things', { 'oy_x' }, "Try it on your health bar. Drag it anywhere: lines show when it lines up with another piece, and it snaps to them. To resize it, drag the three little lines at its bottom right corner. This works the same way for every piece.",
-        { { 'on', 'Show your bars', 'omni_you' }, { 'num', 'Size', 'oy_size', 0.5, 2.5, 0.05, '%.2fx' } }, 'Health', "Your health bar, with your name and jobs." },
+        { { 'on', 'Show your bars', 'omni_you' }, { 'num', 'Size', 'oy_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'num', 'Thickness', 'oy_thick', 0.5, 2.0, 0.1, '%.1fx' } }, 'Health', "Your health bar, with your name and jobs." },
     { 'Your TP', { 'ot_x' }, "TP has its own bar so you can put it where your eyes are in a fight. It turns gold at 1000, when a weapon skill is ready. Your MP is the blue bar right under it, and it hides on jobs with no MP.",
-        { { 'num', 'Size', 'ot_size', 0.5, 2.5, 0.05, '%.2fx' } } },
-    { 'Your effects', { 'fx_x' }, "Everything on you, good and bad, with the time left under each one. It takes the place of the game's own icons. One that is nearly gone fades in and out. Point at one for its name.",
+        { { 'num', 'Size', 'ot_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'num', 'Thickness', 'ot_thick', 0.5, 2.0, 0.1, '%.1fx' } } },
+    { 'Your effects', { 'fx_x' }, "Everything on you, good and bad, with the time left under each one. It takes the place of the game's own icons. One that is nearly gone fades in and out. Point at one for its name, right-click it to cancel it.",
         { { 'on', 'Show', 'omni_effects' }, { 'num', 'Size', 'fx_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'num', 'Icons in a row', 'fx_cols', 2, 32, 1, '%.0f' } }, look = 'fx' },
     { 'Action bars', { 'ob1_x', 'ob2_x' }, "Your Ctrl and Alt macros, one bar each. Pick a shape, then drag single buttons to make it your own: a button dropped on another swaps with it. Drag the word Ctrl or Alt to move that whole bar.",
         { { 'pick', 'Shape', 'ob_layout', { { 'Two rows', 'rows' }, { '4 wide', 'blocks' }, { '5 wide', 'five' }, { 'Columns', 'tall' } }, function(v) O.preset(v); end },
@@ -2088,13 +2152,13 @@ H.STEPS = {
         { { 'on', 'Macro names', 'ob_names' }, { 'on', 'Key numbers', 'ob_keys' }, { 'on', 'Empty buttons', 'ob_empty' }, { 'on', 'Ctrl and Alt words', 'ob_label' },
           { 'pick', 'Ability pictures', 'ob_pic', { { 'Job icon', 'job' }, { 'Buff icon', 'buff' } } }, { 'on', "Use this page for the game's Edit Macro", 'ob_medit' } } },
     { 'Party', { 'party_x' }, "A small card for everyone in your party, in their job's color, with MP and TP underneath. Click a card to target that person. The names here are pretend ones, so you can place it while alone.",
-        { { 'on', 'Show', 'party' }, { 'num', 'Size', 'party_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'on', 'Buffs beside each card', 'op_buffs' }, { 'on', 'OmniUI effect icons', 'omni_fx' }, { 'num', 'Fades past (yalms)', 'party_range', 5, 50, 1, '%.0f' } } },
+        { { 'on', 'Show', 'party' }, { 'num', 'Size', 'party_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'num', 'Thickness', 'party_thick', 0.5, 2.0, 0.1, '%.1fx' }, { 'on', 'Buffs beside each card', 'op_buffs' }, { 'on', 'OmniUI effect icons', 'omni_fx' }, { 'num', 'Fades past (yalms)', 'party_range', 5, 50, 1, '%.0f' } } },
     { 'Alliance', { 'alliance_x', 'ally2_x' }, "The two other parties, as tiles. Each tile fills with that person's health in their job's color. It gets a red edge when they are low and goes dark when they are down.",
-        { { 'on', 'Show', 'alliance' }, { 'num', 'Alliance 1 size', 'ally1_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'num', 'Alliance 2 size', 'ally2_scale', 0.5, 2.0, 0.05, '%.2fx' } } },
+        { { 'on', 'Show', 'alliance' }, { 'num', 'Alliance 1 size', 'ally1_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'num', 'Alliance 2 size', 'ally2_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'num', 'Thickness', 'ally_thick', 0.9, 2.0, 0.1, '%.1fx' } } },
     { 'Target', { 'target_x' }, "Who you have targeted, facing your own bar. Under it: how far, its level, what makes it attack, what it is casting, and every debuff on it with the time left.",
-        { { 'on', 'Show', 'target' }, { 'num', 'Size', 'target_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'num', 'Length', 'target_w', 160, 700, 10, '%.0f' }, { 'num', 'Debuff icon size', 'target_buff_scale', 0.6, 2.5, 0.05, '%.2fx' }, { 'on', 'Marker over your target', 'tarrow' }, { 'on', 'Level and how it aggros', 'mob_info' } } },
+        { { 'on', 'Show', 'target' }, { 'num', 'Size', 'target_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'num', 'Thickness', 'target_thick', 0.5, 2.0, 0.1, '%.1fx' }, { 'num', 'Length', 'target_w', 160, 700, 10, '%.0f' }, { 'num', 'Debuff icon size', 'target_buff_scale', 0.6, 2.5, 0.05, '%.2fx' }, { 'on', 'Marker over your target', 'tarrow' }, { 'on', 'Level and how it aggros', 'mob_info' } } },
     { "Target's target", { 'sub_x' }, "Who your target is looking at or fighting. It also shows who you are choosing when a macro asks you to pick someone.",
-        { { 'on', 'Show', 'subtarget' }, { 'num', 'Size', 'sub_scale', 0.6, 2.0, 0.05, '%.2fx' } } },
+        { { 'on', 'Show', 'subtarget' }, { 'num', 'Size', 'sub_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'num', 'Thickness', 'sub_thick', 0.8, 2.0, 0.1, '%.1fx' } } },
     { 'Menu tooltip', { 'tip_x', 'tipi_x' }, "What the game says about the choice you are on, and the card for an item you point at. They sit beside the menu. If they are in the way, drag them anywhere and they stay there.",
         { { 'on', 'Show', 'omni_tip' }, { 'pick', 'Where', 'tip_at', { { 'Beside the menu', 'menu' }, { 'Where I put it', 'mine' } }, function(v)
               local cg = cfg(); local SW, SH = E.screen();
@@ -2105,7 +2169,7 @@ H.STEPS = {
     { 'Skillchains', { 'sc_x' }, "When a weapon skill opens a skillchain, this shows when to follow it, which of your weapon skills chain and into what, and then the elements to magic burst with.",
         { { 'on', 'Show', 'fight_info' }, { 'num', 'Size', 'sc_size', 0.5, 2.0, 0.05, '%.2fx' }, { 'num', 'Background', 'sc_dark', 0, 1, 0.05, '%.2f' } } },
     { 'Enemy list', { 'enemy_x' }, "Everything fighting your party. It says ON YOU when a monster is attacking you, and shows what has landed on it with the time left. Click one to target it.",
-        { { 'on', 'Show', 'enemylist' }, { 'num', 'Size', 'enemy_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'num', 'Most shown', 'enemy_max', 1, 20, 1, '%.0f' } } },
+        { { 'on', 'Show', 'enemylist' }, { 'num', 'Size', 'enemy_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'num', 'Thickness', 'enemy_thick', 0.5, 2.0, 0.1, '%.1fx' }, { 'num', 'Most shown', 'enemy_max', 1, 20, 1, '%.0f' } } },
     { 'Cast bar', { 'cast_x' }, "The spell or item you are using, over a bar that fills up.",
         { { 'on', 'Show', 'castbar' }, { 'num', 'Size', 'cast_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'num', 'Length', 'cast_w', 120, 900, 10, '%.0f' }, { 'num', 'Thickness', 'cast_h', 1, 20, 1, '%.0f' } } },
     { 'Compass', { 'oc_x' }, "One line in place of the game's compass. Turn your camera now: N should come to the middle when you look north. OmniUI checks this by itself as you run around. If left and right are still swapped, press Swap.",
@@ -2119,12 +2183,12 @@ H.STEPS = {
         { { 'on', 'Show', 'loot_win' }, { 'num', 'Size', 'loot_scale', 0.5, 2.0, 0.05, '%.2fx' }, { 'on', 'Sound when you win', 'loot_voice' } } },
     { 'Damage meter', { 'om_x' }, "Your party's damage, in job colors. Click a name to see what it is made of. Its - button folds it to the top three, and that small one can be moved too.",
         { { 'num', 'Size', 'om_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'num', 'Players shown', 'om_rows', 1, 18, 1, '%.0f' }, { 'num', 'Background', 'om_dark', 0, 1, 0.05, '%.2f' }, { 'on', 'Damage a second', 'om_dps', true } } },
-    { 'Chat', { 'chat_x', 'chat2_x' }, "Drag the chat to move it, and drag the small corner at its top right to resize it. Combat text can have its own tab, kept out of All, or a second window beside the chat.",
+    { 'Chat', { 'chat_x', 'chat2_x' }, "Whatever is lit up can be moved: drag it where you want it. Drag the chat to move it, and drag the small corner at its top right to resize it. Combat text can have its own tab, kept out of All, or a second window beside the chat.",
         { { 'on', 'Show', 'chat' }, { 'on', "Hide the game's chat", 'hide_game_chat' }, { 'pick', 'Combat text', 'chat_combat', { { 'Own tab', 'tab' }, { 'Own window', 'window' }, { 'In All', 'all' } }, function(v) cfg().chat_split = v == 'window'; if v ~= 'tab' and tonumber(cfg().chat_tab) == C.CHAT_COMBAT then cfg().chat_tab = 1; end end }, { 'on', 'Always show the tabs', 'chat_tabs_always', true }, { 'on', 'Timestamps', 'chat_time', true }, { 'num', 'Text size', 'chat_size', 10, 32, 1, '%.0f' }, { 'num', 'Lines stay for (s)', 'chat_hold', 3, 60, 1, '%.0f' } } },
     { 'Timers', { 'timer_x' }, "Your ability and spell recasts, shortest first. It can also count down the debuffs you put on your target, so you know when to put them on again.",
-        { { 'on', 'Show', 'timers' }, { 'num', 'Size', 'timers_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'num', 'Most shown', 'timers_max', 1, 20, 1, '%.0f' }, { 'on', 'Abilities', 'timers_abils' }, { 'on', 'Spells', 'timers_spells' }, { 'on', 'Debuffs on your target', 'timers_mob', true } } },
+        { { 'on', 'Show', 'timers' }, { 'num', 'Size', 'timers_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'num', 'Thickness', 'timers_thick', 0.8, 2.0, 0.1, '%.1fx' }, { 'num', 'Most shown', 'timers_max', 1, 20, 1, '%.0f' }, { 'on', 'Abilities', 'timers_abils' }, { 'on', 'Spells', 'timers_spells' }, { 'on', 'Debuffs on your target', 'timers_mob', true } } },
     { 'Pet', { 'pet_x' }, "Your avatar, wyvern, automaton or beast, with its timers and what it is fighting. It only shows while you have one out.",
-        { { 'on', 'Show', 'petbar' }, { 'num', 'Size', 'pet_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'on', 'Ability timers', 'pet_recasts' }, { 'on', 'What it is fighting', 'pet_target' } } },
+        { { 'on', 'Show', 'petbar' }, { 'num', 'Size', 'pet_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'num', 'Thickness', 'pet_thick', 0.5, 2.0, 0.1, '%.1fx' }, { 'on', 'Ability timers', 'pet_recasts' }, { 'on', 'What it is fighting', 'pet_target' } } },
     { 'Gear strip', { 'strip_x' }, "The gear you are wearing. A piece that changes lights up in orange, so you can see a gear swap went through.",
         { { 'on', 'Show', 'strip_show' }, { 'pick', 'Rows', 'strip_cols', { { '1 row', 16 }, { '2 rows', 8 }, { '4 rows', 4 } } }, { 'num', 'Icon size', 'strip_icon', 16, 48, 1, '%.0f' }, { 'on', 'Only on a gear change', 'strip_swap_only', true } } },
     { 'Game menus', nil, "The next steps change things that are not OmniUI's own. Click a picture to have that look: it changes right away, and you can switch back any time. First, the game's menus and windows.",
@@ -2134,8 +2198,23 @@ H.STEPS = {
         { { 'on', 'Loading screen', 'omni_load' }, { 'on', 'Zone name when you arrive', 'omni_zone' } }, look = 'zone' },
     { 'Party Finder', nil, "Party Finder is a separate add-on. If you like, it can match: its colors, and its picture. This uses its own theme setting, and going back brings your old theme back.", {}, look = 'pf' },
     { 'All set', nil, "That is everything. Go back to any step with the marks along the top. Later on, /omni opens all the settings, /omni edit moves things, and Run installer, at the top of /omni, brings this back.",
-        { { 'on', 'Lock everything in place', 'locked', true } } },
+        { { 'on', 'Lock everything in place', 'locked', true } }, logo = true },
 };
+-- (after the installer: what you look at most first, the chat, your health, your party and who you fight; then the rest as it stands)
+do
+    local first, by, new, used = { 'Chat', 'Moving things', 'Your TP', 'Party', 'Target', "Target's target", 'Action bars', 'Action buttons', 'Your effects', 'Minimap', 'Enemy list', 'Cast bar', 'Timers' }, {}, {}, {};
+    for i, s in ipairs(H.STEPS) do by[s[1]] = s; if i <= 4 then new[i] = s; used[s] = true; end end
+    for _, n in ipairs(first) do new[#new + 1] = by[n]; used[by[n]] = true; end
+    for _, s in ipairs(H.STEPS) do if not used[s] then new[#new + 1] = s; end end
+    H.STEPS = new;
+end
+for _, s in ipairs(H.STEPS) do if s[1] == 'Game menus' or s[1] == 'Game letters' or s[1] == 'Changing zone' or s[1] == 'Party Finder' then s.skip = true; end end   -- (picked already, with Extend your theme; they are pages of /omni)
+local function shown_step(s) return not s.skip and (s.on == nil or s.on()) and true or false; end
+function H.step_from(n, d)                                           -- (the next one to show that way; nil: none)
+    local q = n + d;
+    while H.STEPS[q] and not shown_step(H.STEPS[q]) do q = q + d; end
+    return H.STEPS[q] and q or nil;
+end
 H.INSTALL = 4;                                                       -- (the first four are the installer: theme, bars, how far it goes, done)
 local function wrap(px, str, room)
     local out, line = {}, '';
@@ -2159,7 +2238,8 @@ local function card(dl, x, y, W, HH, low)                                 -- (th
         local v0 = 0; if low then v0, v1 = 0.42, 1; end
         -- (a narrow one: the part with the moon)
         DL.I(dl, t.ptr, x, y, x + W, y + HH, u0, v0, u1, v1, U4(1, 1, 1, 1));
-        local p, q = U4(0.023, 0.052, 0.099, 0.30), U4(0.023, 0.052, 0.099, 0.62);
+        local pl = OMNI_THEME and OMNI_THEME.id == 'pearl';          -- (Pearl's light washes cover far more than the dark ones: thin, or her forest is gone)
+        local p, q = U4(0.023, 0.052, 0.099, pl and 0.06 or 0.30), U4(0.023, 0.052, 0.099, pl and 0.20 or 0.62);
         DL.RFM(dl, x, y, x + W, y + HH * 0.42, p, p, q, q); DL.RF(dl, x, y + HH * 0.42, x + W, y + HH, q, 0);   -- (darker behind the words)
     end
     DL.R(dl, x, y, x + W, y + HH, U4(0, 0, 0, 1), 0, 0, 1);
@@ -2221,6 +2301,18 @@ function H.setrows(dl, list_, pre, x, y, W, k, lab)                  -- (a piece
         O.words(dl, 'omni', 14.5 * k, row[2], x, yy + 5 * k, WH, 1, 0, ((lab or 188) - 8) * k);
         local id = pre .. i;
         if row[1] == 'num' then num_row(dl, row, id, cx, yy, cw, k);
+        elseif row[1] == 'hue' then                                  -- (a strip of colours; a click makes it yours)
+            local n = 18;
+            local cwd = floor(min(cw, 430 * k) / n);
+            for j = 1, n do
+                local c = O.hue(j);
+                local bx = cx + (j - 1) * cwd;
+                local hit, hov = press(id .. '_' .. j, bx, yy, cwd - 2, 28 * k);
+                DL.RF(dl, bx, yy, bx + cwd - 2, yy + 28 * k, (YUI_U4K or U4)(c[1], c[2], c[3], 1), 0);
+                local on = cg.ob_tint == 'own' and (tonumber(cg.ob_hue) or 1) == j;
+                if on or hov then DL.R(dl, bx - 1, yy - 1, bx + cwd - 1, yy + 28 * k + 1, (YUI_U4K or U4)(1, 1, 1, 1), 0, 0, on and 3 or 1); end
+                if hit then cg.ob_hue, cg.ob_tint = j, 'own'; H.dirty = os.clock(); end
+            end
         elseif row[1] == 'do' then if tag(dl, id, cx, yy, 110 * k, 28 * k, row[3], 1.1 * k) then row[4](); H.dirty = os.clock(); end
         else
             local list, v = row[4], cg[row[3]];
@@ -2236,7 +2328,7 @@ end
 local function kept() if H.dirty and os.clock() - H.dirty > 1 then H.dirty = nil; E.save(); end end
 -- /omni: every piece on the left, its settings on the right. The rest of the old settings are one button away.
 local GENERAL = { 'General', nil, "The whole look at once. Changes show right away and are saved by themselves.",
-    { { 'num', 'Size of everything', 'scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' } } }, { 'on', 'OmniUI effect icons', 'omni_fx' },
+    { { 'num', 'Size of everything', 'scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' }, { 'My own', 'own' } } }, { 'hue', 'Your own color', 'ob_hue' }, { 'on', 'OmniUI effect icons', 'omni_fx' },
       { 'on', 'Loading screen', 'omni_load' }, { 'on', 'Zone name when you arrive', 'omni_zone' }, { 'on', 'Training regime on screen', 'omni_valor' }, { 'on', 'Magic bursts on screen', 'omni_burst' },
       { 'on', 'Party health in job color', 'omni_jobhp' }, { 'on', 'Menus in OmniUI style', 'game_menus' }, { 'num', 'Menu size', 'gm_scale', 0.6, 2.0, 0.05, '%.2fx' }, { 'on', "The game's own top bar", 'omni_helpbar', true }, { 'on', "OmniUI's letters in the game's windows", 'omni_letters' }, { 'on', 'Lock everything in place', 'locked', true } } };
 function H.zone_failed() H.nozone = true; end
@@ -2285,7 +2377,7 @@ function H.panel()
     front('settings');
     window('OmniUI Settings##omni_settings', 'op_x', 'op_y', W, HH, function(SW, SH) return (SW - W) / 2, (SH - HH) * 0.35; end, function(dl, x, y)
         card(dl, x, y, W, HH);
-        DL.RF(dl, x + 13, y + 69 * k, x + W - 13, y + HH - 58 * k, U4(0.028, 0.064, 0.121, 0.55), 0);
+        DL.RF(dl, x + 13, y + 69 * k, x + W - 13, y + HH - 58 * k, U4(0.028, 0.064, 0.121, (OMNI_THEME and OMNI_THEME.id == 'pearl') and 0.20 or 0.55), 0);
         local lite, deep = O.job();
         two(dl, 42 * k, 'OMNIUI', x + 26 * k, y + 16 * k, lite, 1);
         O.words(dl, 'omni', 13 * k, 'Version ' .. tostring(addon and addon.version or '') .. '.  Type /omni to open or close this', x + 158 * k, y + 32 * k, GREY, 1, 0);
@@ -2378,8 +2470,10 @@ function pieces()
         if cfg().bu_who == nil then cfg().bu_who = 'me'; end
         H.bup = H.bup or { 'bu_x', 'Magic burst', { { 'num', 'Size', 'bu_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'pick', 'Whose', 'bu_who', { { 'Mine', 'me' }, { 'My party too', 'party' } } } }, { 'on', 'Show', 'omni_burst' } };
         t[#t + 1] = H.bup;
-        H.gmsp = H.gmsp or { 'gms_x', 'Spells and skills', {} };
+        H.gmsp = H.gmsp or { 'gms_x', 'Action menu lists', {} };
         t[#t + 1] = H.gmsp;
+        H.gmp = H.gmp or { { 'gmi_x', 'Items', {} }, { 'gmc_x', 'Main menu lists', {} } };
+        for _, p in ipairs(H.gmp) do t[#t + 1] = p; end
         for b = 0, O.X and 6 or -1 do
             local on = b == 0 and 'ox_cross' or 'ox' .. b;
             if cfg()[on] == true then
@@ -2463,7 +2557,7 @@ function H.edit()
         if g[1] == 'v' then DL.L(fg, g[2], 0, g[2], SH, U4(lite[1], lite[2], lite[3], 0.9), 1.2); else DL.L(fg, 0, g[2], SW, g[2], U4(lite[1], lite[2], lite[3], 0.9), 1.2); end
     end
     local nr = sel and #sel[3] or 0;
-    local HH = floor((104 + rows * 31 + (sel and 88 or 0) + nr * 40 + 58) * k);
+    local HH = floor((104 + rows * 31 + (sel and 88 or 0) + nr * 40 + 98) * k);
     local go = nil;
     H.incard = true;
     front('edit');
@@ -2501,6 +2595,8 @@ function H.edit()
             if tag(dl, 'e_mid', x + 16 * k, by, cw, 30 * k, 'Center it', 1.05 * k) and r then cg[kx] = floor((SW - r[3]) / 2); H.dirty = os.clock(); end
             if tag(dl, 'e_back', x + 22 * k + cw, by, cw, 30 * k, 'Put back', 1.05 * k) then if kx == 'chat_x' or kx == 'chat2_x' then cg[kx], cg[ky] = kx == 'chat_x' and 20 or 660, floor(SH - 330 * k); elseif kx == 'om_x' then cg[kx], cg[ky] = floor(SW - 440 * k), floor(SH - 320 * k); else cg[kx], cg[ky] = -1, -1; end H.dirty = os.clock(); end
         end
+        local ly = y + HH - 86 * k;                                  -- (what happens to it all once you are done here)
+        if tag(dl, 'e_lock', x + 16 * k, ly, W - 32 * k, 32 * k, cg.locked and 'Everything locks when you press Done' or 'Lock everything when I am done', 1.05 * k, cg.locked == true) then cg.locked = not cg.locked; H.dirty = os.clock(); end
         local by = y + HH - 46 * k;
         if tag(dl, 'e_grid', x + 16 * k, by, 90 * k, 34 * k, 'Grid', 1.1 * k, cg.oe_grid ~= false) then cg.oe_grid = cg.oe_grid == false; H.dirty = os.clock(); end
         if tag(dl, 'e_set', x + 112 * k, by, 100 * k, 34 * k, 'Settings', 1.1 * k) then go = 'set'; end
@@ -2590,11 +2686,11 @@ function H.walk()                                                    -- (drawn l
             if t then DL.I(dl, t.ptr, x + 14, y + 32 * k, x + W - 14, y + 32 * k + ban, 0, 0, 1, 1, U4(1, 1, 1, 1)); end
         end
         local gp = 3 * k;                                            -- (a mark for each step: done, this one, to come; click one to go there)
-        local first, last = 1, H.INSTALL;                            -- (the installer's picks; after them, the pieces one by one)
-        if n > last then first, last = last + 1, #H.STEPS; end
-        local mw = (W - 52 * k + gp) / (last - first + 1);
-        for i = first, last do
-            local mx = x + 26 * k + (i - first) * mw;
+        local go_to, at_ = {}, 1;                                    -- (one line of them, from the first to the last)
+        for i, s in ipairs(H.STEPS) do if shown_step(s) or i == n then go_to[#go_to + 1] = i; if i == n then at_ = #go_to; end end end
+        local mw = (W - 52 * k + gp) / #go_to;
+        for q, i in ipairs(go_to) do
+            local mx = x + 26 * k + (q - 1) * mw;
             local hit, hov = press('st' .. i, mx, y + 10 * k, mw - gp, 16 * k);
             local c = i == n and lite or i < n and deep or { 0.13, 0.30, 0.42 };
             local u = hov and 1.25 or 1;
@@ -2605,26 +2701,22 @@ function H.walk()                                                    -- (drawn l
         local one, rest = st[1]:match('^(.* )(%S+)$');               -- (its last word in the theme's colour)
         if one then local tw = O.words(dl, 'omnihead', 40 * k, one, x + 26 * k, y + ban + 36 * k, WH, 1, 0); O.words(dl, 'omnihead', 40 * k, rest, x + 26 * k + tw, y + ban + 36 * k, lite, 1, 0);
         else two(dl, 40 * k, st[1], x + 26 * k, y + ban + 36 * k, lite, 1, W - 130 * k); end
-        O.words(dl, 'omni', 13 * k, (n - first + 1) .. ' of ' .. (last - first + 1), x + W - 26 * k, y + ban + 52 * k, GREY, 1, 1);
+        O.words(dl, 'omni', 13 * k, at_ .. ' of ' .. #go_to, x + W - 26 * k, y + ban + 52 * k, GREY, 1, 1);
         for i, t in ipairs(lines) do O.words(dl, 'omni', 14 * k, t, x + 26 * k, y + ban + 88 * k + (i - 1) * 20 * k, SOFT, 1, 0); end
         if lh > 0 then O.looks.draw(dl, st.look, x + 26 * k, y + top, W - 52 * k, k); end
         H.setrows(dl, st[4], 'w' .. n .. '_', x + 26 * k, y + top + lh, W - 52 * k, k);
         if gone then O.words(dl, 'omni', 12.5 * k, 'Turned off, or nothing to show here right now.', x + 26 * k, y + HH - 80 * k, GREY, 1, 0); end
         local by, bh = y + HH - 54 * k, 36 * k;
-        if n > 1 and tag(dl, 'w_back', x + 26 * k, by, 100 * k, bh, 'Back', 1.15 * k) then go = n - 1; end
-        if n == H.INSTALL then
-            if tag(dl, 'w_next', x + W - 366 * k, by, 190 * k, bh, 'Fine-tune every piece', 1.1 * k) then go = n + 1; end
-            if tag(dl, 'w_done', x + W - 166 * k, by, 140 * k, bh, 'Done', 1.15 * k, true) then go = 'end'; end
-        elseif n < #H.STEPS then
+        local back, next_ = H.step_from(n, -1), H.step_from(n, 1);
+        if back and tag(dl, 'w_back', x + 26 * k, by, 100 * k, bh, 'Back', 1.15 * k) then go = back; end
+        if next_ then
             if tag(dl, 'w_skip', x + W - 306 * k, by, 130 * k, bh, 'Finish now', 1.1 * k) then go = 'end'; end
-            if tag(dl, 'w_next', x + W - 166 * k, by, 140 * k, bh, 'Next', 1.15 * k, true) then go = n + 1; end
+            if tag(dl, 'w_next', x + W - 166 * k, by, 140 * k, bh, 'Next', 1.15 * k, true) then go = next_; end
         elseif tag(dl, 'w_done', x + W - 166 * k, by, 140 * k, bh, 'Done', 1.15 * k, true) then go = 'end'; end
     end, true);
     H.incard = false;
     if go == 'end' then H.finish();
     elseif go then
-        local d = go < n and -1 or 1;                                -- (a step about bars you don't use: past it)
-        while H.STEPS[go] and H.STEPS[go].on and not H.STEPS[go].on() and H.STEPS[go + d] do go = go + d; end
         cg.os_step = go; E.save(); H.dirty = nil;
     elseif H.dirty and os.clock() - H.dirty > 1 then H.dirty = nil; E.save(); end
 end
@@ -2666,7 +2758,7 @@ function H.frame()                                                   -- (each fr
         end
         if me ~= 0 then H.fresh = nil; local ok, err = pcall(H.start); if not ok then H.walk_on = false; cfg().omni_setup = true; E.err('omnihud setup', err); end end
     end
-    if E.editing() then local ok, err = pcall(H.list_edit); if not ok then E.err('omnihud lists', err); end end
+    if E.editing() then local ok, err = pcall(H.list_edit); if not ok then E.err('omnihud lists', err); end if not H.walking() then ok, err = pcall(H.places_edit); if not ok then E.err('omnihud places', err); end end end
     do local ok, err = pcall(H.burst); if not ok then bu = nil; E.err('omnihud burst', err); end end
     do local ok, err = pcall(H.valor_flash); if not ok then H.vf = nil; E.err('omnihud regime', err); end end
     if on then local ok, err = pcall(H.compass); if not ok then E.err('omnihud compass', err); end end
@@ -2717,7 +2809,7 @@ function H.init(env, bars)
     if cfg().omni_map ~= false then Z.map_x = { 'ow_size', 0.5, 2.5 }; end
     Z.oy_x, Z.ot_x, Z.oc_x = { 'oy_size', 0.5, 2.5 }, { 'ot_size', 0.5, 2.5 }, { 'oc_size', 0.5, 2.5 };
     N.tip_x, Z.tip_x, N.tipi_x, Z.tipi_x = 'Menu tooltip', { 'tip_size', 0.5, 2.5 }, 'Item card', { 'tip_size', 0.5, 2.5 };
-    N.gms_x = 'Spells and skills';
+    N.gms_x, N.gmi_x, N.gmc_x = 'Action menu lists', 'Items', 'Main menu lists';
     N.bu_x, Z.bu_x = 'Magic burst', { 'bu_size', 0.5, 2.5 };
     N.vf_x, Z.vf_x = 'Training regime', { 'vf_size', 0.5, 2.5 };
     N.sc_x, Z.sc_x = 'Skillchain', { 'sc_size', 0.5, 2.0 };

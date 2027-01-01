@@ -20,7 +20,20 @@ O.DEEP, O.BLUE, O.LITE, O.EDGE = { 0.031, 0.075, 0.149 }, { 0.047, 0.106, 0.196 
 for _, p in ipairs(JOB) do OMNI_THEME.keep(rgb(p[1])); OMNI_THEME.keep(rgb(p[2])); end   -- (a job's colours are the same in every theme)
 O.ORANGE = { rgb('ff9d2e'), rgb('d05a00') };
 local job_at, job_c = -9, nil;
+O.HUES = { { 1, 0.27, 0.27 }, { 1, 0.45, 0.20 }, { 1, 0.62, 0.18 }, { 1, 0.80, 0.22 }, { 0.93, 0.95, 0.28 }, { 0.68, 0.95, 0.28 }, { 0.36, 0.90, 0.36 }, { 0.26, 0.88, 0.62 }, { 0.26, 0.88, 0.86 }, { 0.32, 0.76, 1 },
+    { 0.36, 0.58, 1 }, { 0.50, 0.46, 1 }, { 0.68, 0.45, 1 }, { 0.86, 0.45, 1 }, { 1, 0.45, 0.86 }, { 1, 0.45, 0.62 }, { 0.80, 0.84, 0.90 }, { 0.78, 0.60, 0.42 } };
+function O.hue(n) return O.HUES[max(1, min(#O.HUES, floor(tonumber(n) or 1)))]; end
+local theme_o, own_now = { { unpack(O.ORANGE[1]) }, { unpack(O.ORANGE[2]) } }, 0;
+local function own_color()                                           -- (Highlights > My own: in the place of the theme's, everywhere it is used)
+    local want = cfg().ob_tint == 'own' and max(1, min(#O.HUES, floor(tonumber(cfg().ob_hue) or 1))) or 0;
+    if want == own_now then return; end
+    own_now = want;
+    local a, c = theme_o[1], theme_o[2];
+    if want > 0 then a = O.HUES[want]; c = { a[1] * 0.72, a[2] * 0.62, a[3] * 0.72 }; OMNI_THEME.keep(a); OMNI_THEME.keep(c); end
+    for i = 1, 3 do O.ORANGE[1][i], O.ORANGE[2][i] = a[i], c[i]; end
+end
 function O.job()                                                     -- (your job's colours: light, dark)
+    own_color();
     if cfg().ob_tint ~= 'job' then return O.ORANGE[1], O.ORANGE[2]; end
     if job_c and os.clock() - job_at < 1 then return job_c[1], job_c[2]; end
     local j = 0;
@@ -900,7 +913,7 @@ function O.rows(switch, slider, pick, hint, press)
     pick('##yui_obsh', 'Show them', 'ob_show', { { 'always', 'Always' }, { 'hold', 'While Ctrl or Alt is held' } });
     pick('##yui_obpic', 'Ability pictures', 'ob_pic', { { 'job', 'Job icon' }, { 'buff', 'Buff icon' } });
     switch('##yui_objh', 'Party health in job colors', 'omni_jobhp', 'Every job has its own color.');
-    pick('##yui_obti', 'Highlights', 'ob_tint', { { 'orange', 'Theme color' }, { 'job', 'My job' } });
+    pick('##yui_obti', 'Highlights', 'ob_tint', { { 'orange', 'Theme color' }, { 'job', 'My job' }, { 'own', 'My own' } });
     slider('##yui_ob1s', 'Ctrl size', 'ob1_size', 0.4, 2.5, 0.05, '%.2fx');
     slider('##yui_ob2s', 'Alt size', 'ob2_size', 0.4, 2.5, 0.05, '%.2fx');
     slider('##yui_obg', 'Space between', 'ob_gap', 0, 30, 1, '%.0f');

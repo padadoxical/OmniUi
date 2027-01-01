@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.43
+## New in 0.9.44
 
-- **L2 + R2 is four buttons:** A row of four under R1's, on the face buttons. The D-pad is free again while you hold both.
-- **Turn your macro page from any layout of macros:** Hold L2 + R2 and press up or down. It always works now, on every page.
-- **Clear takes the picture too:** Press Clear, then Save, and the button is completely empty. If only a picture is left on a button, Clear removes it right away.
-- **L2 + R2 no longer turns your macro page:** Up and down with both triggers held are only buttons now. If there is a macro on them it runs, and nothing else happens.
-- **The D-pad moves your menus again:** When a game menu is up, the whole controller belongs to it, even with /omni or the installer open beside it.
-- **No more stuck triggers:** Letting go of L2, R2 or R1 while a menu was open could leave it held for OmniUI. It no longer does.
-- **CrossBar shows everything:** L2 on the left, R2 on the right, with R1 and L2 + R2 between them. A whole macro page is always in view, and the one you hold lights up with a frame.
-- **R1 has its own four:** Hold R1 with a face button for four more macros. R1 still does its own job in the game. You can turn the row off in Configuration.
+- **Cancel your buffs:** Right-click an effect to cancel it. The one under the game's own cursor is ringed, so you can see it from the keyboard or controller too.
+- **Move the game's lists:** Items, spells and trusts each have a piece of their own in Edit layout. Drag it and the real list opens there.
+- **The party list drags from anywhere:** You can take hold of any card now, not only the gaps. The same goes for the alliance, enemy list and treasure.
+- **Lock button in Edit layout:** Locks everything in place when you press Done.
+- **Macros fire as you press:** The first line goes out at once, with the rest right behind it.
+- **Bar thickness:** Health, TP, party, alliance, target, enemies, timers and pet each have a Thickness slider.
+- **Pick your own color:** Under General, Look, or in the installer.
+- **A bar that never changes:** Any extra bar, or the L2 + R2 row, can stay the same in every macro book and page.
 
 ## In the game
 
@@ -63,7 +63,7 @@ Load only one full interface add-on at a time.
 |---|---|
 | ![Edit buttons](docs/img/edit-buttons.jpg) | **Action bars.** Your Ctrl and Alt macros with recast times. Edit the macro and choose from more than 400 icons on one page. |
 | ![Settings](docs/img/settings.jpg) | **One settings window.** Everything is under `/omni`, and changes show right away. |
-| ![Installer](docs/img/extend.jpg) | **Installer.** Pick your theme, your bars and how far the theme goes. Then fine-tune each piece if you like. |
+| ![Installer](docs/img/extend.jpg) | **Installer.** Pick your theme, your bars and how far the theme goes. Then it goes through every piece on your screen, one at a time. Finish any time. |
 | ![Icons](docs/img/icons.jpg) | **More than 400 painted icons** for buttons, lists and effects. |
 | ![Away screen](docs/img/afk.jpg) | **Away screen.** One for each theme, with the time, your zone, and a card for each tell or invite. |
 | ![Loading screen](docs/img/loading.jpg) | **Loading screen and zone names.** |
