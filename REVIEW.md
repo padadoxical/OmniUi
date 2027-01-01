@@ -39,6 +39,8 @@ Commands, through the game's own command line:
 | `/addon ...` | You press Install, reload or a theme button | `omniinstall.lua`, `omnipages.lua`, `omnilooks.lua` |
 | `/bes off` | Once, if VanaMaps is loaded, so two monster cards do not show | `omnimob.lua` |
 
+**The HotBar and CrossBar are the same thing with more keys.** Up to 20 buttons are the macros on the game's open page. The bars have more places than that, so the rest are extra buttons kept in OmniUI's settings: a name and up to 6 lines, the same size as a game macro. Both kinds run through the same code (`omnikeys.lua`, `X.press`): one press plays one macro once. Nothing repeats, and nothing is chosen for the player. Keys are bound through VanaCore's own key binds.
+
 Choices made with the mouse in a restyled menu go to the game through VanaCore's `vana.gameui.press`.
 
 ## What it changes in the game's memory
