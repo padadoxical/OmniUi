@@ -10,8 +10,9 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.54
+## New in 0.9.55
 
+- **Magic burst in your theme's color:** The MAGIC BURST! callout is all red in Pearl and all green in Chad.
 - **DirectX 12 in the setup:** OmniUI's menus need the game to run on DirectX 12. The setup now checks for it, right after the theme, and can turn it on. With DirectX 12 running already, the page does not show.
 - **Away screen in Chad and Pearl:** The game shows through the middle now, as it does in Omni, so you can see you are still in it. The faint square around the characters is gone.
 - **No update card in a fight:** The update card and its chat line wait until nobody in your party has fought for 20 seconds. Healers and mages who never draw a weapon saw it in the middle of a fight.
@@ -19,7 +20,6 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 - **Magic burst callout:** MAGIC BURST! slams in big, beats twice and is gone, with your damage and the spell under it. Size and place are yours in /omni edit. If one does not show, /omni burst says why.
 - **Import brings everything:** A few switches that were off on the other character stayed off after an import, the zone screens among them. Every setting now ends up the same as where it came from.
 - **Zone names in Chad and Pearl:** The picture behind the name is an outline of crystals or mushrooms now, with no box, so the name stands out.
-- **Linkpearls you have on:** The linkpearl you have equipped is blue in your bag, in trades and in shops.
 
 ## In the game
 

@@ -357,7 +357,8 @@ function H.burst()
         local w1, w2 = O.width('omnihead', px, 'MAGIC '), O.width('omnihead', px, 'BURST!');
         local tx, ty = cx - (w1 + w2) / 2, cy - px * 0.53;
         local mix = { hi[1] + (1 - hi[1]) * hit, hi[2] + (1 - hi[2]) * hit, hi[3] + (1 - hi[3]) * hit };
-        O.words(dl, 'omnihead', px, 'MAGIC ', tx, ty, WH, a, 0);
+        local own = OMNI_THEME and OMNI_THEME.id ~= 'omni';          -- (Chad: green, Pearl: red, both words and the number)
+        O.words(dl, 'omnihead', px, 'MAGIC ', tx, ty, own and mix or WH, a, 0);
         O.words(dl, 'omnihead', px, 'BURST!', tx + w1, ty, mix, a, 0);
         local up = min(1, max(0, age - LAND) / 0.30);                -- (the number runs up to what it did)
         local b = a * min(1, max(0, age - LAND * 0.6) / 0.10);
@@ -365,11 +366,11 @@ function H.burst()
         local word, all = f.what:upper(), commas(f.n);
         local nw = O.width('omnihead', big, all);
         local x0 = cx - (nw + 7 * k + O.width('omnihead', small, word)) / 2;   -- (in the middle, by its last number: it holds still while it runs)
-        O.words(dl, 'omnihead', big, commas(up >= 1 and f.n or f.n * (1 - (1 - up) ^ 3)), x0, y + 84 * k, WH, b, 0);
+        O.words(dl, 'omnihead', big, commas(up >= 1 and f.n or f.n * (1 - (1 - up) ^ 3)), x0, y + 84 * k, own and hi or WH, b, 0);
         O.words(dl, 'omnihead', small, word, x0 + nw + 7 * k, y + 101 * k, hi, b, 0);
         local under = f.name or '';
         if (f.who or '') ~= '' then under = f.who .. (under ~= '' and '   ' .. under or ''); end
-        if under ~= '' then O.words(dl, 'omni', 15 * k, under, cx, y + 127 * k, { 0.55, 1.0, 0.80 }, b, 0.5); end
+        if under ~= '' then O.words(dl, 'omni', 15 * k, under, cx, y + 127 * k, own and WH or { 0.55, 1.0, 0.80 }, b, 0.5); end
         return W, HH;
     end);
 end
