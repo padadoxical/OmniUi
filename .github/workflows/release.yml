@@ -22,7 +22,7 @@ jobs:
           if gh release view "v$V" >/dev/null 2>&1; then echo "$V is already out"; exit 0; fi
           zip -q -r -9 OmniUI.zip omniui
           {
-            echo "A full interface for CatsEyeXI on VanaCore. It has not been reviewed by CatsEyeXI staff yet: check the server's [addon policy](https://new.catseyexi.com/addon-policy) before you use it. Reviewers: [what it sends, reads and writes](https://github.com/padadoxical/OmniUi/blob/main/REVIEW.md)."
+            echo "A full interface for CatsEyeXI on VanaCore. It has not been reviewed by the VanaCore team yet: check the server's [addon policy](https://new.catseyexi.com/addon-policy) before you use it. Reviewers: [what it sends, reads and writes](https://github.com/padadoxical/OmniUi/blob/main/REVIEW.md)."
             echo
             awk '/^## New in/{p=1;print;next} /^## /{p=0} p' README.md
             echo "## Install"

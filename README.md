@@ -2,7 +2,7 @@
 
 # OmniUI
 
-> **Version 1.0.** Not reviewed by CatsEyeXI staff yet. Check the server's [addon policy](https://new.catseyexi.com/addon-policy) before you use it. Reviewers: [what it sends, reads and writes](REVIEW.md).
+> **Version 1.0.** Not reviewed by the VanaCore team yet. Check the server's [addon policy](https://new.catseyexi.com/addon-policy) before you use it. Reviewers: [what it sends, reads and writes](REVIEW.md).
 
 A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore client). It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.
 
