@@ -209,6 +209,12 @@ function O.set_icon(id, pic)                                         -- (nil: by
     if n then if type(cfg().ob_byname) ~= 'table' then cfg().ob_byname = {}; end cfg().ob_byname[n] = pic; end   -- (and that spell or ability has it everywhere)
     E.save();
 end
+function O.drop_icon(id)                                             -- (a button emptied: its own picture goes too. What you picked for that spell or ability elsewhere stays)
+    if id >= 100 then local s = O.X.slot(id); if s and s.p then O.X.put(id, s.n, s.l, nil); end return; end
+    local t = cfg().ob_icons;
+    if type(t) == 'table' then t[ikey(id)], t['n.#' .. id] = nil, nil; if (C.MB.names[id] or '') == '' then t[nkey(id)] = nil; end end
+    E.save();
+end
 local function load(pic, s)                                          -- ('jobs/war', 'basic/fire', 'custom/mine.png')
     local dir, name = pic:match('^(%a+)/(.+)$');
     if dir == 'custom' then return E.tex('custom/' .. name); elseif dir == 'mine' then return E.tex('mine/' .. name .. '.png'); end
@@ -591,6 +597,7 @@ local function draft(id, bk, pg)
     end
     return d;
 end
+local function blank(d) if (d.name[1] or ''):find('%S') then return false; end for l = 1, 6 do if (d.lines[l][1] or ''):find('%S') then return false; end end return true; end
 local function changed(d) if d.name[1] ~= d.name0 or d.pasted then return true; end for l = 1, 6 do if d.lines[l][1] ~= d.plain[l] then return true; end end return false; end
 local function said(t, bad) MF.said, MF.bad, MF.at = t, bad, os.clock(); end
 function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
@@ -660,7 +667,7 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
                 end
             end
             if fine then fine, why = C.mb_save(e); end
-            if fine then MF.drafts[id] = nil; said('Saved.'); else said('Not saved: ' .. tostring(why), true); end
+            if fine then if blank(d) then O.drop_icon(id); end MF.drafts[id] = nil; said('Saved.'); else said('Not saved: ' .. tostring(why), true); end
         end
     end
     if tag(dl, 'mac_test', x + bw + g, yy, bw, bh, 'Try it', 1.15 * k) then
@@ -685,7 +692,8 @@ function O.macro_form(dl, x, y, W, H, k, id, bk, pg)
     end
     if tag(dl, 'mac_clear', x + 2 * (bw + g), yy, bw, bh, 'Clear', 1.05 * k) then
         d.name = { '' }; for l = 1, 6 do d.lines[l] = { '' }; end
-        said('Emptied. Press Save to keep it that way.');
+        if changed(d) then said('Emptied, its picture too. Press Save to keep it that way.');
+        else O.drop_icon(id); said('Emptied.'); end                  -- (no macro on it already: only a picture left)
     end
     yy = yy + bh + floor(9 * k);
     local fresh = MF.said and os.clock() - MF.at < 5;

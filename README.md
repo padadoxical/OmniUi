@@ -10,8 +10,9 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.41
+## New in 0.9.42
 
+- **Clear takes the picture too:** Press Clear, then Save, and the button is completely empty. If only a picture is left on a button, Clear removes it right away.
 - **L2 + R2 no longer turns your macro page:** Up and down with both triggers held are only buttons now. If there is a macro on them it runs, and nothing else happens.
 - **The D-pad moves your menus again:** When a game menu is up, the whole controller belongs to it, even with /omni or the installer open beside it.
 - **No more stuck triggers:** Letting go of L2, R2 or R1 while a menu was open could leave it held for OmniUI. It no longer does.
@@ -19,7 +20,6 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 - **R1 has its own four:** Hold R1 with a face button for four more macros. R1 still does its own job in the game. You can turn the row off in Configuration.
 - **The game keeps its controller commands:** The CrossBar only takes a press when you have a macro on that button. L1 and R1 stay the game's, and an empty button does what it always did.
 - **Turn the page like in the game:** Hold a trigger and press up or down on the D-pad when those have no macro. Or let L1 and R1 do it, in Configuration.
-- **Every button follows your macro page:** New extra buttons change with both your macro book and its page.
 
 ## In the game
 
