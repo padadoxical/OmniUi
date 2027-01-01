@@ -10,7 +10,7 @@ local WH, GREY, SOFT, RED = { 1, 1, 1 }, { 0.62, 0.66, 0.74 }, { 0.80, 0.85, 0.9
 local BARS, MOST, SIZE = 6, 12, 68;
 local function most(b) return b == 1 and 20 or MOST; end              -- (bar 1 is your macro page: Ctrl's ten, then Alt's ten)
 X.SHAPES = { { 12, '12 wide' }, { 10, '10 wide' }, { 6, '6 wide' }, { 5, '5 wide' }, { 4, '4 wide' }, { 3, '3 wide' }, { 2, '2 wide' }, { 1, '1 wide' } };
-X.DEFAULTS = { ob_use = true, ox_cross = false, ox0_size = 1.0, ox0_sets = 1, ox0_show = 'always', ox0_pad = 'ps', ox0_set = 1, ox0_look = 'one', ox0_lr = 'game', ox0_r1 = true };
+X.DEFAULTS = { ob_use = true, ox_cross = false, ox0_size = 1.0, ox0_sets = 1, ox0_show = 'always', ox0_pad = 'ps', ox0_type = 'auto', ox0_set = 1, ox0_look = 'one', ox0_lr = 'game', ox0_r1 = true };
 for b = 1, BARS do X.DEFAULTS['ox' .. b], X.DEFAULTS['ox' .. b .. '_n'], X.DEFAULTS['ox' .. b .. '_shape'], X.DEFAULTS['ox' .. b .. '_size'], X.DEFAULTS['ox' .. b .. '_show'] = false, 12, (b == 2 or b == 3) and 6 or 12, 1.0, 'always'; end
 
 ------------------------------------------------------------------ the buttons: bar b (1 to 6) button k (0 to 11) is 100 b + k; the cross
@@ -419,7 +419,16 @@ end
 X.PAD = { [0] = { 0, 'Up' }, { 2, 'Left' }, { 3, 'Right' }, { 1, 'Down' }, { 15, 'Triangle', 'Y' }, { 14, 'Square', 'X' }, { 13, 'Circle', 'B' }, { 12, 'Cross', 'A' } };   -- (button k: the control's number, its name)
 X.ROW1 = { [0] = 5, 4, 6, 7 };                                       -- (R1's four, left to right: the face buttons)
 local AT = {}; for k = 0, 7 do AT[X.PAD[k][1]] = k; end
-function X.pad_word(k) local q = X.PAD[k]; return cfg().ox0_pad == 'xbox' and q[3] or q[2]; end
+-- An Xbox controller's letters, or a PlayStation one's signs: as it was picked, or by the one that is plugged in
+function X.xbox()
+    local t = cfg().ox0_type;
+    if t == 'xbox' or t == 'ps' then return t == 'xbox'; end
+    local g = C.pad_game and C.pad_game() or {};
+    if g.ps and not (g.xb and g.x) then return false; end
+    if g.xb or g.x then return true; end
+    return cfg().ox0_pad == 'xbox';                                  -- (none plugged in: as it was before)
+end
+function X.pad_word(k) local q = X.PAD[k]; return X.xbox() and q[3] or q[2]; end
 local P = { l = 0, r = 0, held = {}, lock = {}, run_at = {} };
 X.P = P;
 function X.cross_on() return cfg().ox_cross == true and cfg().macrobar ~= false and O.on(); end
@@ -448,8 +457,8 @@ local function control(n, down)                                      -- (one con
         local B = C.padbtn and C.padbtn() or {};
         if h == 0 or n < 4 or n == 8 or n == 9 or not AT[n] or n == (B.x_ok or 12) or n == (B.x_back or 13) then return false; end
         local id = 1000 + 100 * (X.set_now() - 1) + 10 * (h - 1) + AT[n];   -- (any other button with a macro is still yours: the game's answer to it is its main menu)
-        if C.mb_picking and C.mb_picking() then if O.what(X.real(id)).kind == 'empty' then return false; end
-        elseif not X.press(id) then return false; end
+        if C.mb_picking and C.mb_picking() then if h ~= 3 and O.what(X.real(id)).kind == 'empty' then return false; end
+        elseif not X.press(id) and h ~= 3 then return false; end
         P.lock[n] = true;
         return true;
     end
@@ -468,8 +477,8 @@ local function control(n, down)                                      -- (one con
         X.page_turn(n == 0 and 'up' or 'down');
     elseif AT[n] then
         if not X.press(1000 + 100 * (X.set_now() - 1) + 10 * (h - 1) + AT[n]) then
-            if n > 1 then return false; end
-            X.page_turn(n == 0 and 'up' or 'down');                  -- (up and down with nothing on them: your macro page, as the game's own macro buttons do it)
+            if n > 1 and h ~= 3 then return false; end               -- (both held: a face button with nothing on it does nothing. The game's answer to it is its main menu)
+            if n < 2 then X.page_turn(n == 0 and 'up' or 'down'); end   -- (up and down with nothing on them: your macro page, as the game's own macro buttons do it)
         end
     else return false; end
     P.lock[n] = true;                                                -- (its release is the bar's too)
@@ -547,7 +556,7 @@ function X.pad_d(e, b, st, bl, br)                                   -- (a PlayS
         if hit then e.blocked = true; return true; end
         return false;
     end
-    local n = FACE[cfg().ox0_pad == 'xbox' and not (C.pad_game and C.pad_game().ps) and 'xbox' or 'ps'][b] or (b == 52 and bl ~= 52 and 8) or (b == 53 and br ~= 53 and 9) or (b == 54 and bl == 52 and 8) or (b == 55 and br == 53 and 9) or nil;
+    local n = FACE[X.xbox() and not (C.pad_game and C.pad_game().ps) and 'xbox' or 'ps'][b] or (b == 52 and bl ~= 52 and 8) or (b == 53 and br ~= 53 and 9) or (b == 54 and bl == 52 and 8) or (b == 55 and br == 53 and 9) or nil;
     if not n then return false; end
     if control(n, st >= 128) then e.blocked = true; return true; end
     return false;
@@ -576,7 +585,7 @@ function X.glyph(dl, k, cx, cy, r, a)                                -- (the con
         elseif k == 1 then DL.TF(dl, cx - q, cy, cx + q * 0.7, cy - q, cx + q * 0.7, cy + q, c); else DL.TF(dl, cx + q, cy, cx - q * 0.7, cy + q, cx - q * 0.7, cy - q, c); end
         return;
     end
-    if cfg().ox0_pad == 'xbox' then local c = FX[k]; O.words(dl, 'omni', r * 1.35, X.PAD[k][3], cx, cy - r * 0.82, c, a, 0.5); return; end
+    if X.xbox() then local c = FX[k]; O.words(dl, 'omni', r * 1.35, X.PAD[k][3], cx, cy - r * 0.82, c, a, 0.5); return; end
     local c = FC[k]; c = U4(c[1], c[2], c[3], a);
     local th = max(1.5, r * 0.20);
     if k == 4 then DL.L(dl, cx, cy - q, cx + q, cy + q * 0.75, c, th); DL.L(dl, cx + q, cy + q * 0.75, cx - q, cy + q * 0.75, c, th); DL.L(dl, cx - q, cy + q * 0.75, cx, cy - q, c, th);
@@ -673,7 +682,7 @@ local function bar(b)
     end);
 end
 function X.grips()                                                   -- (what the two triggers are called on your controller, and the one with a row of its own)
-    local xb = cfg().ox0_pad == 'xbox';
+    local xb = X.xbox();
     if C.mb_l1() then return xb and { 'LB', 'RB', 'RT' } or { 'L1', 'R1', 'R2' }; end
     return xb and { 'LT', 'RT', 'RB' } or { 'L2', 'R2', 'R1' };
 end
@@ -940,11 +949,11 @@ function X.conf(dl, x, y, W, HH, k)                                  -- (Configu
             yy = yy + rh;
         end
     elseif how == 'cross' then
-        choose('bkc_p', 'Controller', 'ox0_pad', { { 'ps', 'PlayStation' }, { 'xbox', 'Xbox' } }, 128, 'ps');
+        choose('bkc_p', 'Controller', 'ox0_type', { { 'auto', 'Detect it' }, { 'xbox', 'Xbox' }, { 'ps', 'PlayStation' } }, 128, 'auto');
         choose('bkc_k', 'Look', 'ox0_look', { { 'one', 'Everything' }, { 'two', 'Triggers only' } }, 128, 'one', function() if X.cross_w and (tonumber(cg.ox0_x) or -1) >= 0 then X.mid = cg.ox0_x + X.cross_w / 2; end end);
         choose('bkc_h', 'Show it', 'ox0_show', { { 'always', 'Always' }, { 'hold', 'While held' } }, 128, 'always');
         do
-            local o = C.mb_l1() and (cg.ox0_pad == 'xbox' and { 'LT', 'RT' } or { 'L2', 'R2' }) or (cg.ox0_pad == 'xbox' and { 'LB', 'RB' } or { 'L1', 'R1' });
+            local o = C.mb_l1() and (X.xbox() and { 'LT', 'RT' } or { 'L2', 'R2' }) or (X.xbox() and { 'LB', 'RB' } or { 'L1', 'R1' });
             O.words(dl, 'omni', 13 * k, 'While a trigger is held. ' .. ((tonumber(cg.ox0_sets) or 1) > 1 and 'With more sets they change the set.' or 'Up or down with both held turns the page too.'), x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
             choose('bkc_l', o[1] .. ' and ' .. o[2], 'ox0_lr', { { 'game', "Stay the game's" }, { 'page', 'Turn the page' } }, 128, 'game');
             O.words(dl, 'omni', 13 * k, o[2] .. ' still does its own job in the game.', x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);

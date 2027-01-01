@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.46
+## New in 0.9.47
 
+- **Your controller's own buttons:** The CrossBar finds out if you have an Xbox or a PlayStation controller and shows its letters or signs. You can also pick it, in the installer or under Action bars, Configuration.
+- **An Xbox wireless controller is an Xbox one:** It was taken for a PlayStation one by its name.
+- **An empty button opens nothing:** With both triggers held, a face button with no macro does nothing now. It used to open the game's main menu.
 - **L2 + R2 and a button plays your macro:** Three ways the press could reach the game and open its main menu are closed: pressing it again quickly, a target arrow opening while it was still down, and R2 only part way in.
 - **Rounded corners:** Windows, menus, bars and buttons have a soft curve now, in all three themes. Like it square? General, Look, Corners, or pick it in the installer.
 - **DLSS 5 switch:** VanaCore's own switch, now in /omni and the installer too. It needs an RTX 50 card and NVIDIA's own file, and it tells you if something is missing.
 - **Thickness sliders start in the right place:** One you have not touched reads 1.0x, so the first click no longer makes the bar jump thin.
 - **Cancel your buffs:** Right-click an effect to cancel it. The one under the game's own cursor is ringed, so you can see it from the keyboard or controller too.
-- **Move the game's lists:** Items, spells and trusts each have a piece of their own in Edit layout. Drag it and the real list opens there.
-- **The party list drags from anywhere:** You can take hold of any card now, not only the gaps. The same goes for the alliance, enemy list and treasure.
-- **Lock button in Edit layout:** Locks everything in place when you press Done.
 
 ## In the game
 

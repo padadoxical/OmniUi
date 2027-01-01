@@ -2142,6 +2142,8 @@ H.STEPS = {
           { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' }, { 'My own', 'own' } } }, { 'hue', 'Your own color', 'ob_hue' }, { 'pick', 'Corners', 'corners', { { 'Rounded', 'round' }, { 'Square', 'square' } } } } },
     { 'DLSS 5', nil, "NVIDIA's DLSS 5 redraws the light and surfaces of the 3D world as you play. It needs an RTX 50 card, and NVIDIA's own file in VanaCore's dlss folder. This is VanaCore's own switch, the same one as in /vana. Leave it if you are not sure.",
         { { 'dlss', 'DLSS 5' }, { 'room', '' } } },
+    { 'Your controller', nil, "The CrossBar shows the buttons of the controller in your hands. If these are not the ones on yours, pick it here. You can change it any time under Action bars, Configuration.",
+        { { 'pick', 'Controller', 'ox0_type', { { 'Detect it', 'auto' }, { 'Xbox', 'xbox' }, { 'PlayStation', 'ps' } } }, { 'pad', 'Your buttons' } }, on = function() return O.X ~= nil and O.X.cross_on(); end },
     { 'Moving things', { 'oy_x' }, "Try it on your health bar. Drag it anywhere: lines show when it lines up with another piece, and it snaps to them. To resize it, drag the three little lines at its bottom right corner. This works the same way for every piece.",
         { { 'on', 'Show your bars', 'omni_you' }, { 'num', 'Size', 'oy_size', 0.5, 2.5, 0.05, '%.2fx' }, { 'num', 'Thickness', 'oy_thick', 0.5, 2.0, 0.1, '%.1fx' } }, 'Health', "Your health bar, with your name and jobs." },
     { 'Your TP', { 'ot_x' }, "TP has its own bar so you can put it where your eyes are in a fight. It turns gold at 1000, when a weapon skill is ready. Your MP is the blue bar right under it, and it hides on jobs with no MP.",
@@ -2205,7 +2207,7 @@ H.STEPS = {
 };
 -- (after the installer: what you look at most first, the chat, your health, your party and who you fight; then the rest as it stands)
 do
-    local first, by, new, used = { 'DLSS 5', 'Chat', 'Moving things', 'Your TP', 'Party', 'Target', "Target's target", 'Action bars', 'Action buttons', 'Your effects', 'Minimap', 'Enemy list', 'Cast bar', 'Timers' }, {}, {}, {};
+    local first, by, new, used = { 'DLSS 5', 'Your controller', 'Chat', 'Moving things', 'Your TP', 'Party', 'Target', "Target's target", 'Action bars', 'Action buttons', 'Your effects', 'Minimap', 'Enemy list', 'Cast bar', 'Timers' }, {}, {}, {};
     for i, s in ipairs(H.STEPS) do by[s[1]] = s; if i <= 4 then new[i] = s; used[s] = true; end end
     for _, n in ipairs(first) do new[#new + 1] = by[n]; used[by[n]] = true; end
     for _, s in ipairs(H.STEPS) do if not used[s] then new[#new + 1] = s; end end
@@ -2353,6 +2355,10 @@ function H.setrows(dl, list_, pre, x, y, W, k, lab)                  -- (a piece
                 if tag(dl, id .. '_' .. j, cx + (j - 1) * 77 * k, yy, 72 * k, 28 * k, want and 'On' or 'Off', 1.05 * k, S[1] and S[2] == want or (not S[1] and not want), not S[1]) and S[1] then H.dlss_set(want); H.dls = nil; end
             end
             for q, s in ipairs(wrap(13 * k, S[3], W - 4)) do if q < 4 then O.words(dl, 'omni', 13 * k, s, x, yy + 24 * k + q * 18 * k, S[1] and SOFT or GREY, 1, 0); end end
+        elseif row[1] == 'pad' then                                  -- (its four buttons and its triggers, as the bar shows them)
+            for j, q in ipairs({ 7, 6, 5, 4 }) do O.X.glyph(dl, q, cx + (14 + (j - 1) * 34) * k, yy + 14 * k, 12 * k, 1); end
+            local g = O.X.grips();
+            O.words(dl, 'omni', 14 * k, table.concat(g, '   '), cx + 150 * k, yy + 5 * k, SOFT, 1, 0);
         elseif row[1] == 'room' then                                 -- (space for the line above)
         elseif row[1] == 'do' then if tag(dl, id, cx, yy, 110 * k, 28 * k, row[3], 1.1 * k) then row[4](); H.dirty = os.clock(); end
         else

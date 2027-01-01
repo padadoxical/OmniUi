@@ -2507,14 +2507,18 @@ function C.pad_game()
     local now = os.clock();
     if now - P.at < 3 and now >= P.at then return P; end
     P.at, P.ps, P.l1, P.bl, P.br = now, false, false, 54, 55;
+    P.xb, P.x, P.name = false, false, nil;
     pcall(function()
         for _, p in ipairs((vana.gamepad.list(false))) do
             local n = tostring(p.name or ''):lower() .. ' ' .. tostring(p.product or ''):lower();
-            if n:find('dualsense', 1, true) or n:find('dualshock', 1, true) or n:find('wireless controller', 1, true) then P.ps = true; end
+            if n:find('xbox', 1, true) or n:find('xinput', 1, true) or p.xinput == true then P.xb = true;   -- ("Xbox Wireless Controller" is no DualShock)
+            elseif n:find('dualsense', 1, true) or n:find('dualshock', 1, true) or n:find('wireless controller', 1, true) then P.ps = true; end
+            if P.name == nil or p.reading == true then P.name = tostring(p.name or p.product or ''); end
         end
     end);
     pcall(function()
         local x = (vana.gamepad.bindings() or {}).xinput == true;
+        P.x = x;
         local t = {};
         for v in tostring(vana.config.get('ffxi', 'gamepad.buttons') or ''):gmatch('[^,]+') do t[#t + 1] = tonumber(v) or -1; end
         local a, b = t[2], t[4];
