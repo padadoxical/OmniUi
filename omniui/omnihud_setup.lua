@@ -32,6 +32,8 @@ end
 -- { 'on', words, setting }, { 'num', words, setting, least, most, step, how it's written }.
 H.STEPS = {
     { 'Pick your theme', nil, "Welcome to OmniUI. This takes you through everything once, from the look to every piece on your screen. First, your theme: frames, menus, bars, chat, zone names and the away screen all follow it.", {}, 'Themes', "Three looks for everything: frames, menus, bars, chat, zone names and the away screen. Click one and all of it changes at once. You can switch any time.", look = 'themes', wide = 980 },
+    { 'DirectX 12', nil, "OmniUI's menus need the game to run on DirectX 12, and this game client is not on it. The bars, frames and map work without it, but the game's own menus stay. Turn it on here, finish the setup, then close the game all the way and start it again.",
+        { { 'gfx', 'DirectX 12' }, { 'room', '' } }, on = function() return H.gfx_now() ~= nil; end },
     { 'Pick your bars', nil, "How do you play? Pick a layout and the others hide. The macros on it are your own Ctrl and Alt macros, the same on all three, so you can change your mind any time. To pick keys for the HotBar later, type /omni keys.", {}, look = 'bars', wide = 980 },
     { 'Extend your theme', nil, "Your theme can reach the game's own windows and your VanaCore apps too. It is up to you: only what you pick here changes. The pictures show how each one looks now. Click one to change it, and click again to go back.", {}, 'Menus and apps', "How far your theme goes: the game's own windows, and the VanaCore apps that can wear it. The pictures show how each one looks now. Click one to change it.", look = 'reach', wide = 980 },
     { 'Your layout', nil, "Now what is on your screen. Pick where to start from and how big. After this every piece lights up in turn, the chat first, so you can move it, size it and choose what it shows. Finish now keeps everything as it is.",
@@ -106,7 +108,7 @@ H.STEPS = {
 -- (after the installer: what you look at most first, the chat, your health, your party and who you fight; then the rest as it stands)
 do
     local first, by, new, used = { 'DLSS 5', 'Your controller', 'Chat', 'Moving things', 'Your TP', 'Party', 'Target', "Target's target", 'Action bars', 'Action buttons', 'Your effects', 'Minimap', 'Enemy list', 'Cast bar', 'Timers' }, {}, {}, {};
-    for i, s in ipairs(H.STEPS) do by[s[1]] = s; if i <= 4 then new[i] = s; used[s] = true; end end
+    for i, s in ipairs(H.STEPS) do by[s[1]] = s; if i <= 5 then new[i] = s; used[s] = true; end end
     for _, n in ipairs(first) do new[#new + 1] = by[n]; used[by[n]] = true; end
     for _, s in ipairs(H.STEPS) do if not used[s] then new[#new + 1] = s; end end
     H.STEPS = new;
@@ -118,7 +120,7 @@ function H.step_from(n, d)                                           -- (the nex
     while H.STEPS[q] and not shown_step(H.STEPS[q]) do q = q + d; end
     return H.STEPS[q] and q or nil;
 end
-H.INSTALL = 4;                                                       -- (the first four are the installer: theme, bars, how far it goes, done)
+H.INSTALL = 5;                                                       -- (the first five are the installer: theme, DirectX 12, bars, how far it goes, done)
 local function wrap(px, str, room)
     local out, line = {}, '';
     for word in str:gmatch('%S+') do
@@ -209,6 +211,11 @@ function H.gfx()                                                     -- -> nil: 
     if v ~= 'd3d12' and v ~= 'd3d11' then return 'old'; end
     return (i.renderer == 'd3d12' or i.renderer == 'd3d11') and i.running ~= i.renderer and 'fail' or 'set';
 end
+function H.gfx_now()                                                 -- (looked at once a second, not every frame)
+    local now = os.clock();
+    if not H.gf or now - H.gf[2] > 1 or now < H.gf[2] then H.gf = { H.gfx(), now }; end
+    return H.gf[1];
+end
 function H.gfx_set()
     local a, v = pcall(function() return vana.config.get('graphics', 'd3d12.unsupported'); end);
     local ok, r = pcall(function() return vana.config.set('graphics', 'renderer', a and tostring(v) == '1' and 'd3d11' or 'd3d12'); end);   -- (a PC that can't run 12: 11)
@@ -217,9 +224,7 @@ end
 function H.gfx_card()                                                -- (-> true while it is up)
     local cg = cfg();
     if cg.gfx_asked == true or cg.game_menus == false then return false; end
-    local now = os.clock();
-    if not H.gf or now - H.gf[2] > 1 or now < H.gf[2] then H.gf = { H.gfx(), now }; end
-    local st = H.gf[1];
+    local st = H.gfx_now();
     if not st then return false; end
     local k = base();
     local SW, SH = E.screen();
@@ -298,6 +303,16 @@ function H.setrows(dl, list_, pre, x, y, W, k, lab)                  -- (a piece
                 if tag(dl, id .. '_' .. j, cx + (j - 1) * 77 * k, yy, 72 * k, 28 * k, want and 'On' or 'Off', 1.05 * k, S[1] and S[2] == want or (not S[1] and not want), not S[1]) and S[1] and S[2] ~= want then H.dlss_set(want); H.dls = nil; end
             end
             for q, s in ipairs(wrap(13 * k, S[3], W - 4)) do if q < 4 then O.words(dl, 'omni', 13 * k, s, x, yy + 24 * k + q * 18 * k, S[1] and SOFT or GREY, 1, 0); end end
+        elseif row[1] == 'gfx' then
+            local g = H.gfx_now();
+            if tag(dl, id .. '_1', cx, yy, 190 * k, 28 * k, g == 'old' and 'Turn on DirectX 12' or g == 'fail' and 'Did not start' or g == 'set' and 'Picked' or 'Running', 1.05 * k, true, g ~= 'old') and g == 'old' then
+                H.gfx_bad = not H.gfx_set() or H.gfx() ~= 'set' or nil; H.gf = nil;
+            end
+            local t = H.gfx_bad and 'That did not work from here. Pick DirectX 12 as the Renderer in the launcher, then press Save Changes.'
+                or g == 'set' and 'DirectX 12 is picked. After the setup, close the game all the way and start it again.'
+                or g == 'fail' and "It is picked, but it did not start. Close every game window and start this one first. VanaCore's log says why: logs, vanacore.log."
+                or g == 'old' and 'You can also pick it in the launcher: Renderer, DirectX 12, Save Changes.' or 'DirectX 12 is running.';
+            for q, l in ipairs(wrap(13 * k, t, W - 4)) do if q < 4 then O.words(dl, 'omni', 13 * k, l, x, yy + 24 * k + q * 18 * k, SOFT, 1, 0); end end
         elseif row[1] == 'pad' then                                  -- (its four buttons and its triggers, as the bar shows them)
             for j, q in ipairs({ 7, 6, 5, 4 }) do O.X.glyph(dl, q, cx + (14 + (j - 1) * 34) * k, yy + 14 * k, 12 * k, 1); end
             local g = O.X.grips();

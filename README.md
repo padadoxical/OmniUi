@@ -10,16 +10,16 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 0.9.53
+## New in 0.9.54
 
+- **DirectX 12 in the setup:** OmniUI's menus need the game to run on DirectX 12. The setup now checks for it, right after the theme, and can turn it on. With DirectX 12 running already, the page does not show.
+- **Away screen in Chad and Pearl:** The game shows through the middle now, as it does in Omni, so you can see you are still in it. The faint square around the characters is gone.
+- **No update card in a fight:** The update card and its chat line wait until nobody in your party has fought for 20 seconds. Healers and mages who never draw a weapon saw it in the middle of a fight.
+- **Unity and Records of Eminence pages:** Long objective names came in thick letters on a dark patch, and the picked one had no name at all. They are in OmniUI's letters now.
+- **Magic burst callout:** MAGIC BURST! slams in big, beats twice and is gone, with your damage and the spell under it. Size and place are yours in /omni edit. If one does not show, /omni burst says why.
 - **Import brings everything:** A few switches that were off on the other character stayed off after an import, the zone screens among them. Every setting now ends up the same as where it came from.
 - **Zone names in Chad and Pearl:** The picture behind the name is an outline of crystals or mushrooms now, with no box, so the name stands out.
 - **Linkpearls you have on:** The linkpearl you have equipped is blue in your bag, in trades and in shops.
-- **DirectX message:** OmniUI now says if DirectX 12 only needs the game started again, or if it was picked and did not start.
-- **One menu, not two:** On a game client that still uses the game's old DirectX, OmniUI could not hide the game's menus, so both showed at once. OmniUI now leaves the game's own there and offers a button for DirectX 12. Start the game again after it and OmniUI's menus take over.
-- **Bringing a setup to another client:** DirectX does not come along with a setup, so OmniUI checks for it after an import and asks.
-- **Menus stay hidden:** If one of the game's menus comes back while OmniUI shows its own, it is hidden again by itself.
-- **Action bars after the setup:** OmniUI looked for your macros once, and if the game was not ready the bars stayed away until you reloaded. It keeps looking now, and the bars show meanwhile. Picking a bar layout also turns the bars back on if they were off.
 
 ## In the game
 
@@ -53,7 +53,8 @@ Type `/omni edit` and drag any piece. Each one has its own size, and you can hid
 
 1. [Download OmniUI](https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip) (about 140 MB: it comes with its maps and icons).
 2. Open the zip and the `OmniUi-main` folder in it. Copy the `omniui` folder from there into `catseyexi-client\Vanacore\addons\ashita`. You should end up with `ashita\omniui\omniui.lua`.
-3. In game, type `/addon load omniui ashita` and press **Install**. Then pick your theme, your bars and how far the theme goes.
+3. In the launcher, edit your game account, set **Renderer** to **DirectX 12** and press **Save Changes**. OmniUI's menus need it. If the game is open, close it all the way and start it again. Each account has its own, so do this for every one you play on.
+4. In game, type `/addon load omniui ashita` and press **Install**. Then pick your theme, your bars and how far the theme goes.
 
 Load only one full interface add-on at a time.
 

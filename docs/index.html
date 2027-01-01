@@ -82,7 +82,7 @@ footer p{max-width:90ch;margin:.5em 0}
   <h1>One look for <b>all of Vana'diel</b></h1>
   <p>OmniUI is a free interface for Final Fantasy XI on CatsEyeXI. It draws your bars, party, target, map, chat and damage, and restyles the game's own menus to match.</p>
   <div class="go"><a class="btn main" href="https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip">Download the beta</a><a class="btn" href="#install">How to install</a><a class="btn" href="https://github.com/padadoxical/OmniUi">Source on GitHub</a></div>
-  <p class="ver"><b class="beta">Beta</b> Version 0.9.53, December 31, 2026. <a href="#new">See what's new</a><br>Still being tested, and not reviewed by CatsEyeXI staff yet. Check the server's <a href="https://new.catseyexi.com/addon-policy">addon policy</a> before you use it.</p>
+  <p class="ver"><b class="beta">Beta</b> Version 0.9.54, December 31, 2026. <a href="#new">See what's new</a><br>Still being tested, and not reviewed by CatsEyeXI staff yet. Check the server's <a href="https://new.catseyexi.com/addon-policy">addon policy</a> before you use it.</p>
   <a href="img/screen.jpg"><img class="frame" src="img/screen.jpg" width="1920" height="1080" alt="The whole interface: alliance and party on the left, a skillchain card at the top, target and enemies on the right, two action bars below"></a>
 </div></header>
 <main>
@@ -155,16 +155,16 @@ footer p{max-width:90ch;margin:.5em 0}
   </div>
 </section>
 <section class="wrap pair new" id="new">
-  <div><h2>New in <b>0.9.53</b></h2>
+  <div><h2>New in <b>0.9.54</b></h2>
     <ul>
+      <li><strong>DirectX 12 in the setup</strong>OmniUI's menus need the game to run on DirectX 12. The setup now checks for it, right after the theme, and can turn it on. With DirectX 12 running already, the page does not show.</li>
+      <li><strong>Away screen in Chad and Pearl</strong>The game shows through the middle now, as it does in Omni, so you can see you are still in it. The faint square around the characters is gone.</li>
+      <li><strong>No update card in a fight</strong>The update card and its chat line wait until nobody in your party has fought for 20 seconds. Healers and mages who never draw a weapon saw it in the middle of a fight.</li>
+      <li><strong>Unity and Records of Eminence pages</strong>Long objective names came in thick letters on a dark patch, and the picked one had no name at all. They are in OmniUI's letters now.</li>
+      <li><strong>Magic burst callout</strong>MAGIC BURST! slams in big, beats twice and is gone, with your damage and the spell under it. Size and place are yours in /omni edit. If one does not show, /omni burst says why.</li>
       <li><strong>Import brings everything</strong>A few switches that were off on the other character stayed off after an import, the zone screens among them. Every setting now ends up the same as where it came from.</li>
       <li><strong>Zone names in Chad and Pearl</strong>The picture behind the name is an outline of crystals or mushrooms now, with no box, so the name stands out.</li>
       <li><strong>Linkpearls you have on</strong>The linkpearl you have equipped is blue in your bag, in trades and in shops.</li>
-      <li><strong>DirectX message</strong>OmniUI now says if DirectX 12 only needs the game started again, or if it was picked and did not start.</li>
-      <li><strong>One menu, not two</strong>On a game client that still uses the game's old DirectX, OmniUI could not hide the game's menus, so both showed at once. OmniUI now leaves the game's own there and offers a button for DirectX 12. Start the game again after it and OmniUI's menus take over.</li>
-      <li><strong>Bringing a setup to another client</strong>DirectX does not come along with a setup, so OmniUI checks for it after an import and asks.</li>
-      <li><strong>Menus stay hidden</strong>If one of the game's menus comes back while OmniUI shows its own, it is hidden again by itself.</li>
-      <li><strong>Action bars after the setup</strong>OmniUI looked for your macros once, and if the game was not ready the bars stayed away until you reloaded. It keeps looking now, and the bars show meanwhile. Picking a bar layout also turns the bars back on if they were off.</li>
     </ul></div>
   <img class="frame" loading="lazy" src="img/home-points.jpg" width="500" height="280" style="width:100%" alt="The home point list for Ru'Aun Gardens, with all six choices showing">
 </section>
@@ -178,6 +178,7 @@ footer p{max-width:90ch;margin:.5em 0}
   <ol>
     <li><div><strong>Download <a href="https://github.com/padadoxical/OmniUi/archive/refs/heads/main.zip">OmniUI</a></strong><p>It is about 140 MB, because it comes with its maps and icons.</p></div></li>
     <li><div><strong>Copy the <code>omniui</code> folder into your add-ons folder</strong><p>Open the zip and the <code>OmniUi-main</code> folder in it. Copy <code>omniui</code> from there to <code>catseyexi-client\Vanacore\addons\ashita</code>. You should end up with <code>ashita\omniui\omniui.lua</code>.</p></div></li>
+    <li><div><strong>Pick DirectX 12 in the launcher</strong><p>Edit your game account, set Renderer to DirectX 12 and press Save Changes. OmniUI's menus need it. If the game is open, close it all the way and start it again. Do this for every account you play on.</p></div></li>
     <li><div><strong>Type <code>/addon load omniui ashita</code> in game</strong><p>Press Install when it asks. Then pick your theme, your bars and how far the theme goes.</p></div></li>
   </ol>
   <p>Load only one full interface add-on at a time.</p>

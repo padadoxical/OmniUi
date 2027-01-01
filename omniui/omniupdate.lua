@@ -133,10 +133,7 @@ function U.check(force)
         if U.newer(cfg.upd_tag, U.cur) and (force or (cfg.upd_skip ~= cfg.upd_tag and not put_off(cfg.upd_tag))) then
             U.offer = { tag = cfg.upd_tag, notes = cfg.upd_notes };
             U.state, U.said = 'offer', JT('%s is out.', cfg.upd_tag);   -- [JP]
-            if not force and U.told ~= cfg.upd_tag then              -- (in the chat too, once: the card waits while you fight)
-                U.told = cfg.upd_tag;
-                E.msg(JT('OmniUI %s is out. A card will ask before it installs. Or type /omni update.', cfg.upd_tag));   -- [JP]
-            end
+            if not force and U.told ~= cfg.upd_tag then U.told, U.tell = cfg.upd_tag, cfg.upd_tag; end   -- (in the chat too, once: after the fight, as the card)
         else
             U.offer = nil;
             U.state = 'idle';
@@ -316,11 +313,27 @@ end
 local floor, max, min = math.floor, math.max, math.min;
 local WH, SOFT, GREY = { 1, 1, 1 }, { 0.80, 0.85, 0.92 }, { 0.62, 0.68, 0.76 };
 local function busy() return U.state == 'listing' or U.state == 'downloading' or U.state == 'applying' or U.state == 'done'; end
+-- You or anyone in your party with a weapon out, and for 20 seconds after: a healer who never draws one is in the fight too
+local fought, looked = nil, -9;
 local function fighting()
-    local st = 0;
-    pcall(function() local m = AshitaCore:GetMemoryManager(); st = m:GetEntity():GetStatus(m:GetParty():GetMemberTargetIndex(0)) or 0; end);
-    return st == 1 or st == 4;
+    local now, scene = os.clock(), false;
+    pcall(function()
+        local m = AshitaCore:GetMemoryManager();
+        local p, en = m:GetParty(), m:GetEntity();
+        local me = en:GetStatus(p:GetMemberTargetIndex(0)) or 0;
+        scene = me == 4;
+        if me == 1 then fought = now; end
+        if now - looked > 0.5 or now < looked then
+            looked = now;
+            for i = 1, 5 do
+                local ix = p:GetMemberIsActive(i) == 1 and p:GetMemberZone(i) == p:GetMemberZone(0) and p:GetMemberTargetIndex(i) or 0;
+                if ix > 0 and en:GetStatus(ix) == 1 then fought = now; end
+            end
+        end
+    end);
+    return scene or (fought ~= nil and now >= fought and now - fought < 20);
 end
+U.fighting = fighting;
 local function bar(D, dl, x, y, w, k)
     local f = (U.total or 0) > 0 and (U.done or 0) / U.total or 0;
     D.DL.RF(dl, x, y, x + w, y + 12 * k, D.U4(0.045, 0.110, 0.195, 1), 0);
@@ -421,6 +434,10 @@ function U.zoned() if U.state == 'idle' then U.next = os.clock() + 8; end end   
 function U.tick()                                                    -- (while you play: every five minutes, and what you put off for later once more after half an hour)
     local now = os.clock();
     if U.state == 'checking' and now - (U.asked or now) > 45 then U.state, U.turn, U.next = 'idle', nil, now; end   -- (an answer that never came: asked again)
+    if U.tell and U.fighting and not U.fighting() then
+        if U.state == 'offer' then E.msg(JT('OmniUI %s is out. A card will ask before it installs. Or type /omni update.', U.tell)); end   -- [JP]
+        U.tell = nil;
+    end
     if U.state ~= 'idle' or now < (U.next or 0) then return; end
     U.next = now + 300;
     U.check();

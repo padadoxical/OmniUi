@@ -206,6 +206,29 @@ function V.read(w)
     end
     local own = {};
     if not others(w, rows, k, own) then return nil; end
+    -- (a bar drawn as its two ends - how far an objective is: one piece, its middle too)
+    for i = #own, 2, -1 do
+        for j = 1, i - 1 do
+            local a, b = own[i], own[j];
+            if a[1] > b[1] then a, b = b, a; end
+            local gap = b[1] - a[3];
+            if math.abs(a[2] - b[2]) < 3 * k and math.abs(a[4] - b[4]) < 3 * k and a[4] - a[2] <= 18 * k and gap > 20 * k and gap < 150 * k and a[1] > w.x + w.w * 0.5 then
+                own[j] = { a[1], math.min(a[2], b[2]), b[3], math.max(a[4], b[4]) };
+                table.remove(own, i);
+                break;
+            end
+        end
+    end
+    -- (a name whose end only comes near one: still ours, made to end before it. Given back whole it came in the game's thick letters on a
+    --  dark patch, and under the picked row's bar not at all)
+    for _, l in ipairs(info.lines) do
+        for _, h in ipairs(own) do
+            if not l.text:match('^[%d%s/%%,%.]+$') and l.x < h[1] - 24 * k and l.x + l.w > h[1] - 4 * k and l.y < h[4] and h[2] < l.y + l.h then
+                l.stop = math.min(l.stop or h[1], h[1]);
+                l.w = math.max(8, h[1] - 4 * k - l.x);
+            end
+        end
+    end
     -- (words on one of its other pictures - a button, a box: the game's own show there, whole, and aren't written again)
     local more = true;
     while more do
@@ -367,6 +390,7 @@ local function paint(name, w, info, count)
     end
     for i, l in ipairs(info.lines) do if not l.game then
         local room, picked, tint = w.x + w.w - 9 * k - l.x - (l.side or 0), false, nil;
+        if l.stop then room = math.min(room, l.stop - l.x - 4 * k); end
         for j, q in ipairs(info.lines) do if j ~= i and q.x > l.x and math.abs(q.y - l.y) < l.h * 0.5 then room = math.min(room, q.x - l.x - 5 * k); end end
         for _, r in ipairs(info.rows) do if r.cursor and in_row({ y = r.y0, h = r.y1 - r.y0 }, l.y + l.h / 2) then picked = true; end if r.learn and in_row({ y = r.y0, h = r.y1 - r.y0 }, l.y + l.h / 2) then tint = r.learn; end end
         D.put(dl, l.x + 2 * k, l.mid or l.y + l.h / 2, l.text, px, tint or (l.color and not l.off) and D.color(l.color) or ((picked and not l.dim and not l.off) and D.WHITE or D.PALE), (l.dim or l.off) and not tint and 0.42 or 1, math.max(12, room));
