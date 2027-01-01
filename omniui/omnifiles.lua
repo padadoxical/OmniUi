@@ -3540,6 +3540,9 @@ omnifill.lua
 omnigear.lua
 omniheads.lua
 omnihud.lua
+omnihud_map.lua
+omnihud_menus.lua
+omnihud_setup.lua
 omniinstall.lua
 omnikeys.lua
 omnilooks.lua

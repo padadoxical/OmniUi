@@ -4,7 +4,7 @@
 -- Japanese localization: Tsukasa (yunaui_jp.lua, yunaui_lang.lua; the [JP] lines) - https://github.com/Tsukasa-17/yunaui-jp
 addon.name    = 'omniui';
 addon.author  = 'padadoxical';
-addon.version = '0.9.49';
+addon.version = '0.9.50';
 addon.desc    = 'OmniUI: target bar, party and alliance lists, chat, your bars, gear strip, pet bar, cooldowns and a damage meter, in one style.';
 addon.link    = '';
 
@@ -2913,7 +2913,6 @@ ashita.events.register('d3d_present', 'yui_present', function()
         local okw_, erw_ = pcall(C.WS.tick, logged, os.clock());
         if not okw_ then YUI_ERRLOG('windowskin', erw_); C.WS.why = tostring(erw_); pcall(C.WS.off); C.WS.tick = function() end; end
     end
-    if C.GM and logged and not C.GM.told then C.GM.told = true; msg('Game menus: build ' .. tostring(C.GM.BUILD) .. ', loaded from ' .. tostring(addon.path)); end   -- (which files are really running)
     if cfg.welcomed == nil and logged then                           -- (the very first launch: Edit Mode opens once, to place everything;
         cfg.welcomed = true;                                         --  a player who already had YunaUI doesn't get it)
         if not cfg.spine_v2 then EDIT.welcome = true; cfg.mode_v1, cfg.mode_v2, cfg.mode_v3 = true, true, true;  end   -- (the mode chooser, then the guide, then Edit Mode)
