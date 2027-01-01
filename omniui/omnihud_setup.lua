@@ -39,7 +39,7 @@ H.STEPS = {
           { 'pick', 'Overall size', 'os_all', { { 'Small', 0.85 }, { 'Normal', 1.0 }, { 'Large', 1.2 } }, overall },
           { 'pick', 'Highlights', 'ob_tint', { { 'Theme color', 'orange' }, { 'My job color', 'job' }, { 'My own', 'own' } } }, { 'hue', 'Your own color', 'ob_hue' }, { 'pick', 'Corners', 'corners', { { 'Rounded', 'round' }, { 'Square', 'square' } } } } },
     { 'DLSS 5', nil, "NVIDIA's DLSS 5 redraws the light and surfaces of the 3D world as you play. It needs an RTX 50 card, and NVIDIA's own file in VanaCore's dlss folder. This is VanaCore's own switch, the same one as in /vana. Leave it if you are not sure.",
-        { { 'dlss', 'DLSS 5' }, { 'room', '' } } },
+        { { 'dlss', 'DLSS 5' }, { 'room', '' } }, on = function() return not H.dlss_was; end },
     { 'Your controller', nil, "The CrossBar shows the buttons of the controller in your hands. If these are not the ones on yours, pick it here. You can change it any time under Action bars, Configuration.",
         { { 'pick', 'Controller', 'ox0_type', { { 'Detect it', 'auto' }, { 'Xbox', 'xbox' }, { 'PlayStation', 'ps' } } }, { 'pad', 'Your buttons' } }, on = function() return O.X ~= nil and O.X.cross_on(); end },
     { 'Moving things', { 'oy_x' }, "Try it on your health bar. Drag it anywhere: lines show when it lines up with another piece, and it snaps to them. To resize it, drag the three little lines at its bottom right corner. This works the same way for every piece.",
@@ -213,16 +213,14 @@ function H.dlss()                                                    -- -> can i
     if i.dlss_card == false then return false, false, 'Not available: it needs an NVIDIA RTX 50 card.'; end
     local base = get('dlss'); base = base ~= '' and base ~= 'off' and base ~= '0';
     local on = base and (tonumber(get('dlss5')) or 0) ~= 0;
-    return true, on, on and 'On.' or base and 'Ready. Press On to start it.' or 'Ready. On turns DLSS on with it, and FSR off.';
+    return true, on, on and 'It is on already.' or base and 'Ready. DLSS is on already, so On starts only DLSS 5.' or 'Ready. On turns DLSS on with it, and FSR off.', base;
 end
 function H.dlss_set(on)
-    local can = H.dlss();
+    local can, is, _, base = H.dlss();
     if not can then return false; end
+    if is == (on == true) then return true; end                      -- (so already: nothing is written, nothing starts again)
     local function put(q, v) return pcall(vana.config.set, 'graphics', q, v); end
-    if on then
-        local a, v = pcall(vana.config.get, 'graphics', 'dlss'); v = a and tostring(v or ''):lower() or '';
-        if v == '' or v == 'off' or v == '0' then put('fsr', 'off'); put('dlss', 'on'); end
-    end
+    if on and not base then put('fsr', 'off'); put('dlss', 'on'); end
     return put('dlss5', on and '1' or '0');
 end
 function H.setrows(dl, list_, pre, x, y, W, k, lab)                  -- (a piece's settings, one under the other)
@@ -250,7 +248,7 @@ function H.setrows(dl, list_, pre, x, y, W, k, lab)                  -- (a piece
             local S = H.dls; if not S or now - S[4] > 0.5 or now < S[4] then local a, b, c = H.dlss(); S = { a, b, c, now }; H.dls = S; end
             for j = 1, 2 do
                 local want = j == 1;
-                if tag(dl, id .. '_' .. j, cx + (j - 1) * 77 * k, yy, 72 * k, 28 * k, want and 'On' or 'Off', 1.05 * k, S[1] and S[2] == want or (not S[1] and not want), not S[1]) and S[1] then H.dlss_set(want); H.dls = nil; end
+                if tag(dl, id .. '_' .. j, cx + (j - 1) * 77 * k, yy, 72 * k, 28 * k, want and 'On' or 'Off', 1.05 * k, S[1] and S[2] == want or (not S[1] and not want), not S[1]) and S[1] and S[2] ~= want then H.dlss_set(want); H.dls = nil; end
             end
             for q, s in ipairs(wrap(13 * k, S[3], W - 4)) do if q < 4 then O.words(dl, 'omni', 13 * k, s, x, yy + 24 * k + q * 18 * k, S[1] and SOFT or GREY, 1, 0); end end
         elseif row[1] == 'pad' then                                  -- (its four buttons and its triggers, as the bar shows them)
@@ -555,6 +553,7 @@ function H.walking() return H.walk_on == true; end
 function H.start()
     local cg = cfg();
     H.walk_on, H.at = true, nil;
+    H.dlss_was = select(2, H.dlss()) == true;                        -- (on already: the installer does not ask)
     H.old = {};
     for _, q in ipairs(KEEP) do H.old[q] = cg[q]; end
     if type(cg.os_old) == 'table' then H.old = cg.os_old; else cg.os_old = H.old; end   -- (reloaded half way: the places from before it all)
@@ -571,6 +570,7 @@ end
 function H.finish()
     local cg = cfg();
     H.walk_on, H.old = false, nil;
+    if O.X and not cg.os_ever then pcall(O.X.ensure); end             -- (the first time only: bars switched off on purpose later stay off)
     cg.os_ever = true;
     cg.omni_setup, cg.os_step, cg.os_places, cg.os_all, cg.os_old = true, 1, nil, nil, nil;
     E.EDIT.on, E.EDIT.drag, E.EDIT.guides = false, nil, {};

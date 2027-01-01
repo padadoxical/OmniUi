@@ -545,7 +545,7 @@ end
 function O.on() return cfg().omni_bars ~= false; end
 function O.draw()
     local M = C.MB;
-    if not (M.ok and M.names) then return; end
+    if not M.names then return; end                                  -- (the game's macros not found yet: the bar is there, its buttons empty)
     local held = (M.padrow or 0) ~= 0 and M.padrow or ((M.kbheld or 0) ~= 0 and not M.kother and M.kbheld or 0);
     if not E.editing() then drag = nil; end
     if cfg().ob_use == false then return; end                        -- (turned off: their keys still work)
@@ -956,7 +956,7 @@ function O.init(env)
     C.macrobar = function(...)
         bar(...);
         if O.hud then O.hud.frame(); end
-        if (cfg().macrobar ~= false) and not YUI_MAPCOVER then O.draw(); if O.X and not O.X.dead then local okx_, ex_ = pcall(O.X.frame); if not okx_ then O.X.dead = true; pcall(O.X.rebind, true); E.err('omnikeys', ex_); print('OmniUI: the key bars stopped: ' .. tostring(ex_)); end end local ok, err = pcall(O.picker); if not ok then O.pick = nil; E.err('omniicons', err); print('OmniUI: the icon window could not open: ' .. tostring(err)); end end
+        if (cfg().macrobar ~= false) and not YUI_MAPCOVER then O.draw(); if O.X and not (O.X.dead and os.clock() < O.X.dead) then local okx_, ex_ = pcall(O.X.frame); if okx_ then O.X.dead = nil; else O.X.fails = (O.X.fails or 0) + 1; O.X.dead = os.clock() + min(60, 2 ^ O.X.fails); pcall(O.X.rebind, true); if not O.X.why then E.err('omnikeys', ex_); print('OmniUI: the action bars had a problem and will try again: ' .. tostring(ex_)); end O.X.why = ex_; end end local ok, err = pcall(O.picker); if not ok then O.pick = nil; E.err('omniicons', err); print('OmniUI: the icon window could not open: ' .. tostring(err)); end end
         do local okg, eg = pcall(O.game_editor); if not okg and not ED.bad then ED.bad = true; E.err('omnibars game editor', eg); end end
         if (cfg().macrobar ~= false) and not YUI_MAPCOVER then local ok, err = pcall(O.handle); if not ok then E.err('omnibars handle', err); end end
         if O.hud then O.hud.late(); end

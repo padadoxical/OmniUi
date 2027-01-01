@@ -1747,8 +1747,18 @@ pcall(ffi.cdef, [[
 ]]);
 function C.mb_init()
     local M = C.MB;
-    if M.ok ~= nil then return M.ok; end
-    M.ok = false;
+    if M.ok or (M.ok == false and os.clock() < (M.again or 0)) then return M.ok; end
+    M.ok, M.looks = false, (M.looks or 0) + 1;                       -- (not found: looked for again, after 2 seconds, then 4, 8... It used to be given up for good)
+    M.again = os.clock() + math.min(60, 2 ^ M.looks);
+    if M.xs == nil then
+        local ok, u = pcall(ffi.load, 'user32');
+        M.user32 = ok and u or nil;
+        for _, dll in ipairs({ 'xinput1_4', 'xinput1_3', 'xinput9_1_0' }) do   -- (an Xbox pad's triggers)
+            local okx, x = pcall(ffi.load, dll);
+            if okx and x then M.xin = x; break; end
+        end
+        M.xs = ffi.new('YUI_XSTATE');
+    end
     local function find(pat, off)
         local r = nil;
         pcall(function() r = ashita.memory.find('FFXiMain.dll', 0, pat, off, 0); end);
@@ -1757,6 +1767,7 @@ function C.mb_init()
     end
     M.p_macro = find('8B0D????????E8????????8B4424105EC38B15????????68', 2);
     M.p_ctrl = find('A3????????EB??891D????????6A50E8', 1);
+    if not M.p_macro then return false; end                          -- (the first one missing: no use looking for the rest)
     M.f_name = find('8B44240485C07C??83F8147D??8D1440C1E2052BD08D4C9104E8????????85C0', 0);
     M.f_line = find('8B44240485C07C??83F8147D??8B542408528D1440C1E2052BD08D4C9104E8????????C2080033C0C20800', 0);
     M.f_run = find('8A44240453563C018BF175??8A5C24108B4E040FBEC350E8', 0);
@@ -1766,14 +1777,8 @@ function C.mb_init()
     M.f_save = find('8B44240881EC600100008D542400568BF18B8C24680100005051528BCEE8', 0);   -- (the open page written to its mcr<n>.dat, as the game saves it)
     M.f_page = find('568BF1578B7C240C8B86C01D00008D04808D0C878B86BC1D00003BC1', 0);   -- (its setPage: the open page saved, another loaded)
     M.p_mfolder = find('8B86BC1D000068????????992BC28BCED1F850E8', 7);   -- (the folder the game passes to it)
-    local ok, u = pcall(ffi.load, 'user32');
-    M.user32 = ok and u or nil;
-    for _, dll in ipairs({ 'xinput1_4', 'xinput1_3', 'xinput9_1_0' }) do   -- (an Xbox pad's triggers)
-        local okx, x = pcall(ffi.load, dll);
-        if okx and x then M.xin = x; break; end
-    end
-    M.xs = ffi.new('YUI_XSTATE');
     M.ok = (M.p_macro and M.f_name and M.f_line) and true or false;
+    if M.ok then M.at = -9; end
     return M.ok;
 end
 -- the macro book and page now, as the game keeps them (its setPage: the book at +0x1DC0, the page x 2 at +0x1DB8)

@@ -330,6 +330,7 @@ X.LAYOUTS = {                                                        -- (its wor
 };
 function X.layout(how)
     local c = cfg();
+    c.macrobar, c.omni_bars, X.dead = true, true, nil;               -- (one picked is one you want to see)
     local _, any = kinds();
     if how ~= 'keys' then
         if any and c.ox_layout == 'keys' then c.ox_had = {}; for b = 1, BARS do c.ox_had[b] = c['ox' .. b] == true; end end
@@ -352,6 +353,25 @@ function X.layout(how)
     O.sel = X.home(O.sel or 0);
     X.note = nil;
     E.save();
+end
+-- After the installer, or with a setup brought in: the bars you picked are there. A switch left off from before, or none picked, is put right
+function X.ensure()
+    local c = cfg();
+    c.macrobar, c.omni_bars = true, true;
+    local a, b, x = kinds();
+    local how = c.ox_layout;
+    if not (how == 'classic' and a or how == 'keys' and b or how == 'cross' and x) then X.layout(how or (b and 'keys' or x and 'cross' or 'classic')); end
+    X.dead = nil;
+end
+function X.state()                                                   -- (/omni bars: what the bars are doing, to send to whoever helps)
+    local c, M = cfg(), C.MB;
+    local a, b, x = kinds();
+    local SW, SH = E.screen();
+    local at = c.ox_layout == 'cross' and 'ox0' or c.ox_layout == 'keys' and 'ox1' or 'ob1';
+    local n = 0; for i = 0, 19 do if (M.names and M.names[i] or '') ~= '' then n = n + 1; end end
+    return ('OmniUI %s. Bars: %s, picked %s (standard %s, HotBar %s, CrossBar %s). Your macros: %s, %d with a name, book %s page %s. At %s, %s on a %d x %d screen, size %s.%s'):format(
+        tostring(addon and addon.version or ''), c.macrobar == false and 'OFF' or YUI_MAPCOVER and 'hidden by the map' or 'on', tostring(c.ox_layout or 'none'), a and 'on' or 'off', b and 'on' or 'off', x and 'on' or 'off',
+        M.ok and 'found' or 'NOT FOUND', n, tostring(M.book or '?'), tostring(M.page or '?'), tostring(c[at .. '_x']), tostring(c[at .. '_y']), SW, SH, tostring(c.scale or 1), X.why and ' Last problem: ' .. tostring(X.why) or '');
 end
 function X.start_keys()
     if not (vana and vana.binds and vana.binds.capture_begin) then print('OmniUI: this VanaCore is too old to set keys. Update it with the launcher.'); return; end
@@ -824,6 +844,8 @@ function X.cards(dl, x, y, W, k, HH)                                 -- (the thr
     local gap = floor(12 * k);
     local w0, h = floor((W - 2 * gap) * 0.265), floor(HH or 400 * k);   -- (the cross is a wide one)
     local lite, deep, now = O.ORANGE[1], O.ORANGE[2], cfg().ox_layout;
+    local a_, b_, c_ = kinds();                                      -- (picked, and really on: one that is off can be picked again)
+    if cfg().macrobar == false or not (now == 'classic' and a_ or now == 'keys' and b_ or now == 'cross' and c_) then now = nil; end
     for i, q in ipairs(X.LAYOUTS) do
         local px, how = floor(x + (i - 1) * (w0 + gap)), q[1];
         local w = i == 3 and floor(W - 2 * (w0 + gap)) or w0;
