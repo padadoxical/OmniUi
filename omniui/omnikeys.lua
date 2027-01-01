@@ -445,7 +445,7 @@ local function control(n, down)                                      -- (one con
         else return false; end
     elseif AT[n] then
         if not X.press(1000 + 100 * (X.set_now() - 1) + 10 * (h - 1) + AT[n]) then
-            if n > 1 then return false; end
+            if n > 1 or h == 3 then return false; end                -- (both held never turns it: those eight are buttons of their own)
             X.page_turn(n == 0 and 'up' or 'down');                  -- (up and down with nothing on them: your macro page, as the game's own macro buttons do it)
         end
     else return false; end
@@ -905,7 +905,7 @@ function X.conf(dl, x, y, W, HH, k)                                  -- (Configu
         choose('bkc_h', 'Show it', 'ox0_show', { { 'always', 'Always' }, { 'hold', 'While held' } }, 128, 'always');
         do
             local o = C.mb_l1() and (cg.ox0_pad == 'xbox' and { 'LT', 'RT' } or { 'L2', 'R2' }) or (cg.ox0_pad == 'xbox' and { 'LB', 'RB' } or { 'L1', 'R1' });
-            O.words(dl, 'omni', 13 * k, 'While a trigger is held. ' .. ((tonumber(cg.ox0_sets) or 1) > 1 and 'With more sets they change the set.' or 'Up and down with no macro turn the page too.'), x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
+            O.words(dl, 'omni', 13 * k, 'While a trigger is held. ' .. ((tonumber(cg.ox0_sets) or 1) > 1 and 'With more sets they change the set.' or 'With one held, an empty up or down turns it too.'), x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
             choose('bkc_l', o[1] .. ' and ' .. o[2], 'ox0_lr', { { 'game', "Stay the game's" }, { 'page', 'Turn the page' } }, 128, 'game');
             O.words(dl, 'omni', 13 * k, o[2] .. ' still does its own job in the game.', x + 426 * k, yy + 6 * k, GREY, 1, 0, W - 430 * k);
             choose('bkc_r', o[2] .. ' row', 'ox0_r1', { { true, 'On' }, { false, 'Off' } }, 128, true);
