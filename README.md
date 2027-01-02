@@ -10,12 +10,10 @@ A free, complete interface for Final Fantasy XI on **CatsEyeXI** (VanaCore clien
 
 ![The whole interface](docs/img/screen.jpg)
 
-## New in 1.0.0
+## New in 1.0.1
 
-- **Version 1.0:** OmniUI is out of beta. A page for reviewers lists everything it sends, reads, writes and downloads.
-- **Magic burst callout:** The damage is almost twice as big, with a slam of its own. The words drift off first and the number stays a little longer. BURST! and DAMAGE are in your theme's color.
-- **Game settings pages:** Your party and other pieces make room for the game's settings pages now, and come back when you close them.
-- **Cleaned up:** Old parts that did nothing any more are gone, among them the fight log upload.
+- **Full patch notes:** The update card shows everything that changed, page by page, for every version since yours.
+- **Scholar spells:** Spells that need Addendum: White, Addendum: Black or Tabula Rasa are gray in the menus and on your bars until you have it on.
 
 [All patch notes](https://github.com/padadoxical/OmniUi/blob/main/CHANGELOG.md)
 

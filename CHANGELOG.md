@@ -2,6 +2,13 @@
 
 Everything that changed in OmniUI, newest first.
 
+## 1.0.1
+
+*January 1, 2027*
+
+- **Full patch notes:** The update card shows everything that changed, page by page, for every version since yours.
+- **Scholar spells:** Spells that need Addendum: White, Addendum: Black or Tabula Rasa are gray in the menus and on your bars until you have it on.
+
 ## 1.0.0
 
 *January 1, 2027*

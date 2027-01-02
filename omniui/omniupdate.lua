@@ -64,7 +64,7 @@ local function notes_of(body)                                        -- (the rel
     local t, on, any = {}, false, tostring(body or ''):find('\n?## New') ~= nil;
     for line in tostring(body or ''):gmatch('[^\r\n]+') do
         if line:find('^##') then on = line:find('^## New') ~= nil;
-        elseif (on or not any) and line:find('^%s*[%-%*] ') and #t < 8 then
+        elseif (on or not any) and line:find('^%s*[%-%*] ') and #t < 60 then
             line = line:gsub('^%s*[%-%*]%s*', ''):gsub('%*%*', ''):gsub('`', ''):gsub('%[(.-)%]%(.-%)', '%1'):gsub('%s+$', ''):gsub('[\128-\255]', '');
             if line ~= '' then t[#t + 1] = line; end
         end
@@ -83,6 +83,33 @@ local function released()                                            -- (inside 
     return t;
 end
 
+-- The patch notes in full: of every version since yours, when you skipped some
+local function notes_since(list, cur)
+    local t, n = {}, 0;
+    for _, q in ipairs(list) do if U.newer(q.v, cur) then n = n + 1; end end
+    for _, q in ipairs(list) do
+        if U.newer(q.v, cur) then
+            if n > 1 then t[#t + 1] = '# OmniUI ' .. q.v; end
+            for _, s in ipairs(q.notes) do if #t < 120 then t[#t + 1] = s; end end
+        end
+    end
+    return #t > 0 and t or (list[1] and list[1].notes or {});
+end
+-- Lines to draw, and a page of them when they don't all fit -> this page's lines, is there more than one, which, of how many
+local function paged(lines, room)
+    if #lines <= room then return lines, 1, 1; end
+    local of = math.ceil(#lines / room);
+    U.pg = math.max(1, math.min(of, U.pg or 1));
+    local t = {};
+    for i = (U.pg - 1) * room + 1, math.min(#lines, U.pg * room) do t[#t + 1] = lines[i]; end
+    return t, U.pg, of;
+end
+local function turn(D, H, dl, id, x, y, k, pg, of)                   -- (x: its right edge)
+    if of < 2 then return; end
+    if H.tools.tag(dl, id .. '_n', x - 30 * k, y, 30 * k, 24 * k, '>', k, false, pg >= of) and pg < of then U.pg = pg + 1; end
+    if H.tools.tag(dl, id .. '_p', x - 66 * k, y, 30 * k, 24 * k, '<', k, false, pg <= 1) and pg > 1 then U.pg = pg - 1; end
+    D.O.words(dl, 'omni', 12.5 * k, ('%d of %d'):format(pg, of), x - 74 * k, y + 5 * k, { 0.62, 0.68, 0.76 }, 1, 1);
+end
 function U.init(env)
     E = env;
     U.root = (env.root or ''):gsub('[\\/]+$', '');
@@ -127,7 +154,7 @@ function U.check(force)
             if force then U.said = 'Could not reach GitHub. Try again in a minute.'; end
             return;
         end
-        cfg.upd_tag, cfg.upd_t, cfg.upd_notes = list[1].v, now, list[1].notes;
+        cfg.upd_tag, cfg.upd_t, cfg.upd_notes = list[1].v, now, notes_since(list, U.cur);
         cfg.upd_tag = tostring(cfg.upd_tag);
         pcall(E.save);
         if U.newer(cfg.upd_tag, U.cur) and (force or (cfg.upd_skip ~= cfg.upd_tag and not put_off(cfg.upd_tag))) then
@@ -358,11 +385,13 @@ function U.card(D)
         local lines = {};
         if U.state == 'offer' then
             for _, n in ipairs(U.offer and U.offer.notes or {}) do
-                for i, l in ipairs(H.wrap(13.5 * k, n, W - 2 * pad - 18 * k)) do if #lines < 13 then lines[#lines + 1] = { l, i == 1 }; end end
+                local head = n:match('^# (.+)'); for i, l in ipairs(H.wrap(13.5 * k, head or n, W - 2 * pad - 18 * k)) do lines[#lines + 1] = { l, i == 1 and not head, head ~= nil }; end
             end
             if #lines == 0 then lines[1] = { 'Fixes and improvements.', true }; end
         elseif not busy() then for _, l in ipairs(H.wrap(13.5 * k, U.why or 'The update did not go through.', W - 2 * pad)) do lines[#lines + 1] = { l }; end end
-        local HH = floor((busy() and 158 or 158 + #lines * 20) * k);
+        local tall, pg, of = min(13, #lines), 1, 1;
+        lines, pg, of = paged(lines, 13);
+        local HH = floor((busy() and 158 or 158 + tall * 20) * k);
         H.sheet(dl, x, y, W, HH);
         local lite = O.job();
         H.tools.two(dl, 34 * k, U.state == 'offer' and 'UPDATE READY' or busy() and 'UPDATING' or 'UPDATE STOPPED', x + pad, y + 16 * k, lite, 1);
@@ -373,10 +402,10 @@ function U.card(D)
             return W, HH;
         end
         local yy = y + 62 * k;
-        if U.state == 'offer' then O.words(dl, 'omni', 14 * k, ('OmniUI %s is out. You have %s.'):format(U.offer.tag, U.cur), x + pad, yy, WH, 1, 0); yy = yy + 28 * k; end
+        if U.state == 'offer' then O.words(dl, 'omni', 14 * k, ('OmniUI %s is out. You have %s.'):format(U.offer.tag, U.cur), x + pad, yy, WH, 1, 0); turn(D, H, dl, 'upc', x + W - pad, yy - 4 * k, k, pg, of); yy = yy + 28 * k; end
         for _, l in ipairs(lines) do
             if l[2] then D.DL.RF(dl, x + pad + 2 * k, yy + 6 * k, x + pad + 7 * k, yy + 11 * k, D.U4(1, 0.50, 0.03, 1), 0); end
-            O.words(dl, 'omni', 13.5 * k, l[1], x + pad + (U.state == 'offer' and 18 * k or 0), yy, SOFT, 1, 0);
+            O.words(dl, 'omni', 13.5 * k, l[1], x + pad + (U.state == 'offer' and not l[3] and 18 * k or 0), yy, l[3] and O.ORANGE[1] or SOFT, 1, 0);
             yy = yy + 20 * k;
         end
         local bw, by = (W - 2 * pad - 16 * k) / 3, y + HH - 52 * k;
@@ -408,12 +437,20 @@ function U.panel(D, dl, x, y, w, k)
     yy = yy + 8 * k;
     if busy() then bar(D, dl, x, yy, w, k); return; end
     if U.state == 'offer' then
-        local n = 0;
+        local lines = {};
         for _, q in ipairs(U.offer.notes or {}) do
-            for i, l in ipairs(H.wrap(13 * k, q, w - 18 * k)) do
-                if n < 12 then n = n + 1; if i == 1 then D.DL.RF(dl, x + 2 * k, yy + 6 * k, x + 7 * k, yy + 11 * k, D.U4(1, 0.50, 0.03, 1), 0); end O.words(dl, 'omni', 13 * k, l, x + 18 * k, yy, SOFT, 1, 0); yy = yy + 19 * k; end
-            end
+            local head = q:match('^# (.+)');
+            for i, l in ipairs(H.wrap(13 * k, head or q, w - 18 * k)) do lines[#lines + 1] = { l, i == 1 and not head, head ~= nil }; end
         end
+        local tall = min(12, #lines);
+        local part, pg, of = paged(lines, 12);
+        turn(D, H, dl, 'upp', x + w, yy - 30 * k, k, pg, of);
+        for i, l in ipairs(part) do
+            local ly = yy + (i - 1) * 19 * k;
+            if l[2] then D.DL.RF(dl, x + 2 * k, ly + 6 * k, x + 7 * k, ly + 11 * k, D.U4(1, 0.50, 0.03, 1), 0); end
+            O.words(dl, 'omni', 13 * k, l[1], x + (l[3] and 0 or 18 * k), ly, l[3] and O.ORANGE[1] or SOFT, 1, 0);
+        end
+        yy = yy + tall * 19 * k;
         yy = yy + 10 * k;
     end
     local bw = 190 * k;

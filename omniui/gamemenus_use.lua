@@ -51,6 +51,30 @@ local function price(s, mp)                                          -- (a spell
     if s.on[358] or s.on[359] or s.on[401] or s.on[402] then return mp * 0.9; end   -- (Light / Dark Arts, the Addenda)
     return mp;
 end
+-- A Scholar's spells that need an Addendum (or Tabula Rasa), as the server has it: only the job that gives you the spell counts,
+-- so a Red Mage's own Sleep is never locked by a Scholar support job. 401 / 402 Addendum: White / Black, 416 Enlightenment, 377 Tabula Rasa.
+local function locked(s, id)
+    local sp = vana.gamedata.spells[id];
+    local req = sp and tonumber(sp.requirements) or 0;
+    local black, white, rasa = bit.band(req, 2) ~= 0, bit.band(req, 4) ~= 0, bit.band(req, 8) ~= 0;
+    if not (black or white or rasa) or type(sp.jobs) ~= 'table' then return false; end
+    local p = AshitaCore:GetMemoryManager():GetPlayer();
+    local shut = false;
+    for i = 1, 2 do
+        local job = tonumber(i == 1 and p:GetMainJob() or i == 2 and p:GetSubJob()) or 0;
+        local lv = tonumber(i == 1 and p:GetMainJobLevel() or i == 2 and p:GetSubJobLevel()) or 0;
+        local need = tonumber(sp.jobs[job]);
+        if need and need > 0 and lv >= need and (i == 1 or bit.band(req, 1) == 0) then
+            local no = rasa and not s.on[377];
+            if job == 20 and not s.on[416] then
+                if black then no = no or not s.on[402]; elseif white then no = no or not s.on[401]; end
+            end
+            if not no then return false; end                         -- (one of your jobs can cast it as you are)
+            shut = true;
+        end
+    end
+    return shut;
+end
 -- -> can't it be used now, and the seconds until its recast is over (nil: that isn't why)
 function U.cant(window, name)
     if BAGS[window] or window:sub(1, 3) == 'auc' then return false; end
@@ -61,7 +85,9 @@ function U.cant(window, name)
     if w.ma then
         local t = tonumber(s.rc:GetSpellTimer(w.ma)) or 0;
         if t > 0 then return true, t / 60; end
-        return s.on[6] == true or s.on[29] == true or s.mp < price(s, w.mp);
+        if s.on[6] == true or s.on[29] == true or s.mp < price(s, w.mp) then return true; end
+        local ok, no = pcall(locked, s, w.ma);
+        return ok and no == true;
     end
     local t = s.ja[w.ja] or 0;
     if t > 0 then t = E.recast_left(w.ja, t); end                    -- (charges: only when there's none)
